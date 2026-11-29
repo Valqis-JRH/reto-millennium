@@ -1,36 +1,140 @@
-# Reto Millennium — Del volante a la cuota (HACK[CIS] UNI 2026)
+# Millennium: mesa de priorización para cobranza preventiva
 
-Predecir qué contratos de leasing llegarán a **7 o más días de atraso** en las dos semanas siguientes a cada corte,
-priorizarlos (recall@20 %) y proponer una acción de cobranza. Todo el flujo vive en esta carpeta.
+Hoy cobranzas actúa cuando la cuota ya se atrasó. Esta aplicación anticipa qué contratos de leasing vehicular tienen más
+riesgo de pagar con **7 días o más de atraso** (o de no pagar) en las **próximas 2 semanas**, los ordena según la capacidad
+del equipo, explica por qué aparece cada uno y propone una acción del catálogo con el mensaje listo para revisar.
+**Una persona aprueba cada acción antes de ejecutarla.**
 
-## Estructura
-| Ruta | Qué hay |
+## Cómo funciona
+
+```
+ Historial de pagos ─┐
+                     ├─▶ Modelo de riesgo ─▶ Señales que explican ─▶ Reglas de negocio ─▶ Agente de IA ─▶ Gestor
+ Uso del vehículo ───┘   (probabilidad)      cada contrato           (acciones que       (explica y       (aprueba,
+ (GPS, sin ubicaciones)                                               aplican)            redacta)         cambia o descarta)
+```
+
+| Pieza | Qué hace | Qué no hace |
+| --- | --- | --- |
+| Modelo de riesgo | Calcula la probabilidad de atraso de cada contrato con información anterior a la fecha de los datos | No decide qué hacer |
+| Reglas de negocio | Deciden qué acciones del catálogo aplican a cada contrato y cuál se sugiere | No inventan acciones fuera del catálogo |
+| Agente de IA | Revisa el contrato, los pagos, el uso del vehículo y las reglas de contacto; explica el caso en 2 frases y redacta el mensaje, guion o nota interna | No calcula el riesgo ni elige la acción |
+| Gestor de cobranzas | Revisa, ajusta el texto y aprueba o descarta | |
+
+## Correr la aplicación en 5 minutos
+
+Requisitos: **Python 3.10 o superior**. No hace falta Node.js: las pantallas ya vienen compiladas en `frontend/dist`.
+
+```bash
+pip install -r requirements.txt
+python -m uvicorn backend.main:app --port 8000
+```
+
+Abrir **http://localhost:8000**.
+
+- Sin datos reales, la aplicación usa **datos de demostración** (`data_sintetica/`, 30 contratos ficticios con la misma
+  estructura que los reales) y lo indica en pantalla.
+- **Asistente (opcional):** para que el agente redacte con Claude, crear un archivo `.env` a partir de `.env.example` con
+  `ANTHROPIC_API_KEY`. Sin clave, la aplicación funciona igual con textos de respaldo. Estado del asistente:
+  `http://localhost:8000/api/asistente/estado` (no muestra la clave).
+
+### Pruebas
+
+```bash
+python -m pytest -q
+```
+
+64 pruebas automáticas: priorización, acciones que aplican, aprobación, reglas configurables, privacidad (ninguna
+respuesta trae ubicaciones), explicación de respaldo y agente (con un Claude simulado, sin gastar saldo).
+
+## Pantallas
+
+| Pantalla | Para qué sirve |
 | --- | --- |
-| `data/excel/` | Excel de Millennium (cuotas y pagos al 1 nov). **Confidencial, no se sube.** |
-| `data/procesado/` | Datos limpios generados por los scripts |
-| `data/gps/` | Recorrido GPS descargado de la API, una carpeta por unidad |
-| `data/codigos.txt` | Códigos de unidad para la API (los genera el paso 1) |
-| `src/` | Scripts numerados, se corren en orden |
-| `salidas/` | CSV de predicciones y entregables |
-| `docs/` | Notas del equipo |
-| `.env` | Token de la API (`MTK_API_KEY=...`). **Nunca se sube ni se comparte.** |
+| **Contratos por atender** | Lista ordenada por riesgo. Se elige la capacidad del equipo (10, 20 o 30 %) y una franja marca hasta dónde atender primero. Cada fila muestra el motivo principal, la acción sugerida y su estado |
+| **Detalle del contrato** | Línea de tiempo de cuotas, nivel de riesgo, explicación del asistente, señales que suben o bajan el riesgo, historial de pagos y uso del vehículo. Acción sugerida con su porqué, «Cambiar acción» (las que no aplican se ven bloqueadas con su motivo), mensaje editable y «Aprobar» |
+| **Reglas de negocio** | Cambiar los días de atraso que cuentan como mora, el horizonte y el porcentaje a priorizar sin tocar el código; activar o desactivar acciones del catálogo |
 
-## Cómo correr (desde la carpeta `src/`)
+## El agente de IA
+
+- **Modelo:** Claude Haiku (`ANTHROPIC_MODEL`, configurable).
+- **Herramientas:** resumen del contrato, historial de pagos, uso del vehículo y reglas de contacto. Decide cuáles consultar
+  (máximo 6 pasos) y la pantalla muestra qué revisó.
+- **Controles:** la explicación debe ser corta y sin términos técnicos; el mensaje no puede mencionar términos judiciales,
+  centrales de riesgo, terceros ni medidas sobre el vehículo. Si un texto no pasa, el agente lo corrige una vez; si vuelve a
+  fallar, o no hay conexión o saldo, se usa un texto de respaldo que siempre cumple las reglas.
+- **Datos enviados:** solo códigos anonimizados y señales agregadas. Nunca el archivo de pagos, coordenadas ni direcciones.
+- **Costo estimado:** menos de USD 0,002 por contrato. Cada contrato y acción se consulta una sola vez.
+
+## Modelo y resultados
+
+- **Qué se predice:** para cada contrato, la probabilidad de que alguna cuota que vence entre el 2 y el 15 de noviembre de 2026
+  se pague con 7 días o más de atraso o no se pague. Fecha de los datos: 1 de noviembre de 2026. 492 contratos.
+- **Entrega:** `salidas/prediccion_1nov.csv` con `codigo_cliente`, `fecha_corte` y `probabilidad`.
+- **Métrica:** de cada 100 atrasos reales, cuántos quedan dentro del 20 % de contratos marcados como más riesgosos.
+- **Resultado:** con el historial de pagos, el modelo captura cerca del **60 %** de los atrasos dentro del 20 % priorizado
+  (validación en 10 partes), frente al 20 % que se esperaría al azar.
+- **Uso del vehículo (GPS):** con los vehículos descargados hasta ahora, sumar las señales del GPS **no mejora** esa captura de
+  forma detectable. Se mantienen como contexto para explicar cada caso y para acciones como consultar por el vehículo.
+
+## Reproducir el modelo con los datos reales
+
+Los datos de Millennium son **confidenciales** (Ley 29733) y no están en este repositorio. Con acceso autorizado:
+
+1. Copiar el Excel de cuotas y pagos en `data/excel/` y el token de la API de GPS en `.env` (`MTK_API_KEY`).
+2. Desde `src/`:
+   ```bash
+   python 01_preparar_datos.py        # Excel a cuotas.csv y códigos de unidad
+   python 02_linea_base.py            # etiqueta y línea base solo con pagos
+   python descargar_gps.py --simular  # cuenta las peticiones sin llamar a la API
+   python descargar_gps.py            # descarga el GPS (retoma si se corta; el límite de la API es compartido)
+   python gps_diario.py               # resume el GPS por vehículo y día
+   ```
+3. Ejecutar el notebook `Reto_Millennium_Modelo.ipynb`, que entrena, valida y genera las salidas en `salidas/`.
+
+## Estructura del repositorio
+
+| Ruta | Contenido |
+| --- | --- |
+| `backend/` | Servidor FastAPI: priorización, acciones que aplican, decisiones, reglas y agente |
+| `frontend/` | Pantallas en React con TypeScript (`src/`) y su versión compilada (`dist/`) |
+| `config/` | Reglas de negocio y catálogo de acciones: lo que cambia sin tocar el código |
+| `src/` y notebook | Preparación de datos, descarga del GPS y modelo |
+| `salidas/` | Predicción y resultados del modelo |
+| `data_sintetica/` | Datos ficticios para la demostración y las pruebas |
+| `tests/` | Pruebas automáticas |
+| `docs/` | Problema, análisis, diseño, plan técnico, tareas y metodología |
+| `prototipo/` | Capturas y código del prototipo de pantallas |
+
+## Privacidad y reglas de negocio
+
+- Solo se usa información anterior a la fecha de los datos.
+- No se usan ni se muestran coordenadas, direcciones ni recorridos. El perfil es del vehículo, no de una persona.
+- Sin señal GPS no significa que el vehículo estuvo parado.
+- Contacto solo al titular, de lunes a viernes de 7:00 a 20:00, sin feriados.
+- Medidas sobre el vehículo (inmovilización, custodia, recuperación) las decide Millennium.
+- El archivo de pagos, el token y el historial detallado por cuota nunca se suben al repositorio.
+
+## Limitaciones
+
+- «Aplicar y recalcular» regenera al instante los datos de demostración; con el modelo real, un cambio en los días de atraso
+  o en el horizonte requiere volver a ejecutar el notebook.
+- El uso del vehículo se muestra por semana.
+- Las decisiones de los gestores se guardan en archivos locales (`estado/`), no en una base de datos.
+- No hay inicio de sesión de usuarios.
+
+## Desarrollo de las pantallas
+
+```bash
+cd frontend
+npm install
+npm run dev     # pantallas en http://localhost:5173 contra el servidor en el puerto 8000
+npm run build   # actualiza frontend/dist
 ```
-pip install -r ../requirements.txt
-python 01_preparar_datos.py        # Excel -> cuotas.csv + codigos.txt
-python 02_linea_base.py            # etiqueta + línea base solo pagos (recall@20 %)
-python descargar_gps.py --simular  # cuenta peticiones sin llamar a la API
-python descargar_gps.py            # descarga GPS 31 ago - 1 nov (retoma si se corta)
-```
-El token se copia desde hackcis.lat/tracks/fintech («Data del reto») a un archivo `.env` (ver `.env.example`).
-El límite de la API (240/min) es **compartido** entre equipos: el script usa 60/min por defecto y guarda todo lo descargado.
 
-## Reglas
-- Solo se usa información anterior a cada fecha de corte. El estado de contratos terminados no es entrada del modelo.
-- Sin señal GPS no es inactividad. El perfil es el vehículo, no una persona.
-- Datos anonimizados (Ley 29733): no intentar identificar clientes ni reconstruir domicilios o rutinas.
-- Umbral (7 días), ventana (14 días) y porcentaje priorizado son parámetros: la regla cambiará durante el evento.
+La metodología de trabajo (desarrollo guiado por especificaciones, trazabilidad de requisitos a pruebas) está en
+`docs/00-metodo-sdd.md`.
 
-## Línea base actual (solo pagos)
-recall@20 % ≈ 0.61 evaluado en los cortes del 4 y 11 oct (azar 0.20, techo 0.69). El GPS debe superar esto.
+## Licencia
+
+MIT. Ver `LICENSE`.
