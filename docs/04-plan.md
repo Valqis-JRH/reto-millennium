@@ -1,0 +1,147 @@
+# 04 · Plan técnico
+
+> Pendiente de aprobación del equipo antes de programar.
+
+## 1. Arquitectura
+```
+ Proceso offline (Python, src/)                    Aplicación (un solo servidor)
+ ┌──────────────────────────────┐                  ┌──────────────────────────────────────────┐
+ │ Excel + GPS (local, privado) │                  │ FastAPI (backend/)                        │
+ │   → preparar datos           │   salidas/*.csv  │   · lee salidas y config/                 │
+ │   → señales al corte         │ ───────────────▶ │   · prioriza según % configurado          │
+ │   → modelo                   │                  │   · llama al agente (API de Claude)       │
+ │   → predicción + razones     │ ◀─── recalcular  │   · registra la acción del gestor         │
+ └──────────────────────────────┘                  │   · sirve el frontend ya compilado        │
+            ▲                                       └──────────────▲───────────────────────────┘
+            │ config/reglas.json                                   │ /api/*
+            └──────────────────────────────────────────  React + TypeScript (frontend/, Vite)
+```
+- **Proceso offline:** reutiliza `src/` (`features.py`, `03_entrenar.py`, `metricas.py`). Genera las salidas que consume la aplicación.
+- **Backend:** FastAPI. Nunca lee el Excel ni el GPS crudo: solo `salidas/` y `config/`.
+- **Frontend:** React + TypeScript con Vite. Se compila y lo sirve el mismo FastAPI: un solo comando para correr.
+- **Agente:** API de Claude. Recibe solo las razones calculadas por el modelo y el resumen del contrato; devuelve explicación y acción del catálogo.
+
+## 2. Tecnología
+| Capa | Elección |
+| --- | --- |
+| Modelo y datos | Python 3, pandas, scikit-learn (regresión logística; existente en `src/`) |
+| Backend | FastAPI, Uvicorn, Pydantic |
+| Agente | SDK de Anthropic; clave `ANTHROPIC_API_KEY` y modelo `ANTHROPIC_MODEL` en `.env` |
+| Frontend | React + TypeScript, Vite, Recharts para gráficos, tipografía Poppins |
+| Pruebas | pytest (backend y modelo), Vitest opcional (frontend) |
+| Estado de la app | Archivos JSON en `estado/` (acciones aprobadas); sin base de datos |
+
+## 3. Estructura del repositorio
+```
+├── CLAUDE.md · README.md · LICENSE (MIT)
+├── config/
+│   ├── reglas.json          ← umbral (7), horizonte (14), pct_priorizado (0.20)
+│   └── acciones.json        ← catálogo: id, nombre, activa
+├── src/                     ← proceso offline (existente)
+├── salidas/                 ← salidas reales del modelo (ver sección 4)
+├── backend/
+│   ├── main.py              ← FastAPI + rutas + servir frontend/dist
+│   ├── datos.py             ← carga de salidas y config
+│   ├── priorizacion.py      ← corte del % y etiqueta «Ya en atraso»
+│   └── agente.py            ← explicación y acción, con respuesta de respaldo
+├── frontend/                ← Vite + React + TS
+├── data_sintetica/          ← 30 contratos ficticios con las mismas columnas (src/generar_datos_sinteticos.py)
+└── tests/                   ← pytest, un archivo por RF
+```
+
+## 4. Contrato de datos (salidas del modelo)
+La aplicación solo lee estos archivos. El modelo real (`salidas/`) y los datos sintéticos (`data_sintetica/`,
+generados con `python src/generar_datos_sinteticos.py`) tienen exactamente las mismas columnas. La aplicación usa
+`salidas/` si existe y, si no, `data_sintetica/`. Cualquier cambio de columnas se registra primero aquí.
+
+**`prediccion_1nov.csv`** (público; entregable oficial) — una fila por contrato.
+| Columna | Tipo | Descripción |
+| --- | --- | --- |
+| codigo_cliente | texto | Código anonimizado del contrato (CLI + 5 dígitos) |
+| fecha_corte | fecha ISO | Siempre 2026-11-01 |
+| probabilidad | decimal 0–1 | Probabilidad de atraso de 7+ días o impago en el horizonte |
+
+**`contratos_1nov.csv`** (público) — una fila por contrato.
+| Columna | Tipo | Descripción |
+| --- | --- | --- |
+| codigo_cliente, fecha_corte, probabilidad | — | Igual que la predicción |
+| ranking | entero | 1 = mayor riesgo |
+| nivel | alto / medio / bajo | Por ranking, según `config/reglas.json` → `niveles` (alto: primer 20 %, medio: hasta 50 %) |
+| ya_en_atraso | booleano | Debe al menos una cuota vencida e impaga al corte (refinanciadas no cuentan) |
+| max_dias_vencida | entero | Días desde el vencimiento de la cuota impaga más antigua (0 si no debe) |
+| cuotas_horizonte | entero | Cuotas que vencen dentro del horizonte |
+| semanas_sin_senal | entero | Semanas sin reportes GPS en el periodo |
+| senal_principal | texto | Texto de la razón con orden 1 |
+| fuente_principal | Pagos / Vehículo | Fuente de la razón principal |
+
+**`razones_1nov.csv`** (público) — de 2 a 4 filas por contrato, ordenadas: primero las que suben el riesgo.
+| Columna | Tipo | Descripción |
+| --- | --- | --- |
+| codigo_cliente | texto | Contrato |
+| orden | entero 1–4 | 1 = razón principal |
+| fuente | Pagos / Vehículo | Origen de la señal |
+| sentido | sube / baja / neutral | Efecto sobre el riesgo; `neutral` para semanas sin señal |
+| variable | texto | Nombre técnico de la señal (ej. `n_atraso_7`, `caida_uso`, `sin_senal`) |
+| valor | número | Valor de la señal al corte |
+| texto | texto | Frase en lenguaje simple que se muestra al gestor y recibe el agente |
+
+**`historial_cuotas_1nov.csv`** (local, no se publica) — una fila por cuota.
+| Columna | Tipo | Descripción |
+| --- | --- | --- |
+| codigo_cliente | texto | Contrato |
+| n_cuota | entero | Número de cuota en el contrato |
+| fecha_esperada | fecha ISO | Vencimiento |
+| dias_atraso | entero o vacío | Días hasta completar el pago (negativo = adelantado; vacío si no está pagada) |
+| estado | pagada / vencida_impaga / refinanciada / fraccionada_en_curso / por_vencer | Situación al corte |
+
+**`uso_vehiculo_1nov.csv`** (local, no se publica) — una fila por contrato y semana. Sin coordenadas ni direcciones.
+| Columna | Tipo | Descripción |
+| --- | --- | --- |
+| codigo_cliente | texto | Contrato |
+| semana_inicio | fecha ISO | Lunes de la semana |
+| horas_movimiento | decimal o vacío | Horas en movimiento (vacío si no hubo señal) |
+| km | decimal o vacío | Kilómetros recorridos |
+| viajes | entero o vacío | Número de viajes |
+| sin_senal | booleano | Semana sin reportes; se dibuja rayada y no significa que el vehículo estuvo detenido |
+
+**Configuración:** `config/reglas.json` (fecha de corte, umbral, horizonte, % priorizado, niveles) y
+`config/acciones.json` (catálogo: `id`, `nombre`, `activa`).
+
+## 5. Contrato entre pantallas y servidor
+| Método y ruta | Pantalla | Entrada | Respuesta |
+| --- | --- | --- | --- |
+| `GET /api/contratos?pct=0.2` | Bandeja | % priorizado (opcional; por defecto el de `reglas.json`) | Lista ordenada: `codigo_cliente`, `probabilidad`, `nivel` (alto/medio/bajo), `priorizado`, `ya_en_atraso`, `senal_principal` {texto, fuente: Pagos/Vehículo}, `accion_sugerida`, `estado_accion` |
+| `GET /api/contratos/{codigo}` | Detalle | — | Contrato + `razones` (2–4: texto, fuente, sentido sube/baja) + `historial_atraso` [{n_cuota, fecha_esperada, dias_atraso}] + `uso_vehiculo` [{semana, horas, sin_senal}] |
+| `POST /api/contratos/{codigo}/explicacion` | Detalle | — | `explicacion` (texto), `accion_sugerida` {id, nombre, motivo}, `origen` (agente / respaldo) |
+| `POST /api/contratos/{codigo}/accion` | Detalle | `accion_id`, `decision` (aprobada / cambiada), `nota` | `estado_accion` actualizado |
+| `GET /api/reglas` · `PUT /api/reglas` | Reglas | `umbral`, `horizonte`, `pct_priorizado` | Reglas vigentes + `requiere_recalculo` |
+| `POST /api/recalcular` | Reglas | — | `estado` y fecha del último recálculo |
+| `GET /api/acciones` · `PUT /api/acciones` | Reglas | lista con `activa` | Catálogo vigente |
+
+**Recálculo:** cambiar el % priorizado solo vuelve a cortar el ranking (inmediato). Cambiar umbral u horizonte redefine la
+etiqueta, por lo que se reentrena el modelo con el proceso offline (regresión logística: segundos) y se regeneran las salidas.
+
+## 6. Agente
+- **Entrada:** probabilidad, nivel, razones (texto, fuente, sentido), resumen de pagos, catálogo activo.
+- **Salida (JSON validado):** explicación de 2 a 4 frases, `accion_id` del catálogo activo y motivo.
+- **Restricciones:** no inventa datos ni cifras fuera de la entrada; si devuelve una acción inactiva o un JSON inválido,
+  el servidor usa la **respuesta de respaldo** (plantilla con las razones y la acción por regla).
+- **Supervisión humana:** la acción queda `pendiente` hasta que el gestor la aprueba o la cambia.
+- **Datos enviados:** solo códigos anonimizados y señales agregadas; nunca coordenadas, direcciones ni el Excel.
+
+## 7. Cumplimiento de requisitos no funcionales
+| RNF | Cómo se cumple |
+| --- | --- |
+| RNF-01 Rapidez | La bandeja lee CSV precalculados en memoria; el agente se llama solo al abrir el detalle |
+| RNF-02 Privacidad | El backend no tiene acceso a `data/`; el hook bloquea `.env` y el Excel; no hay mapas ni posiciones |
+| RNF-03 Explicación y supervisión | Cada contrato tiene razones; toda acción requiere aprobación |
+| RNF-04 Entrega | El CSV de predicciones se publica; la app corre desde el repositorio con `data_sintetica/` y con los datos reales en local; `README.md` con 3 comandos |
+| RNF-05 Sin fuga | Pruebas CP-01, CP-04, CP-05 sobre `features.py` |
+
+## 8. Riesgos
+| Riesgo | Mitigación |
+| --- | --- |
+| Errores de integración frontend–backend | Contratos de las secciones 4 y 5 fijos; si una integración falla 30 min, se simplifica |
+| Agente lento o sin conexión durante la demo | Respuesta de respaldo y explicaciones precalculadas para los contratos del guion |
+| Publicación de datos | Se publican predicción, contratos y razones. El historial por cuota y el uso semanal no se publican porque permiten reconstruir el Excel; el repositorio incluye `data_sintetica/` con la misma estructura para correr la app |
+| Parámetros duplicados en `src/` (UMBRAL, VENTANA, PCT) | Centralizarlos en `config/reglas.json` (T-01) |

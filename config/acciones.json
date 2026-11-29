@@ -1,0 +1,7 @@
+[
+  {"id": "recordatorio", "nombre": "Recordatorio preventivo (WhatsApp)", "activa": true},
+  {"id": "llamada", "nombre": "Llamada de seguimiento", "activa": true},
+  {"id": "acuerdo_pago", "nombre": "Ofrecer acuerdo de pago", "activa": true},
+  {"id": "revisar_gps", "nombre": "Revisar uso del vehículo", "activa": true},
+  {"id": "monitorear", "nombre": "Monitorear sin contacto", "activa": true}
+]

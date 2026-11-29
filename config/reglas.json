@@ -1,0 +1,7 @@
+{
+  "fecha_corte": "2026-11-01",
+  "umbral_dias_atraso": 7,
+  "horizonte_dias": 14,
+  "pct_priorizado": 0.20,
+  "niveles": {"alto": 0.20, "medio": 0.50}
+}

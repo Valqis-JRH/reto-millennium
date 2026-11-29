@@ -1,0 +1,9 @@
+requests
+pandas
+openpyxl
+scikit-learn
+scipy
+matplotlib
+ipykernel
+jupyter
+pytest

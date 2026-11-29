@@ -1,0 +1,45 @@
+# 05 · Tareas
+
+Una tarea = un requisito = un commit con sus pruebas pasando. `[P]` = se puede hacer en paralelo.
+**Prioridad A** = imprescindible para la demo; **B** = si hay tiempo.
+
+| ID | Tarea | RF / RNF | Casos | Depende de | Área | Prioridad | Responsable |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| T-00 | Inicializar Git, LICENSE MIT, comprobar que `data/`, `.env` y `*.xlsx` no se suben | RNF-02, RNF-04 | — | — | Base | A | |
+| T-01 | Centralizar umbral, horizonte y % en `config/reglas.json` y leerlos desde `src/` | RF-08 | CP-03 | T-00 | Modelo | A | |
+| T-02 | Pruebas del modelo con datos sintéticos: sin fuga, refinanciada, cuota no vencida | RF-01, RNF-05 | CP-01, CP-04, CP-05 | T-01 | Modelo | A | |
+| T-03 | Validar el CSV de entrega (492 filas, columnas, rango, sin duplicados) | RF-02 | CP-02 | T-01 | Modelo | A | |
+| T-04 | Generar desde el modelo real los 5 archivos de `docs/04-plan.md` sección 4, con las mismas columnas que `data_sintetica/` | RF-04, RF-05 | CP-06, CP-08 | T-02 | Modelo | A | |
+| T-05 | ✅ Hecho: `data_sintetica/` (30 contratos). Pendiente en el backend: usar `salidas/` si existe y, si no, `data_sintetica/` | RNF-04 | CP-08 | T-04 | Modelo | A | |
+| T-06 [P] | Esqueleto FastAPI: carga de salidas y config, servir `frontend/dist` | — | — | T-05 | Backend | A | |
+| T-07 [P] | Esqueleto Vite + React + TS con el sistema visual de `docs/03-diseno.md` | — | — | T-00 | Frontend | A | |
+| T-08 | `GET /api/contratos`: orden, % priorizado, «Ya en atraso» | RF-03, RF-04 | CP-03 | T-06 | Backend | A | |
+| T-09 | `GET /api/contratos/{codigo}`: razones, historial, uso con días sin señal | RF-05 | CP-06, CP-08 | T-06 | Backend | A | |
+| T-10 [P] | Agente: explicación + acción del catálogo activo, validación JSON y respuesta de respaldo | RF-06 | CP-07 | T-09 | Agente | A | |
+| T-11 | `POST /api/contratos/{codigo}/accion`: estados pendiente → aprobada / cambiada | RF-07 | CP-07 | T-10 | Backend | A | |
+| T-12 | Pantalla 1 · Bandeja (10/20/30 %, señal principal, acción, etiqueta) | RF-03, RF-04 | CP-03 | T-07, T-08 | Frontend | A | |
+| T-13 | Pantalla 2 · Detalle (explicación, señales, gráficos, aprobar acción) | RF-05, RF-06, RF-07 | CP-06, CP-07, CP-08 | T-07, T-09, T-11 | Frontend | A | |
+| T-14 | `GET/PUT /api/reglas`, `POST /api/recalcular`, `GET/PUT /api/acciones` | RF-08, RF-09 | CP-03, CP-07 | T-01, T-06 | Backend | A | |
+| T-15 | Pantalla 3 · Reglas (parámetros, «Aplicar y recalcular», catálogo) | RF-08, RF-09 | CP-03 | T-12, T-14 | Frontend | B | |
+| T-16 | README (instalar, correr, probar), guion de demo precargado | RNF-04 | — | T-13 | Calidad | A | |
+| T-17 | `/revisar-trazabilidad` e `/informe-pruebas` → `docs/07-informe-pruebas.md` | Todos | Todos | T-16 | Calidad | A | |
+| T-18 | Validación del flujo con Playwright (`/validar-demo`) | — | — | T-15 | Calidad | B | |
+
+## Ruta crítica para la demo
+T-00 → T-06 (sobre datos sintéticos) → T-08 / T-09 → T-10 → T-11 → T-12 / T-13 → T-16 → T-17.
+En paralelo desde el inicio: T-07 (frontend) y, del lado del modelo, T-01 → T-02 → T-04, que reemplaza los datos sintéticos por los reales sin cambiar la app. Reglas en pantalla (T-15) entra si hay tiempo; el recálculo ya queda
+disponible por API en T-14.
+
+## Cobertura de requisitos
+| Requisito | Tareas |
+| --- | --- |
+| RF-01 | T-02 |
+| RF-02 | T-03 |
+| RF-03 | T-08, T-12 |
+| RF-04 | T-04, T-08, T-12 |
+| RF-05 | T-04, T-09, T-13 |
+| RF-06 | T-10, T-13 |
+| RF-07 | T-11, T-13 |
+| RF-08 | T-01, T-14, T-15 |
+| RF-09 | T-14, T-15 |
+| RNF-01 a RNF-05 | T-00, T-02, T-04, T-05, T-16 |
