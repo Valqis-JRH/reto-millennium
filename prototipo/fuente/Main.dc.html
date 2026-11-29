@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Contratos por atender</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F6FA}
+a{color:#0868A8;text-decoration:none}a:hover{color:#064E7E;text-decoration:underline}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="min-height: 100vh; font-family: Poppins, system-ui, sans-serif; color: #111C46; background: #F4F6FA">
+
+<header style="background: #FFFFFF; border-bottom: 1px solid #E3E8EF">
+<div style="max-width: 1360px; margin: 0 auto; padding: 14px 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 24px">
+<div style="display: flex; align-items: center; gap: 10px">
+<svg width="34" height="28" viewBox="0 0 34 28" aria-hidden="true"><path d="M2 26 L11 4 L17 16 L23 4 L32 26" fill="none" stroke="#0868A8" stroke-width="4" stroke-linejoin="round"></path></svg>
+<span style="font-size: 22px; font-weight: 600; letter-spacing: -0.3px">Millennium</span>
+<span style="font-size: 13px; color: #4A5B70; border-left: 1px solid #D5DCE6; padding-left: 10px; margin-left: 4px">Cobranza preventiva</span>
+</div>
+<nav style="display: flex; gap: 4px; flex-wrap: wrap" aria-label="Secciones">
+<a href="Main.dc.html" style="padding: 10px 14px; border-radius: 8px; background: #E8F1F9; color: #0868A8; font-weight: 600; font-size: 14px">Contratos por atender</a>
+<a href="Reglas.dc.html" style="padding: 10px 14px; border-radius: 8px; color: #4A5B70; font-weight: 500; font-size: 14px">Reglas de negocio</a>
+</nav>
+<div style="margin-left: auto; display: flex; align-items: center; gap: 12px; font-size: 13px; color: #4A5B70">
+<span>Datos hasta el <strong style="color: #111C46">dom 1 nov 2026</strong></span>
+<span style="width: 36px; height: 36px; border-radius: 50%; background: #111C46; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 13px" aria-label="Usuario: analista de cobranzas">AC</span>
+</div>
+</div>
+</header>
+
+<main style="max-width: 1360px; margin: 0 auto; padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 24px">
+
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px">
+<div>
+<p style="margin: 0 0 4px; font-size: 13px; font-weight: 600; color: #0868A8; letter-spacing: 0.6px; text-transform: uppercase">Cuotas del 2 al 15 de noviembre</p>
+<h1 style="margin: 0; font-size: 30px; font-weight: 700; letter-spacing: -0.5px">¿A quién atiendo primero?</h1>
+<p style="margin: 6px 0 0; font-size: 15px; color: #4A5B70">Cada contrato tiene 2 cuotas entre el 2 y el 15 de noviembre. Están ordenados de mayor a menor probabilidad de que alguna se pague con 7 días o más de atraso, o no se pague.</p>
+</div>
+<div style="display: flex; align-items: center; gap: 10px; background: #FFFFFF; border: 1px solid #E3E8EF; border-radius: 12px; padding: 8px 8px 8px 16px">
+<span style="font-size: 13px; color: #4A5B70; line-height: 1.3">Priorizar<br>(capacidad del equipo)</span>
+<sc-for list="{{pcts}}" as="p" hint-placeholder-count="3">
+<button onClick="{{p.pick}}" aria-pressed="{{p.on}}" style="{{p.style}}">{{p.label}}</button>
+</sc-for>
+</div>
+</div>
+
+<section aria-label="Resumen" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px">
+<div style="background: #FFFFFF; border: 1px solid #E3E8EF; border-radius: 14px; padding: 18px 20px">
+<p style="margin: 0; font-size: 13px; color: #4A5B70">Contratos con cuotas del 2 al 15 nov</p>
+<p style="margin: 6px 0 0; font-size: 30px; font-weight: 700">492</p>
+</div>
+<div style="background: #111C46; border-radius: 14px; padding: 18px 20px; color: #FFFFFF">
+<p style="margin: 0; font-size: 13px; color: #C9D3E6">A atender primero (capacidad del equipo)</p>
+<p style="margin: 6px 0 0; font-size: 30px; font-weight: 700">{{nPrior}} <span style="font-size: 15px; font-weight: 500; color: #C9D3E6">contratos ({{pctLabel}})</span></p>
+</div>
+<div style="background: #FFFFFF; border: 1px solid #E3E8EF; border-radius: 14px; padding: 18px 20px">
+<p style="margin: 0; font-size: 13px; color: #4A5B70">De los priorizados</p>
+<p style="margin: 6px 0 0; font-size: 15px; line-height: 1.4"><strong style="font-size: 24px">{{nYa}}</strong> ya deben una cuota</p>
+<p style="margin: 2px 0 0; font-size: 15px; line-height: 1.4"><strong style="font-size: 24px">{{nPrev}}</strong> están al día</p>
+</div>
+<div style="background: #FFFFFF; border: 1px solid #E3E8EF; border-radius: 14px; padding: 18px 20px">
+<p style="margin: 0; font-size: 13px; color: #4A5B70">Uso del vehículo (GPS)</p>
+<p style="margin: 6px 0 0; font-size: 30px; font-weight: 700">31 <span style="font-size: 15px; font-weight: 500; color: #4A5B70">vehículos</span></p>
+<p style="margin: 2px 0 0; font-size: 13px; color: #4A5B70">trabajan 30% menos de lo normal</p>
+</div>
+</section>
+
+<section aria-label="Contratos priorizados" style="background: #FFFFFF; border: 1px solid #E3E8EF; border-radius: 14px; overflow: hidden">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px 20px; border-bottom: 1px solid #E3E8EF">
+<h2 style="margin: 0; font-size: 17px; font-weight: 600">Contratos por riesgo</h2>
+<span style="font-size: 13px; color: #4A5B70">Mostrando 12 de 492</span>
+<span style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: #4A5B70"><span style="font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: #FEF3F2; color: #B42318">días de atraso</span>marca a los contratos con una cuota vencida sin pagar. Con ellos toca cobrar, no prevenir.</span>
+<label style="margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 13px; color: #4A5B70">Buscar
+<input type="search" placeholder="Código de cliente" style="font-family: inherit; font-size: 14px; padding: 10px 12px; border: 1px solid #D5DCE6; border-radius: 8px; width: 200px; color: #111C46">
+</label>
+</div>
+<div style="overflow-x: auto">
+<div style="min-width: 1080px; font-size: 14px">
+<div style="display: grid; grid-template-columns: 44px 1.2fr 1.3fr 2fr 1.3fr 110px 104px; align-items: center; column-gap: 8px; padding: 12px 20px; color: #4A5B70; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px">
+<span>#</span><span>Contrato</span><span>Prob. de atraso</span><span>Motivo principal</span><span>Acción sugerida</span><span>Estado</span><span></span>
+</div>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="12">
+<sc-if value="{{r.corte}}" hint-placeholder-val="{{false}}">
+<div style="padding: 8px 20px; background: #EDF1F6; color: #4A5B70; font-size: 12px; font-weight: 600; letter-spacing: 0.2px">Hasta aquí el {{pctLabel}} a atender primero. Los contratos de abajo siguen con seguimiento normal</div>
+</sc-if>
+<div style="{{r.rowStyle}}">
+<span style="color: #4A5B70; font-variant-numeric: tabular-nums">{{r.rank}}</span>
+<span><a href="Detalle.dc.html" style="font-weight: 600">{{r.cli}}</a><span style="display: block; font-size: 12px; color: #4A5B70">Cuota {{r.cuota}} vence el {{r.vence}}</span>
+<sc-if value="{{r.yaDebe}}" hint-placeholder-val="{{false}}"><span style="display: inline-block; margin-top: 4px; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: #FEF3F2; color: #B42318">{{r.diasVenc}} días de atraso</span></sc-if></span>
+<span style="display: flex; align-items: center; gap: 10px">
+<span style="font-weight: 700; width: 40px; font-variant-numeric: tabular-nums">{{r.prob}}%</span>
+<span style="width: 80px; height: 8px; background: #EDF1F6; border-radius: 4px; overflow: hidden"><span style="{{r.barStyle}}"></span></span>
+<span style="{{r.chipStyle}}">{{r.nivel}}</span>
+</span>
+<span style="display: flex; align-items: center; gap: 8px"><span style="{{r.srcStyle}}">{{r.fuente}}</span><span>{{r.senal}}</span></span>
+<span title="{{r.accionLarga}}">{{r.accion}}</span>
+<span><span style="{{r.estadoStyle}}">{{r.estado}}</span></span>
+<a href="Detalle.dc.html" aria-label="Ver detalle de {{r.cli}}" style="justify-self: end; display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 0 12px; border: 1px solid #0868A8; border-radius: 8px; color: #0868A8; font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap">Ver detalle</a>
+</div>
+</sc-for>
+</div>
+</div>
+</section>
+
+<p style="margin: 0; font-size: 13px; color: #4A5B70">La probabilidad la calcula el modelo con el historial de pagos y el uso del vehículo, solo con información hasta el corte. El asistente explica cada caso y sugiere una acción del catálogo; una persona la aprueba antes de ejecutarla.</p>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1680}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { pct: 20 }; }
+  renderVals() {
+    const total = 492, pct = this.state.pct, nPrior = Math.round(total * pct / 100);
+    const data = [
+      [1, 'CLI20418', 31, '05/11', 96, 'pagos', '3 cuotas vencidas sin pagar', 'Escalar a un supervisor de Cobranzas', 'Pendiente', 19],
+      [2, 'CLI58302', 88, '04/11', 93, 'pagos', '5 cuotas con 7+ días de atraso', 'Ofrecer un plan de pagos', 'Pendiente', 9],
+      [3, 'CLI31977', 142, '03/11', 91, 'gps', 'El vehículo trabaja 46% menos de lo normal', 'Llamada del gestor', 'Aprobada', 5],
+      [5, 'CLI67140', 12, '06/11', 87, 'gps', 'El vehículo trabaja 52% menos de lo normal', 'Consultar si el vehículo tiene algún problema', 'Pendiente', 0],
+      [8, 'CLI44826', 57, '02/11', 82, 'gps', 'Sin señal GPS 4 de 14 días', 'Revisión técnica del equipo GPS', 'Pendiente', 0],
+      [14, 'CLI90215', 203, '05/11', 76, 'pagos', 'Cuota fraccionada con saldo pendiente', 'Proponer un refinanciamiento', 'Pendiente', 3],
+      [27, 'CLI12773', 66, '07/11', 68, 'gps', 'El vehículo trabaja 31% menos de lo normal', 'Consultar si el vehículo tiene algún problema', 'Aprobada', 0],
+      [46, 'CLI83561', 24, '04/11', 59, 'pagos', 'Las cuotas suelen pagarse con 6 días de atraso', 'Mensaje por WhatsApp', 'Pendiente', 0],
+      [71, 'CLI27409', 119, '03/11', 51, 'pagos', '2 cuotas con 3+ días de atraso', 'Mensaje por WhatsApp', 'Pendiente', 0],
+      [98, 'CLI75038', 40, '06/11', 44, 'gps', 'El vehículo trabaja 22% menos de lo normal', 'Mensaje por WhatsApp', 'Pendiente', 0],
+      [140, 'CLI39662', 175, '05/11', 33, 'pagos', '1 cuota pagada con 4 días de atraso', 'Seguimiento normal', 'Sin acción', 0],
+      [260, 'CLI61294', 9, '02/11', 12, 'pagos', 'Paga puntual las últimas 6 cuotas', 'Seguimiento normal', 'Sin acción', 0]
+    ];
+    const chip = (bg, fg) => `font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: ${bg}; color: ${fg}`;
+    let marcado = false;
+    const rows = data.map(([rank, cli, cuota, vence, prob, fuente, senal, accion, estado, diasVenc]) => {
+      vence = vence.replace(/^0/, '').replace('/11', ' nov');
+      const nivel = prob >= 70 ? 'Alto' : prob >= 40 ? 'Medio' : 'Bajo';
+      const col = nivel === 'Alto' ? '#B42318' : nivel === 'Medio' ? '#8A5A00' : '#6B7A8C';
+      const bg = nivel === 'Alto' ? '#FEF3F2' : nivel === 'Medio' ? '#FFF4D6' : '#EDF1F6';
+      const prior = rank <= nPrior; const corte = !prior && !marcado; if (corte) marcado = true;
+      const cortos = { 'Escalar a un supervisor de Cobranzas': 'Escalar a supervisor', 'Ofrecer un plan de pagos': 'Ofrecer plan de pagos',
+        'Consultar si el vehículo tiene algún problema': 'Consultar por el vehículo', 'Revisión técnica del equipo GPS': 'Revisar equipo GPS',
+        'Proponer un refinanciamiento': 'Proponer refinanciamiento' };
+      const accionLarga = accion; accion = cortos[accion] || accion;
+      estado = estado === 'Pendiente' ? 'Por aprobar' : estado;
+      return { rank, cli, cuota, vence, prob, senal, accion, accionLarga, estado, nivel, corte, diasVenc, yaDebe: diasVenc > 0,
+        fuente: fuente === 'gps' ? 'Vehículo' : 'Pagos',
+        rowStyle: `display: grid; grid-template-columns: 44px 1.2fr 1.3fr 2fr 1.3fr 110px 104px; align-items: center; column-gap: 8px; padding: 14px 20px; border-top: 1px solid #EDF1F6; ${prior ? '' : 'color: #4A5B70'}`,
+        barStyle: `display: block; height: 100%; width: ${prob}%; background: ${col}`,
+        chipStyle: chip(bg, col),
+        srcStyle: chip('#EDF1F6', '#4A5B70'),
+        estadoStyle: estado === 'Aprobada' ? chip('#EDF1F6', '#111C46') : estado === 'Por aprobar' ? chip('#FFFFFF', '#111C46') + '; border: 1px solid #C3CCD8' : 'font-size: 12px; color: #4A5B70' };
+    });
+    const pcts = [10, 20, 30].map((v) => ({ label: v + '%', on: String(v === pct), pick: () => this.setState({ pct: v }),
+      style: `font-size: 14px; font-weight: 600; padding: 10px 16px; min-height: 44px; border-radius: 8px; border: none; ${v === pct ? 'background: #0868A8; color: #FFFFFF' : 'background: transparent; color: #111C46'}` }));
+    const nYa = Math.round(nPrior * 0.42);
+    return { rows, pcts, nPrior, pctLabel: pct + '%', nYa, nPrev: nPrior - nYa };
+  }
+}
+</script>
+</body>
+</html>

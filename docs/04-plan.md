@@ -27,7 +27,7 @@
 | Modelo y datos | Python 3, pandas, scikit-learn (regresión logística; existente en `src/`) |
 | Backend | FastAPI, Uvicorn, Pydantic |
 | Agente | SDK de Anthropic; clave `ANTHROPIC_API_KEY` y modelo `ANTHROPIC_MODEL` en `.env` |
-| Frontend | React + TypeScript, Vite, Recharts para gráficos, tipografía Poppins |
+| Frontend | React + TypeScript, Vite, gráficos propios en SVG/CSS, tipografía Poppins. `frontend/dist` se versiona para que la app corra solo con Python |
 | Pruebas | pytest (backend y modelo), Vitest opcional (frontend) |
 | Estado de la app | Archivos JSON en `estado/` (acciones aprobadas); sin base de datos |
 
@@ -110,13 +110,14 @@ generados con `python src/generar_datos_sinteticos.py`) tienen exactamente las m
 ## 5. Contrato entre pantallas y servidor
 | Método y ruta | Pantalla | Entrada | Respuesta |
 | --- | --- | --- | --- |
-| `GET /api/contratos?pct=0.2` | Bandeja | % priorizado (opcional; por defecto el de `reglas.json`) | Lista ordenada: `codigo_cliente`, `probabilidad`, `nivel` (alto/medio/bajo), `priorizado`, `ya_en_atraso`, `senal_principal` {texto, fuente: Pagos/Vehículo}, `accion_sugerida`, `estado_accion` |
-| `GET /api/contratos/{codigo}` | Detalle | — | Contrato + `razones` (2–4: texto, fuente, sentido sube/baja) + `historial_atraso` [{n_cuota, fecha_esperada, dias_atraso}] + `uso_vehiculo` [{semana, horas, sin_senal}] |
-| `POST /api/contratos/{codigo}/explicacion` | Detalle | — | `explicacion` (texto), `accion_sugerida` {id, nombre, motivo}, `origen` (agente / respaldo) |
-| `POST /api/contratos/{codigo}/accion` | Detalle | `accion_id`, `decision` (aprobada / cambiada), `nota` | `estado_accion` actualizado |
+| `GET /api/contratos?pct=0.2` | Contratos por atender | % priorizado (opcional; por defecto el de `reglas.json`) | Lista ordenada: `codigo_cliente`, `probabilidad`, `nivel`, `priorizado`, `ya_en_atraso`, `max_dias_vencida`, `senal_principal`, `fuente_principal`, `proxima_cuota`, `accion_sugerida` {id, nombre, nombre_corto}, `estado_accion` (pendiente, aprobada, cambiada, sin_accion) y `resumen` para las tarjetas |
+| `GET /api/contratos/{codigo}` | Detalle | — | `contrato` (con `cuota_vencida` y `cuotas_por_vencer`), `linea_de_tiempo` (3 cuotas), `explicacion` {texto, origen: agente o respaldo}, `razones`, `acciones` {sugerida, `aplican` [con `por_que`], `no_aplican` [con `motivo`]}, `contacto` {desde, horario}, `decision`, `historial_atraso`, `uso_vehiculo` |
+| `POST /api/contratos/{codigo}/accion` | Detalle | `decision` (aprobada o descartada), `accion_id`, `nota` | `decision` registrada y `estado_accion`. Rechaza (422) una acción que no aplica o está desactivada |
 | `GET /api/reglas` · `PUT /api/reglas` | Reglas | `umbral`, `horizonte`, `pct_priorizado` | Reglas vigentes + `requiere_recalculo` |
 | `POST /api/recalcular` | Reglas | — | `estado` y fecha del último recálculo |
 | `GET /api/acciones` · `PUT /api/acciones` | Reglas | lista con `activa` | Catálogo vigente |
+
+**Acciones que aplican:** la lógica vive solo en `backend/sugerencias.py` (`motivo_no_aplica`, `por_que`, `evaluar_acciones`). El frontend no repite reglas: muestra lo que devuelve el servidor. Las decisiones se guardan en `estado/decisiones.json` (local, no se sube).
 
 **Recálculo:** cambiar el % priorizado solo vuelve a cortar el ranking (inmediato). Cambiar umbral u horizonte redefine la
 etiqueta, por lo que se reentrena el modelo con el proceso offline (regresión logística: segundos) y se regeneran las salidas.
@@ -132,7 +133,7 @@ etiqueta, por lo que se reentrena el modelo con el proceso offline (regresión l
 ## 7. Cumplimiento de requisitos no funcionales
 | RNF | Cómo se cumple |
 | --- | --- |
-| RNF-01 Rapidez | La bandeja lee CSV precalculados en memoria; el agente se llama solo al abrir el detalle |
+| RNF-01 Rapidez | La lista de contratos lee CSV precalculados en memoria; el agente se llama solo al abrir el detalle |
 | RNF-02 Privacidad | El backend no tiene acceso a `data/`; el hook bloquea `.env` y el Excel; no hay mapas ni posiciones |
 | RNF-03 Explicación y supervisión | Cada contrato tiene razones; toda acción requiere aprobación |
 | RNF-04 Entrega | El CSV de predicciones se publica; la app corre desde el repositorio con `data_sintetica/` y con los datos reales en local; `README.md` con 3 comandos |

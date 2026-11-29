@@ -1,0 +1,508 @@
+import nbformat as nbf
+nb = nbf.v4.new_notebook(); C = []
+def md(s): C.append(nbf.v4.new_markdown_cell(s.strip()))
+def code(s): C.append(nbf.v4.new_code_cell(s.strip()))
+
+md("""# Reto Millennium — "Del volante a la cuota"
+**Objetivo:** para cada contrato, la probabilidad de que alguna cuota que vence en las 2 semanas siguientes al corte se pague con **7 días o más de atraso** o no se pague. Se priorizan los contratos de mayor riesgo y se mide qué % de los atrasos reales cae en el **top 20%**, comparado contra un modelo de **solo historial de pagos**.
+
+**Recorrido (metodología Data Lab):**
+
+| # | Sección | Qué hace |
+|---|---|---|
+| 0 | Parámetros | Regla de negocio configurable (puede cambiar en el evento) y criterios del embudo |
+| 1 | Carga y calidad | Revisa el Excel de pagos y la tabla diaria del GPS |
+| 2 | Etiqueta | Define quién es "malo" en cada fecha de corte |
+| 3 | Candidatas de pagos | Todas las variables de historial de pagos, con su sentido de negocio |
+| 4 | Candidatas de GPS | Todas las variables de uso del vehículo, con su sentido de negocio, y los campos que no se pueden usar |
+| 5 | Dataset unido | Una fila por contrato y fecha de corte |
+| 6 | Split | Train / test / OOT por contrato |
+| 7 | Embudo | Cada candidata pasa los filtros; **la tabla dice por qué se descarta cada una** |
+| 8 | Modelo | Regresión logística: pagos + GPS contra solo pagos |
+| 9 | Validación | Métricas, intervalos, calibración, 10-fold |
+| 10 | Predicción | CSV oficial (492 contratos) y razones por contrato para el agente |
+
+> **Regla de oro:** para una fecha de corte `c` solo se usa información conocida hasta `c`.""")
+
+md("## 0. Parámetros")
+code("""
+import warnings; warnings.filterwarnings("ignore")
+from pathlib import Path
+import numpy as np, pandas as pd
+import matplotlib.pyplot as plt
+from scipy.stats import beta, spearmanr
+from sklearn.linear_model import LogisticRegression
+from sklearn.preprocessing import StandardScaler
+from sklearn.pipeline import make_pipeline
+from sklearn.impute import SimpleImputer
+from sklearn.metrics import roc_auc_score
+from sklearn.model_selection import train_test_split, StratifiedKFold
+
+RAIZ = Path.cwd()                                       # el notebook vive en la raiz de Reto-Millennium
+CUOTAS = RAIZ / "data/procesado/cuotas.csv"             # lo genera src/01_preparar_datos.py desde el Excel
+GPS_CSV = RAIZ / "data/procesado/gps_diario.csv"        # lo genera src/gps_diario.py desde los JSON de la API
+SALIDAS = RAIZ / "salidas"; SALIDAS.mkdir(exist_ok=True)
+
+# ---- Regla de negocio (CONFIGURABLE: puede cambiar durante el evento) ----
+UMBRAL_DIAS   = 7      # atraso que se considera "malo"
+VENTANA_DIAS  = 14     # horizonte de prediccion
+PCT_PRIORIZAR = 0.20   # % de contratos a priorizar
+CORTE_DATOS   = pd.Timestamp("2026-11-01")   # corte oficial (ultimo dia con informacion)
+PRIMER_DIA_GPS = pd.Timestamp("2026-09-01")  # Millennium (29 nov): GPS completo del 1 sep al 31 oct; los extremos se ignoran
+ULTIMO_DIA_GPS = pd.Timestamp("2026-10-31")  # el 1 nov solo trae ~5 h de GPS: las ventanas GPS terminan el ultimo dia completo
+DIAS_REFI_CONOCIDA = 7 # Millennium: la refinanciacion se conoce 7 dias despues de la fecha esperada
+SEMILLA = 42
+
+# ---- Que contratos entran ----
+# True: solo contratos con GPS descargado (con la descarga completa son casi todos). Asi pagos y GPS se comparan sobre los mismos contratos.
+SOLO_CONTRATOS_CON_GPS = True
+
+# ---- Criterios del embudo (Data Lab) ----
+MAX_NULOS, MAX_DOMINANCIA, MIN_CV = 0.75, 0.85, 0.04
+PSI_DESCARTE = 0.50    # Data Lab usa 0.20; aqui las variables acumuladas crecen con el calendario por construccion (ver seccion 7)
+MIN_GINI, MIN_IV, IV_REVISAR = 0.03, 0.02, 0.50
+MAX_CORR = 0.85
+""")
+
+md("## 1. Carga y calidad de datos")
+code("""
+d = pd.read_csv(CUOTAS, parse_dates=["esp", "f1", "fc"]); d["com"] = d.com.fillna("")
+d["frac"] = d.com.str.startswith("Fracc")
+# cli=contrato, unid=vehiculo, n=nro de cuota, esp=fecha esperada, f1=primer pago, fc=pago completo, com=comentario
+print(f"PAGOS  contratos {d.cli.nunique()} | filas {len(d)} | duplicados (contrato, cuota): {d.duplicated(['cli','n']).sum()}")
+print("       rango fecha esperada:", d.esp.min().date(), "->", d.esp.max().date(), "| vehiculos por contrato (max):", d.groupby("cli").unid.nunique().max())
+print("       pagos completos despues del corte (no deberian existir):", int((d.fc > CORTE_DATOS).sum()))
+print("       comentarios:", d.com.replace("", "(vacio)").value_counts().to_dict())
+
+gdia = pd.read_csv(GPS_CSV, parse_dates=["fecha"])
+print("GPS: se ignoran", int(((gdia.fecha < PRIMER_DIA_GPS) | (gdia.fecha > ULTIMO_DIA_GPS)).sum()),
+      "filas del 31 ago y 1 nov (dias incompletos segun Millennium)")
+gdia = gdia[(gdia.fecha >= PRIMER_DIA_GPS) & (gdia.fecha <= ULTIMO_DIA_GPS)].reset_index(drop=True)
+gdia["cli"] = gdia.vehiculo.map(d[["cli", "unid"]].drop_duplicates().set_index("unid").cli)
+print(f"\\nGPS    vehiculos {gdia.vehiculo.nunique()} de {d.unid.nunique()} | dias {len(gdia)} | rango {gdia.fecha.min().date()} -> {gdia.fecha.max().date()}")
+print("       vehiculos sin contrato asociado:", int(gdia.cli.isna().sum()))
+print("       cobertura diaria (fraccion del dia con reportes):", gdia.cobertura.describe()[["mean", "25%", "50%"]].round(2).to_dict())
+print("       dias sin reportes (cobertura < 0.5):", f"{(gdia.cobertura < 0.5).mean():.1%}", "-> se tratan como 'sin senal', NUNCA como 'sin uso'")
+""")
+
+md("""## 2. Etiqueta
+Una fila = **contrato × fecha de corte** (domingos). `y = 1` si alguna cuota que vence en `(c, c+14]` termina con ≥ 7 días de atraso (pagada tarde, o impaga, total o parcialmente, y ya con ≥ 7 días vencida al 1 nov). **Las refinanciadas y fraccionadas siguen la misma regla** (respuesta de Millennium del 29 nov): cuentan si se completaron con ≥ 7 días de atraso o siguen pendientes. Es la misma definición con la que Millennium evaluará las cuotas del 2 al 15 nov (todo lo cobrado hasta el 30 nov).
+Un corte tiene etiqueta completa solo si `c + 14 + 7 ≤ 1 nov` → el último corte con etiqueta es el 11 oct.""")
+code("""
+def etiqueta(d, c):
+    w = d[(d.esp > c) & (d.esp <= c + pd.Timedelta(days=VENTANA_DIAS))]
+    atraso = (w.fc - w.esp).dt.days
+    y = (atraso >= UMBRAL_DIAS) | (w.fc.isna() & (w.esp + pd.Timedelta(days=UMBRAL_DIAS) <= CORTE_DATOS))   # sin excepcion para refinanciadas
+    return y.groupby(w.cli).any().rename("y").reset_index()
+
+cortes = [c for c in pd.date_range("2026-09-13", CORTE_DATOS, freq="7D") if c + pd.Timedelta(days=VENTANA_DIAS + UMBRAL_DIAS) <= CORTE_DATOS]
+print("cortes con etiqueta:", [str(c.date()) for c in cortes])
+print("(30 ago y 6 sep no se usan: los contratos aun no tienen 2 pagos de historia)")
+""")
+
+md("""## 3. Variables candidatas de historial de pagos
+Todas se calculan **solo con lo conocido al corte**. El sentido es la hipótesis de negocio, definida **antes** de mirar los datos (+ sube el riesgo, − lo baja, 0 sin hipótesis). En la sección 7 el embudo decide cuáles quedan.
+
+Comentario (respuesta de Millennium, 28 nov): **Refinanciada** se conoce 7 días después de la fecha esperada; **Fraccionada**, desde la fecha del primer pago.
+
+| Variable | Definición | Sentido | Hipótesis de negocio |
+|---|---|---|---|
+| `late_mean` | Promedio de días de atraso de sus cuotas completadas | + | Su hábito de pago |
+| `late_max` | Peor atraso de una cuota completada | + | Un atraso fuerte en el pasado puede repetirse |
+| `last3` | Atraso promedio de sus últimas 3 cuotas completadas | + | El comportamiento reciente pesa más |
+| `n_late7` | Cuotas pagadas con ≥ 7 días de atraso | + | Ya hizo el evento que predecimos |
+| `n_late3` | Cuotas pagadas con ≥ 3 días de atraso | + | Atrasos leves anteceden a los graves |
+| `pct_puntual` | % de cuotas pagadas a tiempo o antes | − | El puntual sigue siendo puntual |
+| `n_comp` | Cuotas completadas al corte | 0 | Crece con el calendario; se espera que no sea estable |
+| `n_open` | Cuotas vencidas sin completar al corte | + | Deuda acumulada |
+| `max_od` | Días de atraso de su cuota impaga más antigua | + | Si ya debe, es probable que llegue a 7 días |
+| `n_part` | Cuotas con pago parcial al corte | + | Paga pero no le alcanza |
+| `dias_sin_pagar` | Días desde su último pago completo | + | Dejó de pagar |
+| `n_refi` | Cuotas refinanciadas ya conocidas al corte | + | Millennium: muestra dificultad para pagar |
+| `n_frac` | Cuotas fraccionadas ya conocidas al corte | + | Idem |
+| `n_dificultad` | `n_refi + n_frac` | + | Idem, en una sola variable |
+| `antiguedad` | N° de cuota del contrato al corte | − | Contratos más antiguos ya superaron los primeros meses |
+| `n_adelantadas_ventana` | Cuotas de las 2 semanas siguientes ya pagadas por adelantado | − | Se adelantó al vencimiento |
+| `n_parciales_ventana` | Cuotas de las 2 semanas siguientes con pago parcial | 0 | Sin hipótesis clara |
+| `n_cuotas_ventana` | Cuotas que vencen en las 2 semanas siguientes | + | Más cuotas, más chances de atrasarse |""")
+code("""
+SENTIDO_PAGOS = dict(late_mean=1, late_max=1, last3=1, n_late7=1, n_late3=1, pct_puntual=-1, n_comp=0, n_open=1, max_od=1, n_part=1,
+                     dias_sin_pagar=1, n_refi=1, n_frac=1, n_dificultad=1, antiguedad=-1, n_adelantadas_ventana=-1,
+                     n_parciales_ventana=0, n_cuotas_ventana=1)
+
+def vars_pagos(d, c):
+    fin = c + pd.Timedelta(days=VENTANA_DIAS); filas = []
+    refi_conocida = d.refi & (d.esp + pd.Timedelta(days=DIAS_REFI_CONOCIDA) <= c)
+    for cli, g in d.groupby("cli"):
+        p = g[g.esp <= c]                                    # cuotas ya vencidas al corte
+        comp = p[p.fc.notna() & (p.fc <= c)]                 # completadas y conocidas al corte
+        late = (comp.sort_values("esp").fc - comp.sort_values("esp").esp).dt.days
+        rc = refi_conocida.loc[p.index]
+        abiertas = p[~p.index.isin(comp.index) & ~rc]        # una refinanciada cuenta como impaga hasta que se conoce
+        n_refi = int(rc.sum()); n_frac = int((p.frac & (p.f1 <= c)).sum())
+        w = g[(g.esp > c) & (g.esp <= fin)]
+        filas.append(dict(
+            cli=cli, unid=g.unid.iloc[0],
+            late_mean=late.mean() if len(late) else 0.0, late_max=late.max() if len(late) else 0.0,
+            last3=late.iloc[-3:].mean() if len(late) else 0.0,
+            n_late7=int((late >= 7).sum()), n_late3=int((late >= 3).sum()),
+            pct_puntual=(late <= 0).mean() if len(late) else np.nan, n_comp=len(comp),
+            n_open=len(abiertas), max_od=int((c - abiertas.esp).dt.days.max()) if len(abiertas) else 0,
+            n_part=int(((p.f1 <= c) & (p.fc.isna() | (p.fc > c))).sum()),
+            dias_sin_pagar=(c - comp.fc.max()).days if len(comp) else np.nan,
+            n_refi=n_refi, n_frac=n_frac, n_dificultad=n_refi + n_frac,
+            antiguedad=int(p.n.max()) if len(p) else int(g.n.min()),
+            n_adelantadas_ventana=int((w.fc <= c).sum()),
+            n_parciales_ventana=int(((w.f1 <= c) & (w.fc.isna() | (w.fc > c))).sum()),
+            n_cuotas_ventana=len(w)))
+    return pd.DataFrame(filas)
+""")
+
+md("""## 4. Variables candidatas de GPS
+Se calculan desde la tabla diaria por vehículo (`src/gps_diario.py`: viajes, paradas, km, horas, eventos por día, hora de Lima), **solo con días ≤ corte**. Reglas del reto:
+- **Sin señal ≠ sin uso.** "Sin uso" solo cuenta días con buena cobertura y casi 0 km; los días sin reportes van aparte en `gps_dias_sin_senal_14d`.
+- Si la última semana tiene menos de 5 días descargados, las variables quedan vacías (no se inventan).
+
+| Variable | Definición | Sentido | Hipótesis de negocio |
+|---|---|---|---|
+| `gps_km_dia_7d` | Km por día, última semana | − | El vehículo es su herramienta de trabajo: más uso, más ingreso |
+| `gps_h_mov_dia_7d` | Horas en movimiento por día, última semana | − | Idem |
+| `gps_viajes_dia_7d` | Viajes por día, última semana | − | Idem |
+| `gps_h_noche_dia_7d` | Horas manejadas entre 22:00 y 06:00 por día | − | El trabajo nocturno paga más |
+| `gps_dias_sin_uso_14d` | Días con señal pero sin moverse (< 1 km), últimas 2 semanas | + | Vehículo parado = no genera ingreso |
+| `gps_dias_sin_senal_14d` | Días sin reportes, últimas 2 semanas | + | GPS apagado o desconectado |
+| `gps_ratio_km` | Km/día de la última semana ÷ su promedio de antes | − | Trabaja menos que lo habitual (se compara contra sí mismo) |
+| `gps_ratio_h_mov` | Horas en movimiento/día de la última semana ÷ su promedio de antes | − | Idem |
+| `gps_par_max_h_7d` | Parada más larga de la última semana (horas) | + | Paradas largas = días sin trabajar |
+| `gps_offline_7d` | Alertas "fuera de línea" de la última semana | + | Desconexión del equipo |
+| `gps_frenado_100km` | Frenados bruscos cada 100 km | 0 | Estilo de manejo; sin hipótesis clara |
+| `gps_acel_100km` | Aceleraciones bruscas cada 100 km | 0 | Idem |
+| `gps_giro_100km` | Giros bruscos cada 100 km | 0 | Idem |
+| `gps_exceso_vel_7d` | Alertas de exceso de velocidad, última semana | 0 | Idem |
+| `gps_crash_7d` | Alertas de impacto, última semana | 0 | Un choque puede dejar el vehículo parado |
+| `gps_desconexion_28d` | Veces que el GPS fue desconectado, últimas 4 semanas: "Posible Manipulación" seguida de "Energía Externa Desconectada" en ≤ 60 s | + | Millennium (29 nov): esa cadena indica que casi seguro alguien desconectó el GPS |
+
+"Su promedio de antes" = días previos a la última semana (desde el 1 sep).
+
+**Campos de la API que no entran al embudo (descarte previo, con motivo):**
+
+| Campo | Motivo |
+|---|---|
+| Coordenadas (`lat`, `lng`), `address`, `positions` | El reto prohíbe reconstruir domicilios o rutinas (Ley 29733) |
+| Evento "Posible Manipulación" (conteo suelto) | Millennium (29 nov): se dispara con el vehículo apagado y vibraciones (el conductor esperando adentro, camiones cerca). No recomienda usarlo solo. Además aparece decenas de veces por día en casi todos los vehículos (evidencia abajo). Solo se usa dentro de la cadena `gps_desconexion_28d` |
+| Sensores de las posiciones (batería, señal, odómetro, `Bloqueo`) | No están en la tabla diaria. `Bloqueo` queda pendiente de revisar con la descarga completa |""")
+code("""
+# Evidencia del descarte de "Posible Manipulacion": si aparece igual en todos los vehiculos, no puede distinguir a nadie
+por_veh = gdia.groupby("vehiculo").ev_manip.mean()
+print(f"'Posible Manipulacion': {gdia.ev_manip.mean():.1f} alertas por dia en promedio | vehiculos con alertas casi todos los dias: "
+      f"{(gdia.assign(t=gdia.ev_manip > 0).groupby('vehiculo').t.mean() > .8).mean():.0%} | mediana por vehiculo: {por_veh.median():.1f}/dia")
+cad = gdia.groupby("vehiculo").ev_desconexion.sum()
+print(f"Cadena manipulacion -> energia desconectada (<= 60 s): {int(cad.sum())} veces en {(cad > 0).sum()} de {len(cad)} vehiculos "
+      f"| energia desconectada sin cadena: {int(gdia.ev_energia.sum() - cad.sum())}")
+
+SENTIDO_GPS = dict(gps_km_dia_7d=-1, gps_h_mov_dia_7d=-1, gps_viajes_dia_7d=-1, gps_h_noche_dia_7d=-1, gps_dias_sin_uso_14d=1,
+                   gps_dias_sin_senal_14d=1, gps_ratio_km=-1, gps_ratio_h_mov=-1, gps_par_max_h_7d=1, gps_offline_7d=1,
+                   gps_frenado_100km=0, gps_acel_100km=0, gps_giro_100km=0, gps_exceso_vel_7d=0, gps_crash_7d=0,
+                   gps_desconexion_28d=1)
+
+def vars_gps_vehiculo(g, c):
+    c = min(c, ULTIMO_DIA_GPS)
+    w7 = g[(g.fecha > c - pd.Timedelta(days=7)) & (g.fecha <= c)]
+    w14 = g[(g.fecha > c - pd.Timedelta(days=14)) & (g.fecha <= c)]
+    w28 = g[(g.fecha > c - pd.Timedelta(days=28)) & (g.fecha <= c)]
+    dias14 = (c - max(c - pd.Timedelta(days=13), PRIMER_DIA_GPS)).days + 1   # dias de la ventana con GPS disponible
+    antes = g[g.fecha <= c - pd.Timedelta(days=7)]
+    if len(w7) < 5: return None
+    n7, km7 = len(w7), w7.km.sum()
+    base_km = antes.km.mean() if len(antes) >= 5 else np.nan
+    base_h = antes.seg_mov.mean() if len(antes) >= 5 else np.nan
+    bien = w14[w14.cobertura >= 0.8]
+    return dict(
+        gps_km_dia_7d=km7 / n7, gps_h_mov_dia_7d=w7.seg_mov.sum() / 3600 / n7, gps_viajes_dia_7d=w7.viajes.sum() / n7,
+        gps_h_noche_dia_7d=w7.seg_noche.sum() / 3600 / n7,
+        gps_dias_sin_uso_14d=int((bien.km < 1).sum()),
+        gps_dias_sin_senal_14d=int((w14.cobertura < 0.5).sum()) + (dias14 - len(w14)),
+        gps_ratio_km=(km7 / n7) / base_km if base_km and base_km > 0 else np.nan,
+        gps_ratio_h_mov=(w7.seg_mov.mean() / base_h) if base_h and base_h > 0 else np.nan,
+        gps_par_max_h_7d=w7.par_max_h.max(), gps_offline_7d=int(w7.ev_offline.sum()),
+        gps_frenado_100km=w7.ev_frenado.sum() / max(km7, 1) * 100, gps_acel_100km=w7.ev_acel.sum() / max(km7, 1) * 100,
+        gps_giro_100km=w7.ev_giro.sum() / max(km7, 1) * 100, gps_exceso_vel_7d=int(w7.ev_exceso_vel.sum()),
+        gps_crash_7d=int(w7.ev_crash.sum()), gps_desconexion_28d=int(w28.ev_desconexion.sum()))
+
+def vars_gps(c):
+    filas = [dict(cli=cli, **f) for cli, g in gdia.groupby("cli") if (f := vars_gps_vehiculo(g, c))]
+    return pd.DataFrame(filas, columns=["cli"] + list(SENTIDO_GPS))
+""")
+
+md("""## 5. Dataset unido
+Una fila por **contrato × fecha de corte**: pagos + GPS + etiqueta. Se une por contrato (el Código de unidad del Excel es el del GPS, relación 1 a 1).""")
+code("""
+SENTIDO = {**SENTIDO_PAGOS, **SENTIDO_GPS}
+VARS_PAGOS, VARS_GPS = list(SENTIDO_PAGOS), list(SENTIDO_GPS); VARS = VARS_PAGOS + VARS_GPS
+
+def armar(c, con_y=True):
+    f = vars_pagos(d, c).merge(vars_gps(c), on="cli", how="left")
+    if con_y:
+        f = f.merge(etiqueta(d, c), on="cli", how="left"); f["y"] = f.y.fillna(False).astype(int)
+    f.insert(2, "fecha_corte", c)
+    return f[f.n_cuotas_ventana > 0]
+
+D = pd.concat([armar(c) for c in cortes], ignore_index=True)
+con_gps = D.groupby("cli")[VARS_GPS].apply(lambda x: x.notna().any(axis=None))
+print(f"contratos con GPS: {con_gps.sum()} de {len(con_gps)}")
+if SOLO_CONTRATOS_CON_GPS:
+    D = D[D.cli.isin(con_gps[con_gps].index)].reset_index(drop=True)
+D.to_csv(RAIZ / "data/procesado/dataset_modelado.csv", index=False)     # en data/: no se sube al repositorio
+print("dataset:", D.shape, "| columnas:", len(D.columns))
+print(D.groupby("fecha_corte").y.agg(contratos="size", tasa_malos="mean").round(3).to_string())
+D.head(3)
+""")
+
+md("""### Prueba anti-fuga: ninguna variable usa información futura
+Para un corte `c` se borra todo lo que ocurrió después de `c` (pagos con fecha posterior y días de GPS posteriores) y se recalculan las 33 variables. Si alguna mirara el futuro, su valor cambiaría y la prueba falla.""")
+code("""
+def prueba_sin_futuro(c):
+    global gdia
+    a = vars_pagos(d, c).merge(vars_gps(c), on="cli", how="left").set_index("cli")[VARS]   # con TODOS los datos
+    d_cortado = d.copy()
+    d_cortado.loc[d_cortado.fc > c, "fc"] = pd.NaT                  # pagos completados despues del corte: no se conocian
+    d_cortado.loc[d_cortado.f1 > c, "f1"] = pd.NaT                  # primeros pagos despues del corte: no se conocian
+    d_cortado.loc[d_cortado.esp + pd.Timedelta(days=DIAS_REFI_CONOCIDA) > c, "refi"] = False   # refinanciacion aun no conocida
+    d_cortado.loc[d_cortado.f1.isna(), "frac"] = False              # fraccionada se conoce desde el primer pago
+    original, gdia = gdia, gdia[gdia.fecha <= min(c, ULTIMO_DIA_GPS)]   # GPS: se borran los dias posteriores
+    try:
+        b = vars_pagos(d_cortado, c).merge(vars_gps(c), on="cli", how="left").set_index("cli")[VARS]
+    finally:
+        gdia = original
+    return [v for v in VARS if not np.allclose(a[v].astype(float), b.loc[a.index, v].astype(float), equal_nan=True)]
+
+for c in [pd.Timestamp("2026-09-20"), pd.Timestamp("2026-10-04"), pd.Timestamp("2026-10-11")]:
+    dif = prueba_sin_futuro(c)
+    print(c.date(), "-> OK: ninguna de las", len(VARS), "variables usa informacion posterior al corte" if not dif else f"-> FUGA en: {dif}")
+    assert not dif
+""")
+
+md("""## 6. Split: train / test / OOT
+Un contrato aparece en varios cortes; un split aleatorio por filas filtraría información. Por eso:
+
+| Muestra | Qué contiene |
+|---|---|
+| `train` / `test` | Cortes 13 sep → 4 oct, **partidos por contrato** (70/30) y **estratificados** por comportamiento (nunca / a veces / siempre malo) |
+| `oot` | Corte del 11 oct, solo contratos de test (futuro y nunca vistos) |
+| `prediccion` | Corte oficial del 1 nov (sección 10) |""")
+code("""
+CORTES_DESARROLLO = [pd.Timestamp(x) for x in ["2026-09-13", "2026-09-20", "2026-09-27", "2026-10-04"]]
+CORTE_OOT = pd.Timestamp("2026-10-11")
+dev = D[D.fecha_corte.isin(CORTES_DESARROLLO)]
+tasa_c = dev.groupby("cli").y.mean()
+estrato = pd.cut(tasa_c, [-.01, 0, .99, 1], labels=["nunca", "a_veces", "siempre"])
+cli_tr, cli_te = map(set, train_test_split(tasa_c.index, test_size=.30, stratify=estrato, random_state=SEMILLA))
+train = dev[dev.cli.isin(cli_tr)].reset_index(drop=True)
+test = dev[dev.cli.isin(cli_te)].reset_index(drop=True)
+oot = D[(D.fecha_corte == CORTE_OOT) & D.cli.isin(cli_te)].reset_index(drop=True)
+assert not (set(train.cli) & set(test.cli)) and not (set(train.cli) & set(oot.cli)), "fuga: contratos repetidos"
+print(pd.DataFrame({"filas": [len(train), len(test), len(oot)], "contratos": [train.cli.nunique(), test.cli.nunique(), oot.cli.nunique()],
+                    "tasa_malos": [train.y.mean(), test.y.mean(), oot.y.mean()]}, index=["train", "test", "oot"]).round(3))
+""")
+
+md("## Funciones de métricas")
+code("""
+def gini(y, p): return 2 * roc_auc_score(y, p) - 1
+def ks(y, p):
+    df = pd.DataFrame({"y": y, "p": p}).sort_values("p", ascending=False)
+    return float(np.max(np.abs(np.cumsum(df.y) / df.y.sum() - np.cumsum(1 - df.y) / (1 - df.y).sum())))
+def recall_top(y, p, k=PCT_PRIORIZAR):
+    \"\"\"% de los malos reales que caen en el top k% de riesgo.\"\"\"
+    y, p = np.asarray(y), np.asarray(p); n = max(1, int(round(len(y) * k)))
+    return y[np.argsort(-p, kind="stable")[:n]].sum() / y.sum()
+def techo(y, k=PCT_PRIORIZAR):
+    y = np.asarray(y); n = max(1, int(round(len(y) * k))); return min(n, y.sum()) / y.sum()
+def psi(ref, act, bins=10):
+    ref, act = pd.Series(ref).dropna(), pd.Series(act).dropna()
+    if len(ref) < 10 or len(act) < 10: return np.nan
+    q = np.unique(np.quantile(ref, np.linspace(0, 1, bins + 1)))
+    if len(q) < 3: return 0.0
+    q[0], q[-1] = -np.inf, np.inf
+    a, b = np.histogram(ref, q)[0] / len(ref), np.histogram(act, q)[0] / len(act)
+    a, b = np.clip(a, 1e-4, None), np.clip(b, 1e-4, None)
+    return float(np.sum((b - a) * np.log(b / a)))
+def iv(x, y, bins=5):
+    df = pd.DataFrame({"x": x, "y": y}).dropna()
+    g = df.x if df.x.nunique() <= bins else pd.qcut(df.x, bins, duplicates="drop")
+    if g.nunique() < 2: return 0.0
+    t = df.groupby(g, observed=True).y.agg(["sum", "count"]); b, gd = t["sum"], t["count"] - t["sum"]
+    pb, pg = np.clip(b / b.sum(), 1e-4, None), np.clip(gd / gd.sum(), 1e-4, None)
+    return float(((pg - pb) * np.log(pg / pb)).sum())
+def gini_var(x, y):
+    m = x.notna(); return abs(gini(y[m], x[m])) if m.sum() > 10 and y[m].nunique() > 1 else 0.0
+def bootstrap_ic(y, p, fn, grupos, B=500):
+    rng = np.random.default_rng(SEMILLA); y, p = np.asarray(y), np.asarray(p)
+    idx = pd.Series(np.asarray(grupos)).groupby(np.asarray(grupos)).indices; claves = list(idx); v = []
+    for _ in range(B):
+        i = np.concatenate([idx[claves[s]] for s in rng.choice(len(claves), len(claves))])
+        if 0 < y[i].sum() < len(i): v.append(fn(y[i], p[i]))
+    return float(np.quantile(v, .025)), float(np.quantile(v, .975))
+""")
+
+md("""## 7. Embudo de variables
+Todas las candidatas (pagos y GPS) pasan por los mismos filtros, en este orden. **Ninguna se elimina a mano:** la columna `motivo` dice en qué filtro se cayó cada una.
+
+| Filtro | Se descarta si… | Por qué |
+|---|---|---|
+| 1. Nulos | > 75% vacía en train | No hay datos suficientes |
+| 2. Dominancia | Un solo valor ocupa > 85% | Casi no varía: no puede separar buenos de malos |
+| 3. Variabilidad | Coeficiente de variación < 0.04 | Idem |
+| 4. Estabilidad | PSI entre el primer corte (13 sep) y el último (11 oct) > 0.50, todos los contratos | Cambia demasiado en el tiempo. *Adaptación:* Data Lab usa 0.20, pero aquí las variables acumuladas crecen con el calendario por construcción |
+| 5. Poder predictivo | Gini < 0.03 en train o en test, o IV < 0.02 | No ayuda a predecir (o no se sostiene fuera de train) |
+| 6. Sentido de negocio | El signo observado contradice la hipótesis | No se puede explicar ni defender |
+| 7. Correlación | \\|rho\\| > 0.85 con otra que pasa y tiene más IV | Redundante |
+| 8. Signo en el modelo | Su coeficiente en la logística sale contrario a la hipótesis | Se vuelve inexplicable en conjunto (sección 8) |
+
+IV > 0.50 no descarta, pero se marca para revisar posible fuga de información.""")
+code("""
+def embudo(vars_, tr, te, oo):
+    f = pd.DataFrame(index=vars_)
+    f["origen"] = ["pagos" if v in SENTIDO_PAGOS else "gps" for v in vars_]
+    f["sentido"] = [SENTIDO[v] for v in vars_]
+    f["nulos"] = tr[vars_].isna().mean()
+    f["dominancia"] = [tr[v].round(2).value_counts(normalize=True, dropna=True).iloc[0] if tr[v].notna().any() else 1 for v in vars_]
+    f["cv"] = (tr[vars_].std() / tr[vars_].mean().abs().replace(0, np.nan)).abs()
+    # estabilidad: distribucion de la variable en el primer corte vs el ultimo corte con etiqueta, todos los contratos (no usa y)
+    ini, fin_ = D[D.fecha_corte == CORTES_DESARROLLO[0]], D[D.fecha_corte == CORTE_OOT]
+    f["psi"] = [psi(ini[v], fin_[v], bins=5) for v in vars_]
+    f["gini_train"] = [gini_var(tr[v], tr.y) for v in vars_]; f["gini_test"] = [gini_var(te[v], te.y) for v in vars_]
+    f["iv"] = [iv(tr[v], tr.y) for v in vars_]
+    f["spearman"] = [spearmanr(tr[v], tr.y, nan_policy="omit")[0] for v in vars_]
+    f["motivo"] = ""
+    def caer(v, txt):
+        if not f.at[v, "motivo"]: f.at[v, "motivo"] = txt
+    for v in vars_:
+        r = f.loc[v]
+        if r.nulos > MAX_NULOS: caer(v, f"1. nulos: {r.nulos:.0%} vacia")
+        if r.dominancia > MAX_DOMINANCIA: caer(v, f"2. dominancia: un valor ocupa {r.dominancia:.0%}")
+        if r.cv == r.cv and r.cv < MIN_CV: caer(v, f"3. variabilidad: CV {r.cv:.3f}")
+        if r.psi == r.psi and r.psi > PSI_DESCARTE: caer(v, f"4. inestable: PSI {r.psi:.2f}")
+        if r.gini_train < MIN_GINI or r.gini_test < MIN_GINI or r.iv < MIN_IV:
+            caer(v, f"5. sin poder predictivo: Gini train {r.gini_train:.3f} / test {r.gini_test:.3f}, IV {r.iv:.3f}")
+        if r.sentido != 0 and r.spearman == r.spearman and np.sign(r.spearman) != r.sentido:
+            caer(v, f"6. sentido contrario: esperado {'+' if r.sentido > 0 else '-'}, observado {'+' if r.spearman > 0 else '-'}")
+    pasan = f[f.motivo == ""].sort_values("iv", ascending=False).index.tolist(); sel = []
+    for v in pasan:
+        par = [u for u in sel if abs(spearmanr(tr[v], tr[u], nan_policy="omit")[0]) > MAX_CORR]
+        if par: caer(v, f"7. correlacionada con {par[0]}")
+        else: sel.append(v)
+    f["revisar_fuga"] = f.iv > IV_REVISAR
+    return f, sel
+
+funnel, pasan_7 = embudo(VARS, train, test, oot)
+""")
+
+md("""## 8. Modelo: regresión logística
+Una sola regresión logística (variables estandarizadas): estable con pocos datos y cada coeficiente se lee directo, así el agente puede explicar el riesgo.
+
+**Filtro 8 del embudo:** si el coeficiente de una variable sale con signo contrario a su hipótesis (pasa cuando dos variables se pisan), se quita la más débil de esas y se reentrena.
+
+Se entrenan dos modelos con el mismo procedimiento:
+- **Solo pagos** (línea base: lo que ya se haría sin GPS).
+- **Pagos + GPS** (la propuesta del reto).""")
+code("""
+def logistica():
+    return make_pipeline(SimpleImputer(strategy="median"), StandardScaler(), LogisticRegression(C=0.3, max_iter=2000))
+
+def ajustar(sel, f, tr):
+    sel = list(sel)
+    while sel:
+        m = logistica().fit(tr[sel], tr.y); coef = pd.Series(m[-1].coef_[0], index=sel)
+        malas = [v for v in sel if SENTIDO[v] != 0 and np.sign(coef[v]) != SENTIDO[v]]
+        if not malas: return m, sel, coef
+        v = min(malas, key=lambda x: abs(coef[x])); sel.remove(v)
+        if f is not None: f.at[v, "motivo"] = f"8. signo contrario en el modelo (coef {coef[v]:+.3f})"
+    raise ValueError("ninguna variable sobrevive")
+
+modelo_full, SELECCION, coef_full = ajustar(pasan_7, funnel, train)
+funnel.loc[SELECCION, "motivo"] = "SELECCIONADA"
+pasan_pagos = [v for v in pasan_7 if v in SENTIDO_PAGOS]
+modelo_pagos, SEL_PAGOS, coef_pagos = ajustar(pasan_pagos, None, train)
+
+cols = ["origen", "sentido", "nulos", "dominancia", "psi", "gini_train", "gini_test", "iv", "spearman", "motivo"]
+pd.set_option("display.max_colwidth", 90)
+print(f"EMBUDO: {len(VARS)} candidatas ({len(VARS_PAGOS)} pagos + {len(VARS_GPS)} GPS) -> {len(SELECCION)} seleccionadas\\n")
+print(funnel[cols].round(3).sort_values(["origen", "motivo"]).to_string())
+funnel.round(4).to_csv(SALIDAS / "funnel_variables.csv")
+print("\\nSELECCION (pagos + GPS):", SELECCION); print("SELECCION (solo pagos): ", SEL_PAGOS)
+print("\\nCoeficientes (variables estandarizadas; + sube el riesgo):"); print(coef_full.sort_values(ascending=False).round(3).to_string())
+""")
+
+md("""## 9. Validación
+Mismas métricas para los dos modelos en test y OOT: **% de malos capturados en el top 20%** (con intervalo por bootstrap de contratos), Gini y KS. Luego un 10-fold por contrato como respaldo (cada contrato se puntúa con un modelo que no lo vio).""")
+code("""
+filas = []
+for nom, m, sel in [("solo_pagos", modelo_pagos, SEL_PAGOS), ("pagos_gps", modelo_full, SELECCION)]:
+    for etq, df in [("train", train), ("test", test), ("oot", oot)]:
+        p = m.predict_proba(df[sel])[:, 1]
+        lo, hi = bootstrap_ic(df.y, p, recall_top, df.cli) if etq != "train" else (np.nan, np.nan)
+        filas.append(dict(modelo=nom, muestra=etq, top20=recall_top(df.y, p), ic_lo=lo, ic_hi=hi, techo=techo(df.y), gini=gini(df.y, p), ks=ks(df.y, p)))
+val = pd.DataFrame(filas); print(val.round(3).to_string(index=False)); val.to_csv(SALIDAS / "evaluacion_modelos.csv", index=False)
+""")
+code("""
+# 10-fold por contrato, estratificado (respaldo: con pocos contratos el test depende de pocas filas)
+dev_all = D[D.fecha_corte <= CORTE_OOT].reset_index(drop=True)
+tasa_a = dev_all.groupby("cli").y.mean(); est_a = pd.cut(tasa_a, [-.01, 0, .99, 1], labels=["nunca", "a_veces", "siempre"])
+nf = int(max(2, min(10, est_a.value_counts().min())))
+oof = {k: pd.Series(np.nan, index=dev_all.index) for k in ["solo_pagos", "pagos_gps"]}
+for i_tr, i_va in StratifiedKFold(n_splits=nf, shuffle=True, random_state=SEMILLA).split(tasa_a.index, est_a):
+    a, b = dev_all[dev_all.cli.isin(tasa_a.index[i_tr])], dev_all[dev_all.cli.isin(tasa_a.index[i_va])]
+    for k, sel in [("solo_pagos", SEL_PAGOS), ("pagos_gps", SELECCION)]:
+        oof[k].loc[b.index] = logistica().fit(a[sel], a.y).predict_proba(b[sel])[:, 1]
+cv = pd.DataFrame([dict(modelo=k, top20=recall_top(dev_all.y, p), ic95="[{:.2f}, {:.2f}]".format(*bootstrap_ic(dev_all.y, p, recall_top, dev_all.cli)),
+                        gini=gini(dev_all.y, p)) for k, p in oof.items()])
+print(f"{nf}-fold por contrato | {dev_all.cli.nunique()} contratos | techo top20 = {techo(dev_all.y):.3f}"); print(cv.round(3).to_string(index=False))
+cv.to_csv(SALIDAS / "validacion_10fold.csv", index=False)
+""")
+code("""
+# Calibracion en OOT (intervalo de Jeffreys por quintil de riesgo)
+p = modelo_full.predict_proba(oot[SELECCION])[:, 1]
+t = pd.DataFrame({"y": oot.y, "p": p}); t["quintil"] = pd.qcut(t.p.rank(method="first", ascending=False), 5, labels=range(1, 6))
+t = t.groupby("quintil", observed=True).agg(contratos=("y", "size"), malos=("y", "sum"), prob_media=("p", "mean"))
+t["tasa_real"] = t.malos / t.contratos
+t["ic_inf"] = beta.ppf(.025, t.malos + .5, t.contratos - t.malos + .5); t["ic_sup"] = beta.ppf(.975, t.malos + .5, t.contratos - t.malos + .5)
+t["lectura"] = np.where(t.prob_media > t.ic_sup, "sobrestima", np.where(t.prob_media < t.ic_inf, "subestima", "calibrado"))
+print(t.round(3).to_string())
+""")
+
+md("""## 10. Predicción oficial (corte 1 nov) y razones por contrato
+El modelo final se reentrena con todos los cortes con etiqueta (13 sep → 11 oct) y se aplica al corte del 1 nov. **Formato oficial:** una fila por contrato con cuotas del 2 al 15 nov (492), columnas `codigo_cliente`, `fecha_corte`, `probabilidad`.
+
+Además se guardan las **2 razones principales** de cada contrato (las variables que más suben su riesgo frente al promedio). Esto es lo que usa el agente para explicar: el modelo decide el riesgo, el agente solo lo explica.""")
+code("""
+TODO = D[D.fecha_corte <= CORTE_OOT]
+final = logistica().fit(TODO[SELECCION], TODO.y)
+F = armar(CORTE_DATOS, con_y=False).reset_index(drop=True)
+F["probabilidad"] = final.predict_proba(F[SELECCION])[:, 1].round(4)
+entrega = (F.rename(columns={"cli": "codigo_cliente"}).assign(fecha_corte=CORTE_DATOS.strftime("%Y-%m-%d"))
+           [["codigo_cliente", "fecha_corte", "probabilidad"]].sort_values("codigo_cliente").reset_index(drop=True))
+assert entrega.codigo_cliente.is_unique and entrega.probabilidad.between(0, 1).all()
+entrega.to_csv(SALIDAS / "prediccion_1nov.csv", index=False)
+print("filas:", len(entrega), "| contratos sin GPS en el corte:", int(F[VARS_GPS].isna().all(axis=1).sum()),
+      "| probabilidad media:", round(entrega.probabilidad.mean(), 3))
+
+# Razones: aporte de cada variable = coeficiente x valor estandarizado (positivo = sube el riesgo)
+imp, esc, lr = final[0], final[1], final[2]
+z = pd.DataFrame(esc.transform(imp.transform(F[SELECCION])), columns=SELECCION)
+aporte = z * lr.coef_[0]
+top = aporte.apply(lambda r: r.sort_values(ascending=False).index[:2].tolist(), axis=1)
+razones = pd.DataFrame({"codigo_cliente": F.cli, "probabilidad": F.probabilidad,
+                        "razon_1": [t[0] for t in top], "razon_2": [t[1] if len(t) > 1 else "" for t in top]})
+for v in SELECCION: razones[v] = F[v].round(2)
+razones.sort_values("probabilidad", ascending=False).to_csv(SALIDAS / "razones_1nov.csv", index=False)
+razones.sort_values("probabilidad", ascending=False).head()
+""")
+
+md("""## 11. Pendiente
+1. Con la descarga completa del GPS: `python src/gps_diario.py` y volver a correr todo el notebook.
+2. Revisar el sensor `Bloqueo` de las posiciones (¿cambia alguna vez?).
+3. Capa de agente: lee `salidas/razones_1nov.csv` y sugiere una acción del catálogo permitido.""")
+
+nb["cells"] = C
+nb.metadata["kernelspec"] = {"name": "python3", "display_name": "Python 3", "language": "python"}
+nbf.write(nb, "Reto_Millennium_Modelo.ipynb")

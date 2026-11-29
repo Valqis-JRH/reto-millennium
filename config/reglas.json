@@ -2,6 +2,35 @@
   "fecha_corte": "2026-11-01",
   "umbral_dias_atraso": 7,
   "horizonte_dias": 14,
-  "pct_priorizado": 0.20,
-  "niveles": {"alto": 0.20, "medio": 0.50}
+  "pct_priorizado": 0.2,
+  "niveles": {
+    "alto": 0.2,
+    "medio": 0.5
+  },
+  "contacto": {
+    "fuente": "Respuesta de Millennium del 29 nov (art. 62 del Código de Protección y Defensa del Consumidor)",
+    "solo_titular": true,
+    "dias_habiles": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "hora_inicio": "07:00",
+    "hora_fin": "20:00",
+    "feriados": [
+      "2026-12-08",
+      "2026-12-09",
+      "2026-12-25",
+      "2027-01-01"
+    ],
+    "prohibido": [
+      "contactar a familiares, vecinos o terceros",
+      "amenazas",
+      "avisos que parezcan judiciales",
+      "mensajes que expongan al cliente",
+      "decidir medidas sobre el vehículo (solo se recomienda escalar)"
+    ]
+  }
 }

@@ -1,0 +1,106 @@
+// Tipos y llamadas al servidor. Siguen el contrato de docs/04-plan.md (secciones 4 y 5).
+
+export type Nivel = "alto" | "medio" | "bajo";
+export type EstadoAccion = "pendiente" | "aprobada" | "cambiada" | "sin_accion";
+export type Sentido = "sube" | "baja" | "neutral";
+
+export interface AccionRef { id: string; nombre: string; nombre_corto: string }
+
+export interface ContratoFila {
+  codigo_cliente: string;
+  probabilidad: number;
+  ranking: number;
+  nivel: Nivel;
+  ya_en_atraso: boolean;
+  max_dias_vencida: number;
+  semanas_sin_senal: number;
+  senal_principal: string;
+  fuente_principal: "Pagos" | "Vehículo";
+  priorizado: boolean;
+  accion_sugerida: AccionRef | null;
+  estado_accion: EstadoAccion;
+  proxima_cuota: { n_cuota: number; fecha_esperada: string } | null;
+}
+
+export interface ListaContratos {
+  fecha_corte: string;
+  umbral_dias_atraso: number;
+  horizonte_dias: number;
+  pct_priorizado: number;
+  total: number;
+  priorizados: number;
+  resumen: { priorizados_en_atraso: number; priorizados_al_dia: number; caida_uso_mayor_30: number };
+  origen_datos: "modelo" | "sintetico";
+  contratos: ContratoFila[];
+}
+
+export interface Razon { orden: number; fuente: "Pagos" | "Vehículo"; sentido: Sentido; variable: string; valor: number | null; texto: string }
+export interface Cuota { n_cuota: number; fecha_esperada: string; dias_atraso: number | null; estado: string }
+export interface SemanaUso { semana_inicio: string; horas_movimiento: number | null; km: number | null; viajes: number | null; sin_senal: boolean }
+export interface PuntoLinea { n_cuota: number; fecha_esperada: string; estado: "vencida" | "pagada" | "por_vencer" | string; dias: number | null }
+
+export interface AccionBase {
+  id: string; nombre: string; nombre_corto: string; boton: string; origen: "base" | "propuesta";
+  canal: string; contacta_cliente: boolean; requiere_aprobacion: boolean; nota: string | null;
+}
+export interface AccionAplica extends AccionBase { sugerida: boolean; por_que: string }
+export interface AccionNoAplica extends AccionBase { motivo: string }
+
+export interface Decision { decision: "aprobada" | "descartada"; accion_id: string | null; sugerida: string | null; nota: string; fecha: string }
+
+export interface Detalle {
+  contrato: ContratoFila & { cuota_vencida: { n_cuota: number; fecha_esperada: string; dias: number } | null; cuotas_por_vencer: number[] };
+  total_contratos: number;
+  fecha_corte: string;
+  umbral_dias_atraso: number;
+  linea_de_tiempo: PuntoLinea[];
+  explicacion: { texto: string; origen: "agente" | "respaldo" };
+  razones: Razon[];
+  acciones: { sugerida: string | null; aplican: AccionAplica[]; no_aplican: AccionNoAplica[] };
+  contacto: { desde: string; hora_inicio: string; hora_fin: string; solo_titular: boolean };
+  decision: Decision | null;
+  estado_accion: EstadoAccion;
+  historial_atraso: Cuota[];
+  uso_vehiculo: SemanaUso[];
+}
+
+export interface Reglas { fecha_corte: string; umbral_dias_atraso: number; horizonte_dias: number; pct_priorizado: number }
+
+async function pedir<T>(ruta: string, opciones?: RequestInit): Promise<T> {
+  const r = await fetch(ruta, opciones);
+  if (!r.ok) {
+    let detalle = `Error ${r.status}`;
+    try { detalle = (await r.json()).detail ?? detalle; } catch { /* sin cuerpo */ }
+    throw new Error(detalle);
+  }
+  return r.json() as Promise<T>;
+}
+
+export const api = {
+  contratos: (pct: number) => pedir<ListaContratos>(`/api/contratos?pct=${pct}`),
+  detalle: (codigo: string) => pedir<Detalle>(`/api/contratos/${encodeURIComponent(codigo)}`),
+  decidir: (codigo: string, cuerpo: { decision: "aprobada" | "descartada"; accion_id?: string; nota?: string }) =>
+    pedir<{ decision: Decision; estado_accion: EstadoAccion }>(`/api/contratos/${encodeURIComponent(codigo)}/accion`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo),
+    }),
+  reglas: () => pedir<Reglas>("/api/reglas"),
+};
+
+// Formatos en español de Perú
+export const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+export const MESES_LARGOS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+const DIAS = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
+const DIAS_LARGOS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+
+export function fecha(iso: string): Date {
+  const [a, m, d] = iso.slice(0, 10).split("-").map(Number);
+  return new Date(a, m - 1, d);
+}
+export const fechaLarga = (iso: string) => { const f = fecha(iso); return `${DIAS[f.getDay()]} ${f.getDate()} ${MESES[f.getMonth()]} ${f.getFullYear()}`; };
+export const diaMes = (iso: string) => { const f = fecha(iso); return `${f.getDate()} ${MESES[f.getMonth()]}`; };
+export const diaSemanaMes = (iso: string) => { const f = fecha(iso); return `${DIAS_LARGOS[f.getDay()]} ${f.getDate()} ${MESES[f.getMonth()]}`; };
+export const hora = (iso: string) => { const h = iso.slice(11, 16); return h.startsWith("0") ? h.slice(1) : h; };
+export const sumarDias = (iso: string, dias: number) => { const f = fecha(iso); f.setDate(f.getDate() + dias); return f; };
+export const pct = (x: number) => `${Math.round(x * 100)}%`;
+export const dias = (n: number) => `${n} ${Math.abs(n) === 1 ? "día" : "días"}`;
+export const decimal = (x: number) => x.toFixed(1).replace(".", ",");

@@ -6,4 +6,7 @@ scipy
 matplotlib
 ipykernel
 jupyter
+fastapi
+uvicorn
+httpx
 pytest

@@ -1,0 +1,288 @@
+import { useEffect, useMemo, useState } from "react";
+import { AccionAplica, api, Cuota, decimal, Detalle, diaMes, dias, diaSemanaMes, fecha, hora, PuntoLinea, pct, SemanaUso } from "../api";
+import { EfectoChip, Flecha, FuenteChip, NOMBRE_NIVEL } from "../ui";
+
+const COLOR_NIVEL = { alto: "#B42318", medio: "#8A5A00", bajo: "#6B7A8C" } as const;
+
+export default function DetallePagina({ codigo }: { codigo: string }) {
+  const [d, setD] = useState<Detalle | null>(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    setD(null); setError("");
+    api.detalle(codigo).then(setD).catch((e: Error) => setError(e.message));
+  }, [codigo]);
+
+  return (
+    <div className="pagina">
+      <a href="#/" className="volver">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 L5 8 L10 13" fill="none" stroke="currentColor" strokeWidth="2" /></svg>
+        Volver a contratos por atender
+      </a>
+      {error && <div className="estado-mensaje error sin-margen">No se pudo cargar el contrato {codigo}. {error}</div>}
+      {!d && !error && <div className="estado-mensaje sin-margen">Cargando contrato…</div>}
+      {d && <Contenido d={d} alCambiar={setD} />}
+    </div>
+  );
+}
+
+function Contenido({ d, alCambiar }: { d: Detalle; alCambiar: (d: Detalle) => void }) {
+  const c = d.contrato;
+  const porVencer = d.linea_de_tiempo.filter((p) => p.estado === "por_vencer").map((p) => p.n_cuota);
+  return (
+    <>
+      <section className="panel cabecera-detalle">
+        <div className="cabecera-izq">
+          <div className="titulo-contrato">
+            <h1>{c.codigo_cliente}</h1>
+            <span className="tenue pequeno">Prioridad {c.ranking} de {d.total_contratos}</span>
+          </div>
+          <LineaDeTiempo puntos={d.linea_de_tiempo} />
+        </div>
+        <div className="riesgo">
+          <div className="anillo" style={{ background: `conic-gradient(${COLOR_NIVEL[c.nivel]} 0 ${pct(c.probabilidad)}, #EDF1F6 ${pct(c.probabilidad)} 100%)` }}>
+            <div className="anillo-centro">{pct(c.probabilidad)}</div>
+          </div>
+          <div>
+            <p className="riesgo-titulo" style={{ color: COLOR_NIVEL[c.nivel] }}>Riesgo {NOMBRE_NIVEL[c.nivel].toLowerCase()}</p>
+            {porVencer.length > 0 && <p className="tenue pequeno sin-margen">de atraso en las cuotas {porVencer.join(" y ")}</p>}
+          </div>
+        </div>
+      </section>
+
+      <div className="columnas-detalle">
+        <div className="columna-principal">
+          <Porque d={d} />
+          <HistorialPagos cuotas={d.historial_atraso} umbral={d.umbral_dias_atraso} corte={d.fecha_corte} />
+          <UsoVehiculo semanas={d.uso_vehiculo} />
+        </div>
+        <QueHacer d={d} alCambiar={alCambiar} />
+      </div>
+
+      <p className="nota">No se muestran ubicaciones ni recorridos: los datos están anonimizados (Ley 29733) y el perfil es del vehículo, no de una persona.</p>
+    </>
+  );
+}
+
+function LineaDeTiempo({ puntos }: { puntos: PuntoLinea[] }) {
+  const estado = (p: PuntoLinea) => {
+    if (p.estado === "vencida") return <span className="punto-estado rojo">Vencida hace {dias(p.dias ?? 0)}</span>;
+    if (p.estado === "pagada") return <span className="punto-estado">{(p.dias ?? 0) <= 0 ? "Pagada a tiempo" : `Pagada con ${dias(p.dias ?? 0)} de atraso`}</span>;
+    if (p.estado === "refinanciada") return <span className="punto-estado">Refinanciada</span>;
+    return <span className="punto-estado">Por vencer</span>;
+  };
+  return (
+    <ol className="linea-tiempo" aria-label="Cuotas del contrato">
+      {puntos.map((p, i) => (
+        <li key={p.n_cuota}>
+          {i < puntos.length - 1 && <span className="linea-tramo" aria-hidden="true" />}
+          <span className={`punto ${p.estado === "vencida" ? "vencida" : p.estado === "por_vencer" ? "por-vencer" : "pagada"}`} aria-hidden="true" />
+          <span className="pequeno tenue">{diaMes(p.fecha_esperada)}</span>
+          <strong>Cuota {p.n_cuota}</strong>
+          {estado(p)}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function Porque({ d }: { d: Detalle }) {
+  return (
+    <section className="panel relleno">
+      <h2>¿Por qué aparece como riesgoso?</h2>
+      <div className="explicacion">
+        <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="#111C46" /><path d="M9 15 L12.5 18.5 L19 10" fill="none" stroke="#FFFFFF" strokeWidth="2.4" /></svg>
+        <p>{d.explicacion.texto}</p>
+      </div>
+      <p className="aclaracion">
+        {d.explicacion.origen === "agente" ? "Explicación del asistente a partir de las variables del modelo." : "Explicación armada con las señales del modelo."}
+        {" "}El asistente no calcula el riesgo y describe el vehículo y el contrato, nunca a la persona.
+      </p>
+      <div className="senales">
+        {d.razones.map((r) => (
+          <div className="senal-fila" key={r.orden}>
+            <FuenteChip fuente={r.fuente} />
+            <span className="senal-texto">{r.texto}</span>
+            <EfectoChip sentido={r.sentido} />
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function QueHacer({ d, alCambiar }: { d: Detalle; alCambiar: (d: Detalle) => void }) {
+  const { aplican, no_aplican, sugerida } = d.acciones;
+  const inicial = d.decision?.accion_id ?? sugerida ?? aplican[0]?.id ?? "";
+  const [sel, setSel] = useState(inicial);
+  const [abierto, setAbierto] = useState(false);
+  const [nota, setNota] = useState(d.decision?.nota ?? "");
+  const [enviando, setEnviando] = useState(false);
+  const [error, setError] = useState("");
+  const accion = useMemo(() => aplican.find((a) => a.id === sel), [aplican, sel]);
+  const nombreSugerida = aplican.find((a) => a.id === sugerida)?.nombre;
+
+  const decidir = async (decision: "aprobada" | "descartada") => {
+    setEnviando(true); setError("");
+    try {
+      const r = await api.decidir(d.contrato.codigo_cliente, { decision, accion_id: decision === "aprobada" ? sel : undefined, nota });
+      alCambiar({ ...d, decision: r.decision, estado_accion: r.estado_accion });
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setEnviando(false);
+    }
+  };
+
+  if (!accion) return <section className="panel relleno columna-accion"><h2>¿Qué puedo hacer?</h2><p className="tenue">No hay acciones activas en el catálogo para este contrato.</p></section>;
+
+  return (
+    <section className="panel relleno columna-accion">
+      <h2>¿Qué puedo hacer?</h2>
+      <div className="accion-elegida">
+        <span className={`chip ${sel === sugerida ? "chip-azul" : "chip-gris"} sola`}>
+          {sel === sugerida ? "Sugerida por el asistente" : `Cambiaste la acción. El asistente sugería ${nombreSugerida ?? "otra"}`}
+        </span>
+        <strong>{accion.nombre}</strong>
+        <p><strong>Por qué:</strong> {accion.por_que}</p>
+        {accion.nota && <p className="tenue pequeno sin-margen">{accion.nota}</p>}
+      </div>
+
+      {!d.decision && (
+        <button className="boton-pastilla" aria-expanded={abierto} onClick={() => setAbierto(!abierto)}>
+          {abierto ? "Cerrar" : "Cambiar acción"}<Flecha abierta={abierto} />
+        </button>
+      )}
+
+      {abierto && !d.decision && (
+        <div className="lista-acciones">
+          <fieldset>
+            <legend className="oculto">Acciones que aplican a este contrato</legend>
+            {aplican.map((a: AccionAplica) => (
+              <label key={a.id} className={`opcion${a.id === sel ? " elegida" : ""}`}>
+                <input type="radio" name="accion" checked={a.id === sel} onChange={() => { setSel(a.id); setAbierto(false); }} />
+                <span className="crece">{a.nombre}</span>
+                {(a.origen === "propuesta" || a.sugerida) && (
+                  <span className="etiquetas-opcion">
+                    {a.sugerida && <span className="chip chip-azul">Sugerida</span>}
+                    {a.origen === "propuesta" && <span className="chip chip-gris">Propuesta</span>}
+                  </span>
+                )}
+              </label>
+            ))}
+          </fieldset>
+          {no_aplican.length > 0 && <p className="titulo-bloqueadas">No aplican a este contrato</p>}
+          {no_aplican.map((a) => (
+            <div key={a.id} className="opcion-bloqueada" aria-disabled="true">
+              <span>{a.nombre}</span>
+              <span className="motivo">{a.motivo}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="aviso-contacto">
+        {accion.contacta_cliente
+          ? `Contacto permitido desde el ${diaSemanaMes(d.contacto.desde)}, ${hora(d.contacto.desde)}. Solo al titular, de lunes a viernes de ${d.contacto.hora_inicio.replace(/^0/, "")} a ${d.contacto.hora_fin}, sin feriados.`
+          : "Esta acción no contacta al titular."}
+      </div>
+
+      {d.decision ? (
+        <div className="confirmacion">
+          {d.decision.decision === "aprobada"
+            ? <>Aprobada: <strong>{aplican.find((a) => a.id === d.decision?.accion_id)?.nombre ?? accion.nombre}</strong>. Queda registrada para el gestor del caso.</>
+            : <>Descartada: no se hará nada con este contrato por ahora.</>}
+          {d.decision.nota && <span className="bloque pequeno">Nota: {d.decision.nota}</span>}
+        </div>
+      ) : (
+        <>
+          <label className="campo-nota">Nota para el gestor (opcional)
+            <textarea rows={3} value={nota} onChange={(e) => setNota(e.target.value)} placeholder="Ej.: preguntar si el vehículo está en taller" />
+          </label>
+          {error && <p className="error-texto">{error}</p>}
+          <div className="botones-decision">
+            <button className="boton-principal" disabled={enviando} onClick={() => decidir("aprobada")}>{accion.boton}</button>
+            <button className="boton-terciario" disabled={enviando} onClick={() => decidir("descartada")}>Descartar: no hacer nada con este contrato</button>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+function HistorialPagos({ cuotas, umbral, corte: fechaCorte }: { cuotas: Cuota[]; umbral: number; corte: string }) {
+  const corte = cuotas.filter((c) => c.estado !== "por_vencer").slice(-9);
+  const valor = (c: Cuota) => c.dias_atraso ?? 0;
+  const pendiente = (c: Cuota) => c.estado === "vencida_impaga" || c.estado === "fraccionada_en_curso";
+  // Cuotas sin pagar: días transcurridos desde el vencimiento hasta la fecha de los datos.
+  const diasAlCorte = (c: Cuota) => Math.max(0, Math.round((fecha(fechaCorte).getTime() - fecha(c.fecha_esperada).getTime()) / 86400000));
+  const alturas = corte.map((c) => (pendiente(c) ? diasAlCorte(c) : Math.max(0, valor(c))));
+  const escala = Math.max(umbral * 1.6, ...alturas);
+  const alto = 140;
+  return (
+    <section className="panel relleno">
+      <h2>Historial de pagos</h2>
+      <p className="tenue pequeno">Días de atraso de las últimas {corte.length} cuotas (debajo, el número de cuota). La línea roja marca {umbral} días: desde ahí cuenta como atraso.</p>
+      <div className="grafico" style={{ height: alto + 30 }}>
+        <div className="linea-umbral roja" style={{ bottom: (umbral / escala) * alto }} />
+        {corte.map((c, i) => {
+          const h = Math.max(4, (alturas[i] / escala) * alto);
+          const clase = pendiente(c) ? "barra-pendiente" : c.estado === "refinanciada" ? "barra-refinanciada" : valor(c) >= umbral ? "barra-roja" : "barra-gris";
+          const etiqueta = c.estado === "refinanciada" ? "Refin." : pendiente(c) ? dias(alturas[i]) : valor(c) < 0 ? `${dias(-valor(c))} antes` : dias(valor(c));
+          return (
+            <div className="columna-grafico" key={c.n_cuota} title={`Cuota ${c.n_cuota}: ${etiqueta}`}>
+              <span className="etiqueta-barra">{etiqueta}</span>
+              <span className={`barra-grafico ${clase}`} style={{ height: h }} />
+            </div>
+          );
+        })}
+      </div>
+      <div className="ejes">{corte.map((c) => <span key={c.n_cuota}>{c.n_cuota}</span>)}</div>
+      <div className="leyenda-grafico">
+        <span><i className="muestra barra-gris" />Pagada (días de atraso)</span>
+        <span><i className="muestra barra-roja" />Pagada con {umbral} días o más de atraso</span>
+        <span><i className="muestra barra-pendiente" />Vencida sin pagar (días al corte)</span>
+      </div>
+    </section>
+  );
+}
+
+function UsoVehiculo({ semanas }: { semanas: SemanaUso[] }) {
+  if (semanas.length === 0) {
+    return <section className="panel relleno"><h2>Uso del vehículo</h2><p className="tenue">No hay datos del GPS para este vehículo.</p></section>;
+  }
+  const recientes = 2;
+  const anteriores = semanas.slice(0, -recientes).filter((s) => !s.sin_senal && s.horas_movimiento !== null);
+  const normal = anteriores.length ? anteriores.reduce((a, s) => a + (s.horas_movimiento ?? 0), 0) / anteriores.length : 0;
+  const escala = Math.max(normal * 1.3, ...semanas.map((s) => s.horas_movimiento ?? 0)) || 1;
+  const alto = 140;
+  const primera = semanas[0].semana_inicio;
+  return (
+    <section className="panel relleno">
+      <h2>Uso del vehículo</h2>
+      <p className="tenue pequeno">
+        Horas de manejo por semana, desde el {diaMes(primera)}. La línea punteada es lo normal para este vehículo:
+        {" "}{decimal(normal)} horas por semana, según lo que manejaba antes de las últimas {recientes} semanas.
+      </p>
+      <div className="grafico" style={{ height: alto + 10 }}>
+        {normal > 0 && <div className="linea-umbral marino" style={{ bottom: (normal / escala) * alto }} />}
+        {semanas.map((s, i) => {
+          const reciente = i >= semanas.length - recientes;
+          const titulo = `Semana del ${diaMes(s.semana_inicio)}: ${s.sin_senal ? "sin señal GPS" : `${decimal(s.horas_movimiento ?? 0)} horas de manejo`}`;
+          return (
+            <div className="columna-grafico" key={s.semana_inicio} title={titulo}>
+              <span className={`barra-grafico ${s.sin_senal ? "barra-sin-senal" : reciente ? "barra-marino" : "barra-clara"}`}
+                style={{ height: s.sin_senal ? alto : Math.max(4, ((s.horas_movimiento ?? 0) / escala) * alto) }} />
+            </div>
+          );
+        })}
+      </div>
+      <div className="ejes">{semanas.map((s) => <span key={s.semana_inicio}>{diaMes(s.semana_inicio)}</span>)}</div>
+      <div className="leyenda-grafico">
+        <span><i className="muestra barra-clara" />Semanas anteriores</span>
+        <span><i className="muestra barra-marino" />Últimas {recientes} semanas</span>
+        <span><i className="muestra barra-sin-senal" />Sin señal GPS (no significa parado)</span>
+      </div>
+    </section>
+  );
+}

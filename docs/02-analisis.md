@@ -11,7 +11,7 @@ ubicaciones y con aprobación humana de cada acción.
 | Dentro del prototipo | Fuera (siguiente paso) |
 | --- | --- |
 | Probabilidad de atraso 7+ días por contrato al corte del 1 nov (492 contratos) | Cortes semanales automáticos en producción |
-| Bandeja priorizada 10 / 20 / 30 % | Integración con el sistema de cobranzas de Millennium |
+| Lista de contratos por atender con 10 / 20 / 30 % | Integración con el sistema de cobranzas de Millennium |
 | Detalle con explicación del agente y acción sugerida | Envío real de recordatorios o llamadas |
 | Reglas configurables y recálculo | Sensores del GPS (batería, señal, odómetro) |
 | CSV de entrega en formato oficial | Catálogo de acciones oficial de Millennium |
@@ -42,7 +42,7 @@ ubicaciones y con aprobación humana de cada acción.
 | --- | --- | --- | --- |
 | RF-01 | Calcular la probabilidad de atraso de cada contrato al corte del 1 nov | RN-01..04 | CA-01: dado el historial al corte, cuando corre el modelo, entonces cada uno de los 492 contratos tiene una probabilidad entre 0 y 1 |
 | RF-02 | Generar el CSV de entrega en formato oficial | RN-01 | CA-02: 492 filas; columnas codigo_cliente, fecha_corte (2026-11-01), probabilidad |
-| RF-03 | Mostrar la bandeja ordenada por riesgo con línea de fin del priorizado (10/20/30 %) | RN-07 | CA-03: dado 20 %, cuando abro la bandeja, entonces los de mayor riesgo están arriba y la línea en el puesto correcto |
+| RF-03 | Mostrar los contratos por atender ordenados por riesgo con línea de fin del priorizado (10/20/30 %) | RN-07 | CA-03: dado 20 %, cuando abro la lista, entonces los de mayor riesgo están arriba y la línea en el puesto correcto |
 | RF-04 | Marcar «Ya en atraso» a contratos con cuota vencida al corte | RN-03, RN-04 | CA-04: cuota vencida sin pago (no refinanciada) muestra la etiqueta |
 | RF-05 | Mostrar detalle con señales que suben o bajan el riesgo y gráficos de atraso y uso | RN-05, RN-06 | CA-05: días sin señal GPS rayados; ninguna ubicación visible |
 | RF-06 | Explicar el riesgo en lenguaje simple y sugerir una acción del catálogo | RN-08 | CA-06: solo cita razones del modelo; la acción pertenece al catálogo activo |
@@ -53,7 +53,7 @@ ubicaciones y con aprobación humana de cada acción.
 ## 4. Requisitos no funcionales
 | Código | Tipo | Requisito |
 | --- | --- | --- |
-| RNF-01 | Rapidez | La bandeja carga en menos de 3 s con 492 contratos (**Supuesto**) |
+| RNF-01 | Rapidez | La lista de contratos por atender carga en menos de 3 s con 492 contratos (**Supuesto**) |
 | RNF-02 | Privacidad (Ley 29733) | Sin coordenadas, direcciones, Excel ni token en repositorio ni pantalla |
 | RNF-03 | Explicación y supervisión humana (Ley 31814) | Cada alerta explicada en lenguaje simple; toda acción requiere aprobación del gestor |
 | RNF-04 | Entrega | Repositorio público MIT con el CSV de predicciones; la app corre con el README usando datos sintéticos si no están los reales |
@@ -70,7 +70,7 @@ Relaciones: un contrato tiene muchas cuotas; un contrato tiene un solo vehículo
 GPS semanales; un contrato tiene muchas razones y una acción sugerida.
 
 ## 6. Secuencia del flujo principal
-Gestor abre la bandeja → servidor entrega contratos ordenados por probabilidad y % configurado → gestor
+Gestor abre los contratos por atender → servidor entrega contratos ordenados por probabilidad y % configurado → gestor
 abre un contrato → servidor envía al agente las razones del modelo → agente devuelve explicación y acción
 del catálogo → gestor aprueba o cambia la acción.
 
@@ -89,8 +89,8 @@ guarda o solo se muestra.
 | --- | --- | --- | --- | --- |
 | RF-01 | Modelo calcula | Contrato, Cuota, Señal GPS | — | — |
 | RF-02 | Modelo calcula | Contrato | — | archivo |
-| RF-03 | Abrir bandeja | Contrato, Regla | — | 1 · Bandeja |
-| RF-04 | Abrir bandeja | Contrato, Cuota | — | 1 · Bandeja |
+| RF-03 | Abrir la lista | Contrato, Regla | — | 1 · Contratos por atender |
+| RF-04 | Abrir la lista | Contrato, Cuota | — | 1 · Contratos por atender |
 | RF-05 | Abrir contrato | Contrato, Cuota, Señal GPS, Razón | — | 2 · Detalle |
 | RF-06 | Agente explica | Razón, Acción | Sugerida | 2 · Detalle |
 | RF-07 | Gestor aprueba | Acción | Pendiente → Aprobada / Cambiada | 2 · Detalle |

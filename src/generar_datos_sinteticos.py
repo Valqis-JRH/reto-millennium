@@ -82,41 +82,56 @@ def uso(perfil_uso, rng):
     return filas
 
 
+def _n(x, decimales=1):
+    """Número con coma decimal, como se escribe en Perú en las pantallas."""
+    return f"{x:.{decimales}f}".replace(".", ",")
+
+
+def _plural(n, singular, plural):
+    return singular if n == 1 else plural
+
+
 def razones(h, u):
-    """2 a 4 razones legibles, calculadas solo con información anterior al corte."""
+    """2 a 4 razones legibles, calculadas solo con información anterior al corte.
+    Describen el contrato y el vehículo, nunca la conducta de la persona."""
     pagadas = [f for f in h if f["estado"] == "pagada" and pd.Timestamp(f["fecha_esperada"]) <= CORTE]
     atrasos = [f["dias_atraso"] for f in pagadas]
     vencidas = [f for f in h if f["estado"] == "vencida_impaga"]
     out = []
     if vencidas:
         dias = (CORTE - pd.Timestamp(vencidas[0]["fecha_esperada"])).days
-        out.append(("Pagos", "sube", "cuotas_vencidas", len(vencidas),
-                    f"{len(vencidas)} cuota(s) vencida(s) sin pagar; la más antigua hace {dias} días"))
+        texto = (f"La cuota {vencidas[0]['n_cuota']} está vencida sin pagar hace {dias} días" if len(vencidas) == 1
+                 else f"{len(vencidas)} cuotas vencidas sin pagar, la más antigua hace {dias} días")
+        out.append(("Pagos", "sube", "cuotas_vencidas", len(vencidas), texto))
     n7 = sum(a >= UMBRAL for a in atrasos)
     if n7:
-        out.append(("Pagos", "sube", "n_atraso_7", n7, f"{n7} cuota(s) pagada(s) con {UMBRAL} o más días de atraso"))
+        out.append(("Pagos", "sube", "n_atraso_7", n7,
+                    f"{n7} {_plural(n7, 'cuota pagada', 'cuotas pagadas')} con {UMBRAL} días o más de atraso"))
     if len(atrasos) >= 6 and np.mean(atrasos[-3:]) > np.mean(atrasos[:3]) + 2:
-        out.append(("Pagos", "sube", "tendencia", round(float(np.mean(atrasos[-3:])), 1),
-                    f"El atraso de las últimas 3 cuotas ({np.mean(atrasos[-3:]):.0f} días en promedio) es mayor que al inicio"))
+        prom = float(np.mean(atrasos[-3:]))
+        out.append(("Pagos", "sube", "tendencia", round(prom, 1),
+                    f"Las últimas 3 cuotas se pagaron con {_n(prom, 0)} días de atraso en promedio, más que al inicio"))
     if any(f["estado"] in ("refinanciada", "fraccionada_en_curso") for f in h):
-        out.append(("Pagos", "sube", "dificultad", 1, "Tuvo una cuota refinanciada o en acuerdo de pago"))
+        out.append(("Pagos", "sube", "dificultad", 1, "El contrato tuvo una cuota refinanciada o en plan de pagos"))
     horas = [x["horas_movimiento"] for x in u if not x["sin_senal"]]
     if len(horas) >= 4 and np.mean(horas[-2:]) < 0.75 * np.mean(horas[:-2]):
         caida = 1 - np.mean(horas[-2:]) / np.mean(horas[:-2])
         out.append(("Vehículo", "sube", "caida_uso", round(float(caida), 2),
-                    f"El vehículo se usó {caida:.0%} menos en las últimas 2 semanas que en su promedio"))
-    if sum(x["sin_senal"] for x in u):
-        out.append(("Vehículo", "neutral", "sin_senal", sum(x["sin_senal"] for x in u),
-                    f"{sum(x['sin_senal'] for x in u)} semana(s) sin señal GPS (no indica que estuvo detenido)"))
-    if atrasos and np.mean([a <= 0 for a in atrasos]) >= 0.75:
-        out.append(("Pagos", "baja", "puntualidad", round(float(np.mean([a <= 0 for a in atrasos])), 2),
-                    f"Pagó {np.mean([a <= 0 for a in atrasos]):.0%} de sus cuotas a tiempo o antes"))
+                    f"El vehículo trabaja {round(caida * 100)} % menos de lo normal en las últimas 2 semanas"))
+    n_sin = sum(x["sin_senal"] for x in u)
+    if n_sin:
+        out.append(("Vehículo", "neutral", "sin_senal", n_sin,
+                    f"{n_sin} {_plural(n_sin, 'semana', 'semanas')} sin señal GPS, lo que no significa que el vehículo estuvo parado"))
+    puntual = float(np.mean([a <= 0 for a in atrasos])) if atrasos else 0
+    if atrasos and puntual >= 0.75:
+        out.append(("Pagos", "baja", "puntualidad", round(puntual, 2),
+                    f"El {round(puntual * 100)} % de las cuotas se pagó a tiempo o antes"))
     if atrasos and not any(x[2] == "puntualidad" for x in out):
         prom = float(np.mean(atrasos))
         out.append(("Pagos", "sube" if prom > 1 else "baja", "atraso_promedio", round(prom, 1),
-                    f"Atraso promedio de {prom:.1f} días en sus cuotas pagadas"))
+                    f"Las cuotas se pagan con {_n(prom)} días de atraso en promedio"))
     if any(f["estado"] == "pagada" and pd.Timestamp(f["fecha_esperada"]) > CORTE for f in h):
-        out.append(("Pagos", "baja", "adelantada", 1, "Ya adelantó el pago de una cuota del periodo a predecir"))
+        out.append(("Pagos", "baja", "adelantada", 1, "Ya se adelantó el pago de una cuota del periodo"))
     out.sort(key=lambda x: {"sube": 0, "baja": 1, "neutral": 2}[x[1]])   # la señal principal es la que más explica
     while len(out) < 2:
         out.append(("Pagos", "baja", "sin_alertas", 0, "Sin otras señales de riesgo"))

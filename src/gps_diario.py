@@ -11,7 +11,11 @@ GPS = RAIZ / "data/gps"; SALIDA = RAIZ / "data/procesado/gps_diario.csv"
 LIMA = "America/Lima"
 HORA_INI_NOCHE, HORA_FIN_NOCHE = 22, 6     # "trabajo nocturno" = manejo entre 22:00 y 06:00 (hora Lima)
 TIPOS_EVENTO = {"Posible Manipulacion": "ev_manip", "Frenado brusco": "ev_frenado", "Aceleracion brusca": "ev_acel",
-                "Giro brusco": "ev_giro", "Crash Detection": "ev_crash"}
+                "Giro brusco": "ev_giro", "Crash Detection": "ev_crash", "Energía Externa Desconectada": "ev_energia",
+                "Error Cobertura": "ev_cobertura"}
+# Millennium (29 nov): "Posible Manipulacion" sola no dice nada del cliente. Solo cuenta como senal si en el mismo
+# vehiculo le sigue una desconexion de energia dentro de 60 s: casi seguro alguien desconecto el GPS.
+SEG_CADENA = 60
 
 def km(it):
     for s in it.get("stats", []):
@@ -61,7 +65,7 @@ def procesar(code):
             vistos.add(k); segs.append((it["status"], t0, t1, km(it), vmax(it)))
         for e in d["eventos"]["items"]:
             if e["id"] in vev: continue
-            vev.add(e["id"]); evs.append((e["type"], e["message"].strip(), e["time"]))
+            vev.add(e["id"]); evs.append((e["type"], (e.get("message") or "").strip(), e["time"]))
     filas = {}
     def fila(dia): return filas.setdefault(dia, dict(vehiculo=code, fecha=dia, seg_mov=0., seg_noche=0., seg_par=0., km=0., viajes=0, par_max_h=0., vel_max=np.nan))
     for st, t0, t1, k_, v_ in segs:
@@ -74,6 +78,13 @@ def procesar(code):
             dia0 = pd.Timestamp(t0, unit="s", tz="UTC").tz_convert(LIMA).normalize().tz_localize(None)
             r = fila(dia0); r["km"] += k_; r["viajes"] += 1
             r["vel_max"] = np.nanmax([r["vel_max"], v_]) if not np.isnan(v_) else r["vel_max"]
+    manip = sorted(pd.Timestamp(t) for _, m, t in evs if m == "Posible Manipulacion")
+    for _, m, t in evs:                                   # cadena manipulacion -> energia desconectada en <= 60 s
+        if m != "Energía Externa Desconectada": continue
+        te = pd.Timestamp(t); i = np.searchsorted(manip, te, side="right")
+        if i and (te - manip[i - 1]).total_seconds() <= SEG_CADENA:
+            r = fila(te.tz_localize("UTC").tz_convert(LIMA).normalize().tz_localize(None))
+            r["ev_desconexion"] = r.get("ev_desconexion", 0) + 1
     for tipo, msg, t in evs:
         dia = pd.Timestamp(t, tz="UTC").tz_convert(LIMA).normalize().tz_localize(None)   # eventos vienen en UTC
         r = fila(dia)
@@ -82,8 +93,16 @@ def procesar(code):
         r[col] = r.get(col, 0) + 1
     return pd.DataFrame(filas.values())
 
-CACHE = RAIZ / "data/procesado/gps_diario_vehiculos_v2"   # v2: agrega seg_noche
-COLS_EV = ["ev_manip", "ev_frenado", "ev_acel", "ev_giro", "ev_crash", "ev_exceso_vel", "ev_noct", "ev_offline", "ev_otro"]
+CACHE = RAIZ / "data/procesado/gps_diario_vehiculos_v3"   # v3: agrega cadena de desconexion (ev_desconexion)
+COLS_EV = ["ev_manip", "ev_frenado", "ev_acel", "ev_giro", "ev_crash", "ev_energia", "ev_cobertura", "ev_desconexion",
+           "ev_exceso_vel", "ev_noct", "ev_offline", "ev_otro"]
+
+def al_dia(code, f):
+    """El cache sirve si existe y es mas nuevo que todo lo descargado de ese vehiculo
+    (si la descarga sigue en curso, el vehiculo se vuelve a procesar)."""
+    if not f.exists(): return False
+    crudos = list((GPS / code).glob("*.json.gz"))
+    return not crudos or f.stat().st_mtime >= max(x.stat().st_mtime for x in crudos)
 
 def main(codigos=None, max_seg=None):
     """Procesa cada vehiculo una sola vez (queda en cache) y une todo en gps_diario.csv.
@@ -94,13 +113,13 @@ def main(codigos=None, max_seg=None):
     hechos = 0
     for c in codigos:
         f = CACHE / f"{c}.csv"
-        if f.exists(): continue
+        if al_dia(c, f): continue
         if max_seg and time.time() - t0 > max_seg: break
         df = procesar(c)
         if df.empty:                                       # vehiculo sin segmentos en lo descargado
             df = pd.DataFrame(columns=["vehiculo", "fecha", "seg_mov", "seg_noche", "seg_par", "km", "viajes", "par_max_h", "vel_max"])
         df.to_csv(f, index=False); hechos += 1
-    pendientes = [c for c in codigos if not (CACHE / f"{c}.csv").exists()]
+    pendientes = [c for c in codigos if not al_dia(c, CACHE / f"{c}.csv")]
     listos = [pd.read_csv(CACHE / f"{c}.csv", parse_dates=["fecha"]) for c in codigos if (CACHE / f"{c}.csv").exists()]
     listos = [x for x in listos if len(x)]
     if listos:

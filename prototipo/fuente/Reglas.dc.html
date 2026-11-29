@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Reglas de negocio</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F6FA}
+a{color:#0868A8;text-decoration:none}a:hover{color:#064E7E;text-decoration:underline}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="min-height: 100vh; font-family: Poppins, system-ui, sans-serif; color: #111C46; background: #F4F6FA">
+
+<header style="background: #FFFFFF; border-bottom: 1px solid #E3E8EF">
+<div style="max-width: 1360px; margin: 0 auto; padding: 14px 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 24px">
+<div style="display: flex; align-items: center; gap: 10px">
+<svg width="34" height="28" viewBox="0 0 34 28" aria-hidden="true"><path d="M2 26 L11 4 L17 16 L23 4 L32 26" fill="none" stroke="#0868A8" stroke-width="4" stroke-linejoin="round"></path></svg>
+<span style="font-size: 22px; font-weight: 600; letter-spacing: -0.3px">Millennium</span>
+<span style="font-size: 13px; color: #4A5B70; border-left: 1px solid #D5DCE6; padding-left: 10px; margin-left: 4px">Cobranza preventiva</span>
+</div>
+<nav style="display: flex; gap: 4px; flex-wrap: wrap" aria-label="Secciones">
+<a href="Main.dc.html" style="padding: 10px 14px; border-radius: 8px; color: #4A5B70; font-weight: 500; font-size: 14px">Contratos por atender</a>
+<a href="Reglas.dc.html" style="padding: 10px 14px; border-radius: 8px; background: #E8F1F9; color: #0868A8; font-weight: 600; font-size: 14px">Reglas de negocio</a>
+</nav>
+<div style="margin-left: auto; font-size: 13px; color: #4A5B70">Corte: <strong style="color: #111C46">dom 1 nov 2026</strong></div>
+</div>
+</header>
+
+<main style="max-width: 1360px; margin: 0 auto; padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 22px">
+<div>
+<h1 style="margin: 0; font-size: 30px; font-weight: 700; letter-spacing: -0.5px">Reglas de negocio</h1>
+<p style="margin: 6px 0 0; font-size: 15px; color: #4A5B70; max-width: 760px">Si cambia la definición de atraso, el horizonte o la capacidad del equipo, se ajusta aquí y el modelo recalcula las probabilidades. No hace falta rehacer la aplicación.</p>
+</div>
+
+<sc-if value="{{aplicado}}" hint-placeholder-val="{{false}}">
+<div role="status" style="background: #E8F1F9; color: #064E7E; border-radius: 12px; padding: 14px 18px; font-size: 14px">Regla aplicada: atraso de <strong>{{umbral}} días</strong>, horizonte de <strong>{{ventana}} días</strong>, priorizar <strong>{{pct}}%</strong>. Se recalcularon las 492 probabilidades y la lista de contratos se reordenó.</div>
+</sc-if>
+
+<section style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px">
+<sc-for list="{{params}}" as="p" hint-placeholder-count="3">
+<div style="background: #FFFFFF; border: 1px solid #E3E8EF; border-radius: 14px; padding: 20px 22px; display: flex; flex-direction: column; gap: 12px">
+<div>
+<h2 style="margin: 0; font-size: 16px; font-weight: 600">{{p.titulo}}</h2>
+<p style="margin: 4px 0 0; font-size: 13px; color: #4A5B70">{{p.desc}}</p>
+</div>
+<div style="display: flex; align-items: center; gap: 12px">
+<button onClick="{{p.menos}}" aria-label="{{p.ariaMenos}}" style="width: 44px; height: 44px; border-radius: 10px; border: 1px solid #D5DCE6; background: #FFFFFF; font-size: 20px; color: #111C46">−</button>
+<span style="font-size: 30px; font-weight: 700; min-width: 90px; text-align: center; font-variant-numeric: tabular-nums">{{p.valor}}</span>
+<button onClick="{{p.mas}}" aria-label="{{p.ariaMas}}" style="width: 44px; height: 44px; border-radius: 10px; border: 1px solid #D5DCE6; background: #FFFFFF; font-size: 20px; color: #111C46">+</button>
+<span style="font-size: 13px; color: #4A5B70">Actual del reto: {{p.base}}</span>
+</div>
+</div>
+</sc-for>
+</section>
+
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+<button onClick="{{aplicar}}" style="min-height: 46px; padding: 0 22px; border: none; border-radius: 10px; background: #0868A8; color: #FFFFFF; font-size: 15px; font-weight: 600">Aplicar y recalcular</button>
+<button onClick="{{restaurar}}" style="min-height: 46px; padding: 0 22px; border: 1px solid #D5DCE6; border-radius: 10px; background: #FFFFFF; color: #111C46; font-size: 15px; font-weight: 500">Restaurar regla del reto</button>
+<span style="font-size: 13px; color: #4A5B70">Cada cambio queda registrado con fecha y usuario.</span>
+</div>
+
+<section style="background: #FFFFFF; border: 1px solid #E3E8EF; border-radius: 14px; overflow: hidden">
+<div style="padding: 18px 22px; border-bottom: 1px solid #E3E8EF">
+<h2 style="margin: 0; font-size: 17px; font-weight: 600">Catálogo de acciones permitidas</h2>
+<p style="margin: 4px 0 0; font-size: 13px; color: #4A5B70">6 acciones base de Millennium y 3 propuestas del equipo, cada una con la señal que la activa. El asistente solo sugiere acciones activas de esta lista y una persona aprueba cada una antes de ejecutarla.</p>
+</div>
+<div style="overflow-x: auto">
+<div style="min-width: 960px">
+<div style="display: grid; grid-template-columns: 1.4fr 2.2fr 0.9fr 1fr 90px; gap: 12px; padding: 12px 22px; color: #4A5B70; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px">
+<span>Acción</span><span>Cuándo se sugiere (señal)</span><span>Canal</span><span>Origen</span><span>Activa</span>
+</div>
+<sc-for list="{{catalogo}}" as="c" hint-placeholder-count="9">
+<div style="display: grid; grid-template-columns: 1.4fr 2.2fr 0.9fr 1fr 90px; gap: 12px; align-items: center; padding: 14px 22px; border-top: 1px solid #EDF1F6; font-size: 14px">
+<span style="font-weight: 600">{{c.nombre}}</span>
+<span style="color: #4A5B70">{{c.cuando}}</span>
+<span>{{c.canal}}</span>
+<span style="{{c.origenStyle}}">{{c.origen}}</span>
+<button onClick="{{c.toggle}}" aria-pressed="{{c.onTxt}}" aria-label="{{c.aria}}" style="{{c.swStyle}}"><span style="{{c.knobStyle}}"></span></button>
+</div>
+</sc-for>
+</div>
+</div>
+</section>
+
+<section style="background: #FFFFFF; border: 1px solid #E3E8EF; border-radius: 14px; padding: 18px 22px; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 17px; font-weight: 600">Reglas que cumple toda acción</h2>
+<p style="margin: 0; font-size: 13px; color: #4A5B70">Indicadas por Millennium. El asistente no puede sugerir nada fuera de estas reglas.</p>
+<sc-for list="{{reglasContacto}}" as="r" hint-placeholder-count="5">
+<div style="display: flex; gap: 10px; align-items: baseline; font-size: 14px; padding: 8px 0; border-top: 1px solid #EDF1F6"><span style="font-weight: 600; min-width: 190px">{{r.t}}</span><span style="color: #4A5B70">{{r.d}}</span></div>
+</sc-for>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1640}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { umbral: 7, ventana: 14, pct: 20, aplicado: false, off: {} }; }
+  renderVals() {
+    const s = this.state, set = (k, v) => this.setState({ [k]: v, aplicado: false });
+    const mk = (k, titulo, desc, base, paso, min, max, suf) => ({ titulo, desc, base: base + suf, valor: s[k] + suf,
+      menos: () => set(k, Math.max(min, s[k] - paso)), mas: () => set(k, Math.min(max, s[k] + paso)),
+      ariaMenos: 'Bajar ' + titulo, ariaMas: 'Subir ' + titulo });
+    const params = [
+      mk('umbral', 'Atraso que cuenta como mora', 'Días de atraso desde los que una cuota se considera mala.', 7, 1, 1, 30, ' d'),
+      mk('ventana', 'Horizonte de predicción', 'Días hacia adelante que mira el modelo desde el corte.', 14, 7, 7, 28, ' d'),
+      mk('pct', 'Contratos a priorizar', 'Capacidad del equipo: % de contratos que se atiende primero.', 20, 5, 5, 50, '%')
+    ];
+    const cat = [
+      ['Seguimiento normal', 'Riesgo bajo y contrato al día', 'Ninguno', 'base'],
+      ['Mensaje por WhatsApp', 'Riesgo medio y contrato al día: recordatorio o consulta', 'WhatsApp', 'base'],
+      ['Llamada del gestor', 'Cuota ya vencida, o riesgo alto sin otra señal más específica', 'Teléfono', 'base'],
+      ['Ofrecer un plan de pagos', '3+ cuotas pagadas con 7+ días de atraso, o ya tuvo cuotas fraccionadas o refinanciadas', 'Teléfono', 'base'],
+      ['Proponer un refinanciamiento', 'Cuota vencida en un contrato que ya tuvo fraccionamiento o refinanciamiento. Lo aprueba Millennium', 'Teléfono', 'base'],
+      ['Escalar a un supervisor', 'Riesgo alto con 14+ días de atraso, o GPS del vehículo desconectado', 'Interno', 'base'],
+      ['Recordatorio antes del vencimiento', 'Riesgo alto pero ninguna cuota vencida: avisar 1-2 días hábiles antes', 'WhatsApp', 'propuesta'],
+      ['Consultar si el vehículo tiene algún problema', 'El vehículo trabaja 30% menos de lo normal (según el GPS)', 'WhatsApp', 'propuesta'],
+      ['Revisión técnica del equipo GPS', '2+ semanas con días sin señal: sin señal no significa sin uso', 'Área técnica', 'propuesta']
+    ];
+    const reglasContacto = [
+      { t: 'Solo el titular', d: 'Nunca familiares, vecinos ni terceros.' },
+      { t: 'Horario', d: 'Lunes a viernes de 7:00 a 20:00. Nunca sábados, domingos ni feriados (art. 62, Código de Protección y Defensa del Consumidor).' },
+      { t: 'Tono', d: 'Nada de amenazas, avisos que parezcan judiciales ni mensajes que expongan al cliente.' },
+      { t: 'Vehículo', d: 'Inmovilización, custodia o recuperación las decide Millennium. El asistente solo puede sugerir escalar.' },
+      { t: 'Redacción', d: 'Se describe el vehículo y el contrato, nunca la conducta de la persona.' }
+    ];
+    const catalogo = cat.map(([nombre, cuando, canal, org]) => { const on = !s.off[nombre]; return { nombre, cuando, canal, onTxt: String(on),
+      origen: org === 'base' ? 'Millennium' : 'Propuesta',
+      origenStyle: org === 'base' ? 'font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: #EDF1F6; color: #111C46; justify-self: start'
+        : 'font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: #FFFFFF; color: #111C46; border: 1px solid #C3CCD8; justify-self: start',
+      aria: (on ? 'Desactivar ' : 'Activar ') + nombre,
+      toggle: () => this.setState({ off: { ...s.off, [nombre]: on } }),
+      swStyle: `width: 52px; height: 30px; border-radius: 999px; border: none; padding: 3px; display: flex; justify-content: ${on ? 'flex-end' : 'flex-start'}; background: ${on ? '#0868A8' : '#C3CCD8'}`,
+      knobStyle: 'width: 24px; height: 24px; border-radius: 50%; background: #FFFFFF; display: block' }; });
+    return { params, catalogo, reglasContacto, aplicado: s.aplicado, umbral: s.umbral, ventana: s.ventana, pct: s.pct,
+      aplicar: () => this.setState({ aplicado: true }),
+      restaurar: () => this.setState({ umbral: 7, ventana: 14, pct: 20, aplicado: false }) };
+  }
+}
+</script>
+</body>
+</html>
