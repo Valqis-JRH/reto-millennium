@@ -12,9 +12,9 @@ def leer() -> dict:
     return json.loads(ruta.read_text(encoding="utf-8")) if ruta.exists() else {}
 
 
-def guardar(codigo: str, decision: str, accion_id: str | None, sugerida: str | None, nota: str) -> dict:
+def guardar(codigo: str, decision: str, accion_id: str | None, sugerida: str | None, nota: str, mensaje: str = "") -> dict:
     datos = leer()
-    registro = {"decision": decision, "accion_id": accion_id, "sugerida": sugerida, "nota": nota.strip(),
+    registro = {"decision": decision, "accion_id": accion_id, "sugerida": sugerida, "nota": nota.strip(), "mensaje": mensaje.strip(),
                 "fecha": datetime.now().isoformat(timespec="seconds")}
     datos[codigo] = registro
     (carpeta_estado() / ARCHIVO).write_text(json.dumps(datos, ensure_ascii=False, indent=2), encoding="utf-8")

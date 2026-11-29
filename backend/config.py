@@ -10,6 +10,19 @@ FRONTEND_DIST = RAIZ / "frontend" / "dist"
 ARCHIVO_CLAVE = "contratos_1nov.csv"
 
 
+def variable(nombre: str, defecto: str = "") -> str:
+    """Lee una variable del entorno o del archivo .env del proyecto. Nunca se imprime ni se registra."""
+    if os.environ.get(nombre):
+        return os.environ[nombre]
+    ruta = RAIZ / ".env"
+    if ruta.exists():
+        for linea in ruta.read_text(encoding="utf-8").splitlines():
+            clave, _, valor = linea.partition("=")
+            if clave.strip() == nombre and valor.strip():
+                return valor.strip().strip('"').strip("'")
+    return defecto
+
+
 def carpeta_datos() -> Path:
     """Usa salidas/ si tiene los archivos del modelo real; si no, data_sintetica/.
     La variable DATOS_DIR fuerza una carpeta (se usa en las pruebas)."""

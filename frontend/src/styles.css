@@ -229,3 +229,8 @@ nav a.activo { background: var(--azul-suave); color: var(--azul); font-weight: 6
 .interruptor span { width: 24px; height: 24px; border-radius: 50%; background: var(--blanco); display: block; }
 .fila-regla { display: flex; gap: 10px; align-items: baseline; font-size: 14px; padding: 8px 0; border-top: 1px solid var(--gris-claro); }
 .fila-regla strong { min-width: 190px; }
+
+/* Asistente */
+.titulo-mensaje { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--marino); }
+.mensaje-cargando { padding: 14px 12px; border: 1px dashed var(--gris-linea); border-radius: 8px; color: var(--gris-texto); font-size: 14px; }
+.mensaje-aprobado { margin-top: 6px; padding: 8px 10px; background: var(--blanco); border-radius: 8px; color: var(--marino); }

@@ -6,6 +6,7 @@ import pytest
 
 RAIZ = Path(__file__).resolve().parent.parent
 os.environ["DATOS_DIR"] = str(RAIZ / "data_sintetica")   # las pruebas nunca usan datos reales
+os.environ["ASISTENTE_APAGADO"] = "1"                     # ni llaman a la API de Claude
 
 
 @pytest.fixture

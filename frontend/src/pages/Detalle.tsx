@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { AccionAplica, api, Cuota, decimal, Detalle, diaMes, dias, diaSemanaMes, fecha, hora, PuntoLinea, pct, SemanaUso } from "../api";
+import { AccionAplica, api, Asistente, Cuota, decimal, Detalle, diaMes, dias, diaSemanaMes, fecha, hora, PuntoLinea, pct, SemanaUso } from "../api";
 import { EfectoChip, Flecha, FuenteChip, NOMBRE_NIVEL } from "../ui";
 
 const COLOR_NIVEL = { alto: "#B42318", medio: "#8A5A00", bajo: "#6B7A8C" } as const;
@@ -28,6 +28,21 @@ export default function DetallePagina({ codigo }: { codigo: string }) {
 
 function Contenido({ d, alCambiar }: { d: Detalle; alCambiar: (d: Detalle) => void }) {
   const c = d.contrato;
+  const [sel, setSel] = useState(d.decision?.accion_id ?? d.acciones.sugerida ?? d.acciones.aplican[0]?.id ?? "");
+  const [asist, setAsist] = useState<Asistente | null>(null);
+  const [cargando, setCargando] = useState(false);
+
+  useEffect(() => {
+    if (!sel) return;
+    let vigente = true;
+    setCargando(true);
+    api.asistente(c.codigo_cliente, sel)
+      .then((r) => { if (vigente) setAsist(r); })
+      .catch(() => { if (vigente) setAsist(null); })
+      .finally(() => { if (vigente) setCargando(false); });
+    return () => { vigente = false; };
+  }, [c.codigo_cliente, sel]);
+
   const porVencer = d.linea_de_tiempo.filter((p) => p.estado === "por_vencer").map((p) => p.n_cuota);
   return (
     <>
@@ -52,11 +67,11 @@ function Contenido({ d, alCambiar }: { d: Detalle; alCambiar: (d: Detalle) => vo
 
       <div className="columnas-detalle">
         <div className="columna-principal">
-          <Porque d={d} />
+          <Porque d={d} asist={asist} />
           <HistorialPagos cuotas={d.historial_atraso} umbral={d.umbral_dias_atraso} corte={d.fecha_corte} />
           <UsoVehiculo semanas={d.uso_vehiculo} />
         </div>
-        <QueHacer d={d} alCambiar={alCambiar} />
+        <QueHacer d={d} alCambiar={alCambiar} sel={sel} setSel={setSel} asist={asist?.accion_id === sel ? asist : null} cargando={cargando} />
       </div>
 
       <p className="nota">No se muestran ubicaciones ni recorridos: los datos están anonimizados (Ley 29733) y el perfil es del vehículo, no de una persona.</p>
@@ -86,16 +101,22 @@ function LineaDeTiempo({ puntos }: { puntos: PuntoLinea[] }) {
   );
 }
 
-function Porque({ d }: { d: Detalle }) {
+const enLista = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} y ${xs[xs.length - 1]}` : xs[0] ?? "");
+
+function Porque({ d, asist }: { d: Detalle; asist: Asistente | null }) {
+  const delAgente = asist?.origen === "agente";
+  const consultadas = [...new Set(asist?.herramientas ?? [])].map((h) => h.toLowerCase());
   return (
     <section className="panel relleno">
       <h2>¿Por qué aparece como riesgoso?</h2>
       <div className="explicacion">
         <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="#111C46" /><path d="M9 15 L12.5 18.5 L19 10" fill="none" stroke="#FFFFFF" strokeWidth="2.4" /></svg>
-        <p>{d.explicacion.texto}</p>
+        <p>{delAgente ? asist!.explicacion : d.explicacion.texto}</p>
       </div>
       <p className="aclaracion">
-        {d.explicacion.origen === "agente" ? "Explicación del asistente a partir de las variables del modelo." : "Explicación armada con las señales del modelo."}
+        {delAgente
+          ? `Explicación del asistente. Para escribirla revisó: ${enLista(consultadas)}.`
+          : "Explicación armada con las señales del modelo."}
         {" "}El asistente no calcula el riesgo y describe el vehículo y el contrato, nunca a la persona.
       </p>
       <div className="senales">
@@ -111,11 +132,15 @@ function Porque({ d }: { d: Detalle }) {
   );
 }
 
-function QueHacer({ d, alCambiar }: { d: Detalle; alCambiar: (d: Detalle) => void }) {
+interface PropsQueHacer {
+  d: Detalle; alCambiar: (d: Detalle) => void; sel: string; setSel: (id: string) => void; asist: Asistente | null; cargando: boolean;
+}
+
+function QueHacer({ d, alCambiar, sel, setSel, asist, cargando }: PropsQueHacer) {
   const { aplican, no_aplican, sugerida } = d.acciones;
-  const inicial = d.decision?.accion_id ?? sugerida ?? aplican[0]?.id ?? "";
-  const [sel, setSel] = useState(inicial);
   const [abierto, setAbierto] = useState(false);
+  const [mensaje, setMensaje] = useState("");
+  useEffect(() => { setMensaje(asist?.mensaje ?? ""); }, [asist]);
   const [nota, setNota] = useState(d.decision?.nota ?? "");
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState("");
@@ -125,7 +150,7 @@ function QueHacer({ d, alCambiar }: { d: Detalle; alCambiar: (d: Detalle) => voi
   const decidir = async (decision: "aprobada" | "descartada") => {
     setEnviando(true); setError("");
     try {
-      const r = await api.decidir(d.contrato.codigo_cliente, { decision, accion_id: decision === "aprobada" ? sel : undefined, nota });
+      const r = await api.decidir(d.contrato.codigo_cliente, { decision, accion_id: decision === "aprobada" ? sel : undefined, nota, mensaje });
       alCambiar({ ...d, decision: r.decision, estado_accion: r.estado_accion });
     } catch (e) {
       setError((e as Error).message);
@@ -141,7 +166,7 @@ function QueHacer({ d, alCambiar }: { d: Detalle; alCambiar: (d: Detalle) => voi
       <h2>¿Qué puedo hacer?</h2>
       <div className="accion-elegida">
         <span className={`chip ${sel === sugerida ? "chip-azul" : "chip-gris"} sola`}>
-          {sel === sugerida ? "Sugerida por el asistente" : `Cambiaste la acción. El asistente sugería ${nombreSugerida ?? "otra"}`}
+          {sel === sugerida ? "Acción sugerida" : `Cambiaste la acción. Se sugería ${nombreSugerida ?? "otra"}`}
         </span>
         <strong>{accion.nombre}</strong>
         <p><strong>Por qué:</strong> {accion.por_que}</p>
@@ -187,11 +212,25 @@ function QueHacer({ d, alCambiar }: { d: Detalle; alCambiar: (d: Detalle) => voi
           : "Esta acción no contacta al titular."}
       </div>
 
+      {!d.decision && (
+        <div className="campo-nota">
+          <span className="titulo-mensaje">
+            {accion.contacta_cliente ? (accion.canal === "Teléfono" ? "Guion para la llamada" : "Mensaje para el titular") : "Nota interna"}
+            {asist?.origen === "agente" && <span className="chip chip-azul">Borrador del asistente</span>}
+          </span>
+          {cargando && !asist
+            ? <div className="mensaje-cargando">El asistente está revisando el contrato…</div>
+            : <textarea rows={5} value={mensaje} onChange={(e) => setMensaje(e.target.value)} aria-label="Texto de la acción" />}
+          <span className="pequeno">Revísalo y ajústalo antes de aprobar. Se guarda tal como quede.</span>
+        </div>
+      )}
+
       {d.decision ? (
         <div className="confirmacion">
           {d.decision.decision === "aprobada"
             ? <>Aprobada: <strong>{aplican.find((a) => a.id === d.decision?.accion_id)?.nombre ?? accion.nombre}</strong>. Queda registrada para el gestor del caso.</>
             : <>Descartada: no se hará nada con este contrato por ahora.</>}
+          {d.decision.mensaje && <span className="bloque pequeno mensaje-aprobado">{d.decision.mensaje}</span>}
           {d.decision.nota && <span className="bloque pequeno">Nota: {d.decision.nota}</span>}
         </div>
       ) : (

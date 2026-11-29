@@ -7,9 +7,10 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from . import datos as D
-from . import decisiones
+from . import agente, decisiones
 from . import reglas as R
 from .config import FRONTEND_DIST, leer_json
+from .explicacion import explicar
 from .priorizacion import priorizar
 from .sugerencias import evaluar_acciones, proximo_contacto, sugerir
 
@@ -46,7 +47,8 @@ def _contexto_cuotas(cuotas: list[dict], corte: str) -> dict:
     vencida = None
     if vencidas:
         v = vencidas[0]
-        vencida = {"n_cuota": v["n_cuota"], "fecha_esperada": v["fecha_esperada"], "dias": _dias_desde(v["fecha_esperada"], corte)}
+        vencida = {"n_cuota": v["n_cuota"], "fecha_esperada": v["fecha_esperada"], "dias": _dias_desde(v["fecha_esperada"], corte),
+                   "estado": v["estado"]}
     return {
         "cuota_vencida": vencida,
         "cuotas_por_vencer": [c["n_cuota"] for c in por_vencer],
@@ -69,21 +71,6 @@ def _linea_de_tiempo(cuotas: list[dict], corte: str) -> list[dict]:
     for c in [c for c in cuotas if c["estado"] == "por_vencer"][:3 - len(puntos)]:
         puntos.append({"n_cuota": c["n_cuota"], "fecha_esperada": c["fecha_esperada"], "estado": "por_vencer", "dias": None})
     return puntos
-
-
-def _explicacion_respaldo(razones: list[dict]) -> str:
-    """Texto armado con las señales del modelo cuando el asistente no está disponible. No agrega datos nuevos."""
-    sube = [r["texto"] for r in razones if r.get("sentido") == "sube"]
-    baja = [r["texto"] for r in razones if r.get("sentido") == "baja"]
-    minus = lambda s: s[:1].lower() + s[1:]
-    if not sube:
-        return "No hay señales que suban el riesgo de este contrato." + (f" {baja[0]}." if baja else "")
-    texto = f"{sube[0]}."
-    if len(sube) > 1:
-        texto += f" Además, {minus(sube[1])}."
-    if baja:
-        texto += f" A favor del contrato: {minus(baja[0])}."
-    return texto
 
 
 def _enriquecer(contrato: dict, cuotas: list[dict], corte: str) -> dict:
@@ -168,7 +155,7 @@ def detalle_contrato(codigo: str):
         "fecha_corte": corte,
         "umbral_dias_atraso": reglas["umbral_dias_atraso"],
         "linea_de_tiempo": _linea_de_tiempo(cuotas, corte),
-        "explicacion": {"texto": _explicacion_respaldo(razones), "origen": "respaldo"},
+        "explicacion": {"texto": explicar(contrato, razones), "origen": "respaldo"},
         "razones": razones,
         "acciones": acciones,
         "contacto": {"desde": contacto.isoformat(timespec="minutes"), **reglas.get("contacto", {})},
@@ -179,10 +166,26 @@ def detalle_contrato(codigo: str):
     }
 
 
+class PedidoAsistente(BaseModel):
+    accion_id: str | None = None
+
+
+@app.post("/api/contratos/{codigo}/asistente")
+def asistente(codigo: str, cuerpo: PedidoAsistente):
+    """Explicación del caso y mensaje (o nota interna) para la acción elegida, redactados por el agente."""
+    detalle = detalle_contrato(codigo)
+    accion_id = cuerpo.accion_id or detalle["acciones"]["sugerida"]
+    accion = next((a for a in detalle["acciones"]["aplican"] if a["id"] == accion_id), None)
+    if not accion:
+        raise HTTPException(status_code=422, detail="La acción no aplica a este contrato o está desactivada")
+    return {"accion_id": accion_id, **agente.asistir(detalle, accion, detalle["explicacion"]["texto"])}
+
+
 class Decision(BaseModel):
     decision: str            # aprobada o descartada
     accion_id: str | None = None
     nota: str = ""
+    mensaje: str = ""        # texto final revisado por el gestor
 
 
 @app.post("/api/contratos/{codigo}/accion")
@@ -198,7 +201,7 @@ def decidir(codigo: str, cuerpo: Decision):
         if cuerpo.accion_id not in {a["id"] for a in acciones["aplican"]}:
             raise HTTPException(status_code=422, detail="La acción no existe o está desactivada en el catálogo")
     registro = decisiones.guardar(codigo, cuerpo.decision, cuerpo.accion_id if cuerpo.decision == "aprobada" else None,
-                                  acciones["sugerida"], cuerpo.nota)
+                                  acciones["sugerida"], cuerpo.nota, cuerpo.mensaje)
     return {"decision": registro, "estado_accion": decisiones.estado(registro, acciones["sugerida"])}
 
 

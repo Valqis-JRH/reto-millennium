@@ -112,6 +112,7 @@ generados con `python src/generar_datos_sinteticos.py`) tienen exactamente las m
 | --- | --- | --- | --- |
 | `GET /api/contratos?pct=0.2` | Contratos por atender | % priorizado (opcional; por defecto el de `reglas.json`) | Lista ordenada: `codigo_cliente`, `probabilidad`, `nivel`, `priorizado`, `ya_en_atraso`, `max_dias_vencida`, `senal_principal`, `fuente_principal`, `proxima_cuota`, `accion_sugerida` {id, nombre, nombre_corto}, `estado_accion` (pendiente, aprobada, cambiada, sin_accion) y `resumen` para las tarjetas |
 | `GET /api/contratos/{codigo}` | Detalle | — | `contrato` (con `cuota_vencida` y `cuotas_por_vencer`), `linea_de_tiempo` (3 cuotas), `explicacion` {texto, origen: agente o respaldo}, `razones`, `acciones` {sugerida, `aplican` [con `por_que`], `no_aplican` [con `motivo`]}, `contacto` {desde, horario}, `decision`, `historial_atraso`, `uso_vehiculo` |
+| `POST /api/contratos/{codigo}/asistente` | Detalle | `accion_id` (opcional; por defecto la sugerida) | `explicacion`, `mensaje` (al titular o nota interna), `herramientas` consultadas y `origen` (agente o respaldo). Cada contrato y acción se consulta una sola vez (`estado/explicaciones.json`) |
 | `POST /api/contratos/{codigo}/accion` | Detalle | `decision` (aprobada o descartada), `accion_id`, `nota` | `decision` registrada y `estado_accion`. Rechaza (422) una acción que no aplica o está desactivada |
 | `GET /api/reglas` y `PUT /api/reglas` | Reglas | `umbral_dias_atraso`, `horizonte_dias`, `pct_priorizado` (con límites y pasos de `config/reglas.json`) | Reglas vigentes y `requiere_recalculo`. Cada cambio se registra en `estado/historial_reglas.json` |
 | `POST /api/recalcular` | Reglas | — | `estado` (recalculado o requiere_modelo) y `mensaje`. Con datos de demostración regenera `data_sintetica/`; con el modelo real indica que hay que volver a ejecutar el notebook |
@@ -123,12 +124,17 @@ generados con `python src/generar_datos_sinteticos.py`) tienen exactamente las m
 etiqueta, por lo que se reentrena el modelo con el proceso offline (regresión logística: segundos) y se regeneran las salidas.
 
 ## 6. Agente
-- **Entrada:** probabilidad, nivel, razones (texto, fuente, sentido), resumen de pagos, catálogo activo.
-- **Salida (JSON validado):** explicación de 2 a 4 frases, `accion_id` del catálogo activo y motivo.
-- **Restricciones:** no inventa datos ni cifras fuera de la entrada; si devuelve una acción inactiva o un JSON inválido,
-  el servidor usa la **respuesta de respaldo** (plantilla con las razones y la acción por regla).
-- **Supervisión humana:** la acción queda `pendiente` hasta que el gestor la aprueba o la cambia.
+Archivo único: `backend/agente.py`. Modelo `ANTHROPIC_MODEL` (por defecto `claude-haiku-5-5`), clave `ANTHROPIC_API_KEY` en `.env`.
+- **Qué hace:** (1) explica el caso en 2 o 3 frases uniendo las señales; (2) redacta el mensaje para el titular, el guion de
+  llamada o la nota interna de la acción que eligió el gestor. **No calcula el riesgo ni elige la acción**: eso lo hacen el
+  modelo y las reglas (`backend/sugerencias.py`), y la persona aprueba.
+- **Por qué es un agente:** decide qué consultar antes de escribir, con 4 herramientas (resumen del contrato, historial de pagos,
+  uso del vehículo, reglas de contacto) y un máximo de 4 pasos. La pantalla muestra qué revisó.
+- **Controles:** solo usa datos de las herramientas; se rechaza la respuesta si menciona términos judiciales, centrales de riesgo,
+  terceros o medidas sobre el vehículo, o si excede el largo. En ese caso, o si no hay clave, saldo o conexión, se usa un texto
+  de respaldo que siempre cumple las reglas.
 - **Datos enviados:** solo códigos anonimizados y señales agregadas; nunca coordenadas, direcciones ni el Excel.
+- **Costo estimado:** menos de USD 0,002 por contrato; cada combinación de contrato y acción se consulta una sola vez.
 
 ## 7. Cumplimiento de requisitos no funcionales
 | RNF | Cómo se cumple |

@@ -15,7 +15,7 @@ Una tarea = un requisito = un commit con sus pruebas pasando. `[P]` = se puede h
 | ✅ T-07 [P] | Esqueleto Vite + React + TS con el sistema visual de `docs/03-diseno.md` | — | — | T-00 | Frontend | A | |
 | ✅ T-08 | `GET /api/contratos`: orden, % priorizado, «Ya en atraso» | RF-03, RF-04 | CP-03 | T-06 | Backend | A | |
 | ✅ T-09 | `GET /api/contratos/{codigo}`: razones, historial, uso con días sin señal | RF-05 | CP-06, CP-08 | T-06 | Backend | A | |
-| T-10 [P] | Agente: explicación + acción del catálogo activo, validación JSON y respuesta de respaldo | RF-06 | CP-07 | T-09 | Agente | A | |
+| ✅ T-10 [P] | Agente: consulta herramientas (contrato, pagos, uso del vehículo, reglas de contacto), explica el caso y redacta el mensaje o nota de la acción elegida; controles de texto y respaldo | RF-06 | CP-07 | T-09 | Agente | A | |
 | ✅ T-11 | `POST /api/contratos/{codigo}/accion`: aprobar o descartar; estados pendiente, aprobada, cambiada, sin acción | RF-07 | CP-07 | T-10 | Backend | A | |
 | ✅ T-12 | Pantalla 1: Contratos por atender (10/20/30 %, motivo principal, acción, «Ver detalle») | RF-03, RF-04 | CP-03 | T-07, T-08 | Frontend | A | |
 | ✅ T-13 | Pantalla 2: Detalle (línea de tiempo, riesgo, señales, gráficos, «Aprobar [acción]», «Cambiar acción» con bloqueadas). La explicación usa el respaldo hasta que esté T-10 | RF-05, RF-06, RF-07 | CP-06, CP-07, CP-08 | T-07, T-09, T-11 | Frontend | A | |

@@ -46,7 +46,8 @@ export interface AccionBase {
 export interface AccionAplica extends AccionBase { sugerida: boolean; por_que: string }
 export interface AccionNoAplica extends AccionBase { motivo: string }
 
-export interface Decision { decision: "aprobada" | "descartada"; accion_id: string | null; sugerida: string | null; nota: string; fecha: string }
+export interface Decision { decision: "aprobada" | "descartada"; accion_id: string | null; sugerida: string | null; nota: string; mensaje?: string; fecha: string }
+export interface Asistente { accion_id: string; explicacion: string; mensaje: string; herramientas: string[]; origen: "agente" | "respaldo" }
 
 export interface Detalle {
   contrato: ContratoFila & { cuota_vencida: { n_cuota: number; fecha_esperada: string; dias: number } | null; cuotas_por_vencer: number[] };
@@ -87,7 +88,11 @@ async function pedir<T>(ruta: string, opciones?: RequestInit): Promise<T> {
 export const api = {
   contratos: (pct: number) => pedir<ListaContratos>(`/api/contratos?pct=${pct}`),
   detalle: (codigo: string) => pedir<Detalle>(`/api/contratos/${encodeURIComponent(codigo)}`),
-  decidir: (codigo: string, cuerpo: { decision: "aprobada" | "descartada"; accion_id?: string; nota?: string }) =>
+  asistente: (codigo: string, accion_id: string) =>
+    pedir<Asistente>(`/api/contratos/${encodeURIComponent(codigo)}/asistente`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ accion_id }),
+    }),
+  decidir: (codigo: string, cuerpo: { decision: "aprobada" | "descartada"; accion_id?: string; nota?: string; mensaje?: string }) =>
     pedir<{ decision: Decision; estado_accion: EstadoAccion }>(`/api/contratos/${encodeURIComponent(codigo)}/accion`, {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo),
     }),
