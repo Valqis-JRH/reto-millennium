@@ -32,5 +32,49 @@
       "mensajes que expongan al cliente",
       "decidir medidas sobre el vehículo (solo se recomienda escalar)"
     ]
-  }
+  },
+  "regla_del_reto": {
+    "umbral_dias_atraso": 7,
+    "horizonte_dias": 14,
+    "pct_priorizado": 0.2
+  },
+  "limites": {
+    "umbral_dias_atraso": [
+      1,
+      30,
+      1
+    ],
+    "horizonte_dias": [
+      7,
+      28,
+      7
+    ],
+    "pct_priorizado": [
+      0.05,
+      0.5,
+      0.05
+    ]
+  },
+  "reglas_de_toda_accion": [
+    {
+      "titulo": "Solo el titular",
+      "detalle": "Nunca familiares, vecinos ni terceros."
+    },
+    {
+      "titulo": "Horario",
+      "detalle": "Lunes a viernes de 7:00 a 20:00. Nunca sábados, domingos ni feriados (art. 62, Código de Protección y Defensa del Consumidor)."
+    },
+    {
+      "titulo": "Tono",
+      "detalle": "Nada de amenazas, avisos que parezcan judiciales ni mensajes que expongan al cliente."
+    },
+    {
+      "titulo": "Vehículo",
+      "detalle": "Inmovilización, custodia o recuperación las decide Millennium. El asistente solo puede sugerir escalar."
+    },
+    {
+      "titulo": "Redacción",
+      "detalle": "Se describe el vehículo y el contrato, nunca la conducta de la persona."
+    }
+  ]
 }

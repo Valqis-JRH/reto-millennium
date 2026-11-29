@@ -19,8 +19,8 @@ Una tarea = un requisito = un commit con sus pruebas pasando. `[P]` = se puede h
 | ✅ T-11 | `POST /api/contratos/{codigo}/accion`: aprobar o descartar; estados pendiente, aprobada, cambiada, sin acción | RF-07 | CP-07 | T-10 | Backend | A | |
 | ✅ T-12 | Pantalla 1: Contratos por atender (10/20/30 %, motivo principal, acción, «Ver detalle») | RF-03, RF-04 | CP-03 | T-07, T-08 | Frontend | A | |
 | ✅ T-13 | Pantalla 2: Detalle (línea de tiempo, riesgo, señales, gráficos, «Aprobar [acción]», «Cambiar acción» con bloqueadas). La explicación usa el respaldo hasta que esté T-10 | RF-05, RF-06, RF-07 | CP-06, CP-07, CP-08 | T-07, T-09, T-11 | Frontend | A | |
-| T-14 | `GET/PUT /api/reglas`, `POST /api/recalcular`, `GET/PUT /api/acciones` | RF-08, RF-09 | CP-03, CP-07 | T-01, T-06 | Backend | A | |
-| T-15 | Pantalla 3 · Reglas (parámetros, «Aplicar y recalcular», catálogo) | RF-08, RF-09 | CP-03 | T-12, T-14 | Frontend | B | |
+| ✅ T-14 | `GET/PUT /api/reglas`, `POST /api/recalcular`, `GET/PUT /api/acciones` | RF-08, RF-09 | CP-03, CP-07 | T-01, T-06 | Backend | A | |
+| ✅ T-15 | Pantalla 3 · Reglas (parámetros, «Aplicar y recalcular», catálogo) | RF-08, RF-09 | CP-03 | T-12, T-14 | Frontend | B | |
 | T-16 | README (instalar, correr, probar), guion de demo precargado | RNF-04 | — | T-13 | Calidad | A | |
 | T-17 | `/revisar-trazabilidad` e `/informe-pruebas` → `docs/07-informe-pruebas.md` | Todos | Todos | T-16 | Calidad | A | |
 | T-18 | Validación del flujo con Playwright (`/validar-demo`) | — | — | T-15 | Calidad | B | |

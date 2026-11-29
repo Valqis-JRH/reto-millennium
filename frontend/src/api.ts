@@ -64,7 +64,15 @@ export interface Detalle {
   uso_vehiculo: SemanaUso[];
 }
 
-export interface Reglas { fecha_corte: string; umbral_dias_atraso: number; horizonte_dias: number; pct_priorizado: number }
+export type CampoRegla = "umbral_dias_atraso" | "horizonte_dias" | "pct_priorizado";
+export interface Reglas {
+  fecha_corte: string; umbral_dias_atraso: number; horizonte_dias: number; pct_priorizado: number;
+  regla_del_reto: Record<CampoRegla, number>;
+  limites: Record<CampoRegla, [number, number, number]>;
+  reglas_de_toda_accion: { titulo: string; detalle: string }[];
+}
+export interface AccionCatalogo { id: string; nombre: string; cuando: string; canal: string; origen: "base" | "propuesta"; activa: boolean }
+export interface Recalculo { estado: "recalculado" | "requiere_modelo"; mensaje: string; fecha?: string }
 
 async function pedir<T>(ruta: string, opciones?: RequestInit): Promise<T> {
   const r = await fetch(ruta, opciones);
@@ -84,6 +92,16 @@ export const api = {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo),
     }),
   reglas: () => pedir<Reglas>("/api/reglas"),
+  guardarReglas: (cambios: Partial<Record<CampoRegla, number>>) =>
+    pedir<{ reglas: Reglas; requiere_recalculo: boolean }>("/api/reglas", {
+      method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cambios),
+    }),
+  recalcular: () => pedir<Recalculo>("/api/recalcular", { method: "POST" }),
+  acciones: () => pedir<AccionCatalogo[]>("/api/acciones"),
+  cambiarAccion: (id: string, activa: boolean) =>
+    pedir<AccionCatalogo[]>("/api/acciones", {
+      method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify([{ id, activa }]),
+    }),
 };
 
 // Formatos en español de Perú

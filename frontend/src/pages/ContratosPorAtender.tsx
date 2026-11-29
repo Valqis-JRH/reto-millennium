@@ -16,13 +16,14 @@ function periodo(corte: string, horizonte: number, largo: boolean) {
 
 export default function ContratosPorAtender() {
   const [pctSel, setPctSel] = useState<number | null>(null);
+  const [pctRegla, setPctRegla] = useState<number | null>(null);
   const [datos, setDatos] = useState<ListaContratos | null>(null);
   const [error, setError] = useState("");
   const [busqueda, setBusqueda] = useState("");
 
   useEffect(() => {
     if (pctSel === null) {
-      api.reglas().then((r) => setPctSel(r.pct_priorizado)).catch(() => setPctSel(0.2));
+      api.reglas().then((r) => { setPctSel(r.pct_priorizado); setPctRegla(r.pct_priorizado); }).catch(() => setPctSel(0.2));
       return;
     }
     setError("");
@@ -39,6 +40,9 @@ export default function ContratosPorAtender() {
   if (!datos || pctSel === null) return <div className="estado-mensaje">Cargando contratos…</div>;
 
   const ultimoPriorizado = datos.contratos.filter((c) => c.priorizado).length;
+  // Si la regla vigente no es 10, 20 o 30 %, se agrega como opción para que siempre se vea marcada.
+  const opciones = pctRegla !== null && !OPCIONES.some((o) => Math.abs(o - pctRegla) < 1e-9)
+    ? [...OPCIONES, pctRegla].sort((a, b) => a - b) : OPCIONES;
   const largo = periodo(datos.fecha_corte, datos.horizonte_dias, true);
   const corto = periodo(datos.fecha_corte, datos.horizonte_dias, false);
 
@@ -59,7 +63,7 @@ export default function ContratosPorAtender() {
       </div>
       <div className="selector" role="group" aria-label="Porcentaje a atender primero">
         <span>Priorizar<br />(capacidad del equipo)</span>
-        {OPCIONES.map((o) => (
+        {opciones.map((o) => (
           <button key={o} aria-pressed={Math.abs(o - pctSel) < 1e-9} className={Math.abs(o - pctSel) < 1e-9 ? "activo" : ""} onClick={() => setPctSel(o)}>
             {pct(o)}
           </button>

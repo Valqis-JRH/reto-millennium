@@ -207,3 +207,25 @@ nav a.activo { background: var(--azul-suave); color: var(--azul); font-weight: 6
   .corte { margin-left: 0; }
   .columna-accion { position: static; }
 }
+
+/* Reglas de negocio */
+.ancho-lectura { max-width: 760px; }
+.aviso-error { background: var(--rojo-suave); color: var(--rojo); border-radius: 12px; padding: 14px 18px; font-size: 14px; }
+.parametros { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.parametro { display: flex; flex-direction: column; gap: 12px; padding: 20px 22px; }
+.titulo-parametro { font-size: 16px; margin-bottom: 4px; }
+.control-parametro { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.boton-paso { width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--gris-linea); background: var(--blanco); font-size: 20px; color: var(--marino); }
+.valor-parametro { font-size: 30px; font-weight: 700; min-width: 110px; text-align: center; }
+.botones-reglas { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.ancho-auto { padding: 0 22px; min-height: 46px; }
+.panel-cabecera.columna { flex-direction: column; align-items: flex-start; gap: 4px; padding: 18px 22px; }
+.tabla-catalogo { min-width: 960px; }
+.fila-catalogo { display: grid; grid-template-columns: 1.4fr 2.2fr 0.9fr 1fr 90px; gap: 12px; align-items: center; padding: 14px 22px; border-top: 1px solid var(--gris-claro); font-size: 14px; }
+.fila-catalogo.tabla-encabezado { border-top: 0; padding: 12px 22px; }
+.fila-catalogo .chip { justify-self: start; }
+.interruptor { width: 52px; height: 30px; border-radius: 999px; border: 0; padding: 3px; display: flex; justify-content: flex-start; background: var(--gris-barra); }
+.interruptor.encendido { justify-content: flex-end; background: var(--azul); }
+.interruptor span { width: 24px; height: 24px; border-radius: 50%; background: var(--blanco); display: block; }
+.fila-regla { display: flex; gap: 10px; align-items: baseline; font-size: 14px; padding: 8px 0; border-top: 1px solid var(--gris-claro); }
+.fila-regla strong { min-width: 190px; }

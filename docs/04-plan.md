@@ -113,9 +113,9 @@ generados con `python src/generar_datos_sinteticos.py`) tienen exactamente las m
 | `GET /api/contratos?pct=0.2` | Contratos por atender | % priorizado (opcional; por defecto el de `reglas.json`) | Lista ordenada: `codigo_cliente`, `probabilidad`, `nivel`, `priorizado`, `ya_en_atraso`, `max_dias_vencida`, `senal_principal`, `fuente_principal`, `proxima_cuota`, `accion_sugerida` {id, nombre, nombre_corto}, `estado_accion` (pendiente, aprobada, cambiada, sin_accion) y `resumen` para las tarjetas |
 | `GET /api/contratos/{codigo}` | Detalle | — | `contrato` (con `cuota_vencida` y `cuotas_por_vencer`), `linea_de_tiempo` (3 cuotas), `explicacion` {texto, origen: agente o respaldo}, `razones`, `acciones` {sugerida, `aplican` [con `por_que`], `no_aplican` [con `motivo`]}, `contacto` {desde, horario}, `decision`, `historial_atraso`, `uso_vehiculo` |
 | `POST /api/contratos/{codigo}/accion` | Detalle | `decision` (aprobada o descartada), `accion_id`, `nota` | `decision` registrada y `estado_accion`. Rechaza (422) una acción que no aplica o está desactivada |
-| `GET /api/reglas` · `PUT /api/reglas` | Reglas | `umbral`, `horizonte`, `pct_priorizado` | Reglas vigentes + `requiere_recalculo` |
-| `POST /api/recalcular` | Reglas | — | `estado` y fecha del último recálculo |
-| `GET /api/acciones` · `PUT /api/acciones` | Reglas | lista con `activa` | Catálogo vigente |
+| `GET /api/reglas` y `PUT /api/reglas` | Reglas | `umbral_dias_atraso`, `horizonte_dias`, `pct_priorizado` (con límites y pasos de `config/reglas.json`) | Reglas vigentes y `requiere_recalculo`. Cada cambio se registra en `estado/historial_reglas.json` |
+| `POST /api/recalcular` | Reglas | — | `estado` (recalculado o requiere_modelo) y `mensaje`. Con datos de demostración regenera `data_sintetica/`; con el modelo real indica que hay que volver a ejecutar el notebook |
+| `GET /api/acciones` y `PUT /api/acciones` | Reglas | lista de {id, activa} | Catálogo vigente. Rechaza dejar todas las acciones desactivadas |
 
 **Acciones que aplican:** la lógica vive solo en `backend/sugerencias.py` (`motivo_no_aplica`, `por_que`, `evaluar_acciones`). El frontend no repite reglas: muestra lo que devuelve el servidor. Las decisiones se guardan en `estado/decisiones.json` (local, no se sube).
 

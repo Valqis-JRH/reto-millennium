@@ -8,6 +8,7 @@ from pydantic import BaseModel
 
 from . import datos as D
 from . import decisiones
+from . import reglas as R
 from .config import FRONTEND_DIST, leer_json
 from .priorizacion import priorizar
 from .sugerencias import evaluar_acciones, proximo_contacto, sugerir
@@ -206,9 +207,44 @@ def ver_reglas():
     return leer_json("reglas.json")
 
 
+class CambioReglas(BaseModel):
+    umbral_dias_atraso: int | None = None
+    horizonte_dias: int | None = None
+    pct_priorizado: float | None = None
+
+
+@app.put("/api/reglas")
+def cambiar_reglas(cuerpo: CambioReglas):
+    try:
+        return R.guardar({k: v for k, v in cuerpo.model_dump().items() if v is not None})
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+
+
+@app.post("/api/recalcular")
+def recalcular():
+    try:
+        return R.recalcular()
+    except RuntimeError as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @app.get("/api/acciones")
 def ver_acciones():
     return leer_json("acciones.json")
+
+
+class CambioAccion(BaseModel):
+    id: str
+    activa: bool
+
+
+@app.put("/api/acciones")
+def cambiar_acciones(cuerpo: list[CambioAccion]):
+    try:
+        return R.cambiar_acciones([c.model_dump() for c in cuerpo])
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e))
 
 
 # Pantallas ya compiladas (frontend/dist). Cualquier ruta que no sea /api devuelve la app.

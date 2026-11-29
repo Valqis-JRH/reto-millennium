@@ -27,9 +27,14 @@ def carpeta_estado() -> Path:
     return carpeta
 
 
+def carpeta_config() -> Path:
+    """config/ del proyecto. CONFIG_DIR la cambia en las pruebas para no tocar la configuración real."""
+    return Path(os.environ.get("CONFIG_DIR") or CONFIG)
+
+
 def leer_json(nombre: str):
-    return json.loads((CONFIG / nombre).read_text(encoding="utf-8"))
+    return json.loads((carpeta_config() / nombre).read_text(encoding="utf-8"))
 
 
 def escribir_json(nombre: str, datos) -> None:
-    (CONFIG / nombre).write_text(json.dumps(datos, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (carpeta_config() / nombre).write_text(json.dumps(datos, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
