@@ -60,7 +60,7 @@ ubicaciones y con aprobación humana de cada acción.
 | RNF-05 | Sin fuga de información | Ninguna variable usa datos posteriores al corte (CP-01) |
 
 ## 5. Modelo de datos
-- **Contrato:** codigo_cliente (CLI10027), codigo_unidad (LRMFIB2429), probabilidad, ya_en_atraso.
+- **Contrato:** codigo_cliente (CLI10027), codigo_unidad (ABCDEF1234), probabilidad, ya_en_atraso.
 - **Cuota:** n_cuota, fecha_esperada, n_pagos, fecha_primer_pago, fecha_completada, comentario.
 - **Señal GPS semanal** (7 días hasta el corte): km, viajes, duración de viajes y paradas, velocidad máxima, eventos por tipo, días sin señal.
 - **Razón:** señal que sube o baja el riesgo (fuente: Pagos o Vehículo).
