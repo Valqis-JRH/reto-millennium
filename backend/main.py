@@ -166,6 +166,11 @@ def detalle_contrato(codigo: str):
     }
 
 
+@app.get("/api/asistente/estado")
+def estado_asistente():
+    return agente.estado()
+
+
 class PedidoAsistente(BaseModel):
     accion_id: str | None = None
 

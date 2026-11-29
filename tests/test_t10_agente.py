@@ -51,7 +51,7 @@ def test_dado_un_mensaje_con_amenazas_cuando_el_agente_responde_entonces_se_usa_
     assert "judicial" not in r["mensaje"].lower()
 
 
-def test_dado_que_el_agente_no_termina_en_cuatro_pasos_cuando_consulto_entonces_se_usa_el_respaldo(cliente):
+def test_dado_que_el_agente_no_termina_en_el_maximo_de_pasos_cuando_consulto_entonces_se_usa_el_respaldo(cliente):
     d, accion = _caso()
     infinito = ClienteFalso(BUENO, herramientas=["ver_contrato"] * 10)
     r = agente.asistir(d, accion, d["explicacion"]["texto"], cliente=infinito)
@@ -100,3 +100,24 @@ def test_dado_un_mensaje_aprobado_cuando_lo_guardo_entonces_queda_con_la_decisio
     sug = cliente.get("/api/contratos/CLI99017").json()["acciones"]["sugerida"]
     r = cliente.post("/api/contratos/CLI99017/accion", json={"decision": "aprobada", "accion_id": sug, "mensaje": "Texto revisado"})
     assert r.json()["decision"]["mensaje"] == "Texto revisado"
+
+
+def test_dado_una_explicacion_tecnica_o_larga_cuando_la_reviso_entonces_se_rechaza():
+    tecnica = {"explicacion": "El contrato CLI99013 tiene una probabilidad de atraso de 0,67.", "mensaje": "Hola"}
+    larga = {"explicacion": "palabra " * 60, "mensaje": "Hola"}
+    assert agente.revisar(tecnica)[0] is None and "técnicos" in agente.revisar(tecnica)[1]
+    assert agente.revisar(larga)[0] is None and "largo" in agente.revisar(larga)[1]
+    assert agente.revisar(BUENO)[0] is not None
+
+
+def test_dado_una_primera_respuesta_tecnica_cuando_el_agente_la_corrige_entonces_se_muestra_la_corregida(cliente):
+    class CorrigeUnaVez(ClienteFalso):
+        def create(self, **kw):
+            self.llamadas += 1
+            if self.llamadas == 1:
+                return N(content=[N(type="text", text=json.dumps({"explicacion": "Probabilidad de 0,67.", "mensaje": "Hola"}))])
+            assert "no se puede mostrar" in kw["messages"][-1]["content"]
+            return N(content=[N(type="text", text=json.dumps(BUENO, ensure_ascii=False))])
+    d, accion = _caso()
+    r = agente.asistir(d, accion, d["explicacion"]["texto"], cliente=CorrigeUnaVez(BUENO, herramientas=()))
+    assert r["origen"] == "agente" and r["explicacion"] == BUENO["explicacion"]

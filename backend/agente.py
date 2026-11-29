@@ -14,7 +14,10 @@ from datetime import datetime
 
 from .config import carpeta_estado, variable
 
-MAX_PASOS = 4
+import sys
+
+MAX_PASOS = 6          # consultas a herramientas; en el último paso se le pide responder sí o sí
+ULTIMO_ERROR = {"error": None, "fecha": None}
 MODELO_POR_DEFECTO = "claude-haiku-5-5"
 CACHE = "explicaciones.json"
 NO_CONTACTA = {"seguimiento_normal", "escalar_supervisor", "revisar_equipo_gps"}
@@ -22,23 +25,36 @@ PROHIBIDAS = ["juicio", "judicial", "demanda", "embargo", "denuncia", "abogado",
               "último aviso", "ultimo aviso", "consecuencias legales", "recuperación del vehículo", "inmoviliz", "familia",
               "vecino", "irresponsable", "moroso", "deudor"]
 
-SISTEMA = """Eres el asistente del equipo de cobranzas de Millennium, empresa peruana de leasing de vehículos de trabajo.
-Tu trabajo, para un contrato y una acción ya elegida por el gestor:
-1. "explicacion": 2 o 3 frases que unan las señales en una sola historia clara: qué pasa con el contrato y el vehículo, y por qué eso anticipa riesgo en las próximas cuotas.
-2. "mensaje": el texto listo para revisar de la acción elegida.
-   - Si la acción contacta al titular (WhatsApp o teléfono): mensaje para el titular, o guion breve de llamada si el canal es teléfono.
-   - Si no contacta al titular: nota interna breve para el supervisor o el área técnica.
+VERSION_INSTRUCCIONES = "v3"   # cambia la clave de la caché cuando se ajustan las instrucciones
 
-Antes de escribir, consulta con las herramientas lo que necesites. No consultes lo que no aporte.
+SISTEMA = """Eres un compañero del equipo de cobranzas de Millennium (leasing de vehículos de trabajo en Perú).
+Escribes para un gestor que revisa muchos contratos al día: si el texto es largo o técnico, no lo lee.
+
+Para un contrato y la acción que ya eligió el gestor, entrega:
+1. "explicacion": máximo 2 frases cortas (unas 35 palabras en total), en palabras de cobranzas, que digan qué está pasando
+   con los pagos y con el vehículo, y por qué eso pone en riesgo las próximas cuotas.
+2. "mensaje": el texto de la acción, listo para revisar.
+   - WhatsApp: mensaje breve al titular (máximo 3 frases).
+   - Teléfono: guion breve de llamada (saludo, motivo, una pregunta abierta, ofrecimiento de ayuda).
+   - Si la acción no contacta al titular: nota interna de 1 o 2 frases para el supervisor o el área técnica.
+
+Cómo escribir la explicación:
+- Nada de cifras técnicas: no menciones probabilidades, decimales, porcentajes de riesgo, "nivel medio" ni el código del contrato.
+- No menciones horarios ni reglas de contacto: la pantalla ya los muestra.
+- Redondea: "unos 7 días de atraso", "trabaja casi la mitad de lo normal".
+- Di "lo normal", no "su promedio" ni "lo habitual".
+- Ejemplo del tono: "Venía pagando con algunos días de atraso y en las últimas dos semanas el vehículo trabajó casi la mitad de lo normal. Con menos trabajo, es probable que le cueste pagar las cuotas 49 y 50."
+
+Antes de escribir, consulta con las herramientas lo que necesites; puedes pedir varias a la vez. No consultes lo que no aporte.
 
 Reglas que no se pueden romper:
 - Usa solo datos de las herramientas. No inventes montos, fechas, nombres ni causas.
 - Describe el vehículo y el contrato, nunca la conducta de la persona ("el vehículo trabajó menos", no "dejó de trabajar").
 - El mensaje es solo para el titular. Nada de amenazas, avisos que parezcan judiciales, menciones a centrales de riesgo, familiares ni terceros.
-- Tono cordial, respetuoso y breve, en español de Perú, tratando de usted. Sin emojis.
+- Tono cordial y respetuoso, en español de Perú, tratando de usted. Sin emojis.
 - No prometas refinanciamientos ni planes de pago: se ofrecen como posibilidad a conversar. El refinanciamiento lo aprueba Millennium.
 - Medidas sobre el vehículo (inmovilización, custodia, recuperación) las decide Millennium: nunca las menciones al titular.
-- No uses el signo "·" ni listas en el mensaje.
+- No uses el signo "·" ni listas.
 
 Responde al final solo con JSON: {"explicacion": "...", "mensaje": "..."}"""
 
@@ -60,7 +76,7 @@ def _datos_herramientas(detalle: dict) -> dict:
     c = detalle["contrato"]
     return {
         "ver_contrato": {
-            "codigo": c["codigo_cliente"], "probabilidad_atraso": round(c["probabilidad"], 2), "nivel": c["nivel"],
+            "riesgo": c["nivel"],
             "cuota_vencida": c.get("cuota_vencida"), "cuotas_por_vencer": c.get("cuotas_por_vencer"),
             "senales": [{"texto": r["texto"], "efecto": r["sentido"]} for r in detalle["razones"]],
         },
@@ -98,17 +114,29 @@ def respaldo(detalle: dict, accion: dict, explicacion_base: str) -> dict:
     return {"explicacion": explicacion_base, "mensaje": mensaje, "herramientas": [], "origen": "respaldo"}
 
 
-def validar(texto: dict) -> dict | None:
-    """Controles sobre lo que devuelve el modelo. Si algo falla, se usa el respaldo."""
+def revisar(texto) -> tuple[dict | None, str]:
+    """Controles sobre lo que devuelve el modelo. Devuelve el texto limpio o el motivo por el que no pasó."""
     if not isinstance(texto, dict):
-        return None
+        return None, "la respuesta no vino en el formato JSON pedido"
     exp, msj = str(texto.get("explicacion", "")).strip(), str(texto.get("mensaje", "")).strip()
-    if not exp or not msj or len(exp) > 700 or len(msj) > 900:
-        return None
+    if not exp or not msj:
+        return None, "faltó la explicación o el mensaje"
+    if len(exp) > 320 or len(msj) > 900:
+        return None, f"texto demasiado largo (explicación {len(exp)}, mensaje {len(msj)} caracteres)"
+    tecnico = [x for x in ("probabilidad", "nivel medio", "nivel alto", "nivel bajo", "07:00", "20:00") if x in exp.lower()]
+    if re.search(r"\bCLI\d{5}\b", exp, re.I):
+        tecnico.append("código del contrato")
+    if tecnico or re.search(r"\b0[.,]\d", exp):
+        return None, f"la explicación usa términos técnicos: {', '.join(tecnico) or 'decimales'}"
     unido = f"{exp} {msj}".lower()
-    if any(p in unido for p in PROHIBIDAS):
-        return None
-    return {"explicacion": exp.replace("·", ","), "mensaje": msj.replace("·", ",")}
+    encontradas = [p for p in PROHIBIDAS if p in unido]
+    if encontradas:
+        return None, f"usó términos no permitidos: {', '.join(encontradas)}"
+    return {"explicacion": exp.replace("·", ","), "mensaje": msj.replace("·", ",")}, ""
+
+
+def validar(texto) -> dict | None:
+    return revisar(texto)[0]
 
 
 def _json_final(texto: str):
@@ -131,14 +159,27 @@ def _consultar(cliente, detalle: dict, accion: dict) -> dict | None:
               f'Por qué se eligió: {accion.get("por_que", "")}')
     mensajes = [{"role": "user", "content": pedido}]
     usadas = []
-    for _ in range(MAX_PASOS):
-        r = cliente.messages.create(model=variable("ANTHROPIC_MODEL", MODELO_POR_DEFECTO), max_tokens=700,
-                                    system=SISTEMA, tools=HERRAMIENTAS, messages=mensajes)
+    corregido = False
+    paso = -1
+    while (paso := paso + 1) < MAX_PASOS + (1 if corregido else 0):   # la corrección suma un paso extra
+        extra = {"tool_choice": {"type": "none"}} if paso >= MAX_PASOS - 1 or corregido else {}   # responder ya
+        r = cliente.messages.create(model=variable("ANTHROPIC_MODEL", MODELO_POR_DEFECTO), max_tokens=1200,
+                                    system=SISTEMA, tools=HERRAMIENTAS, messages=mensajes, **extra)
         llamadas = [b for b in r.content if getattr(b, "type", "") == "tool_use"]
         if not llamadas:
             texto = "".join(getattr(b, "text", "") for b in r.content)
-            final = validar(_json_final(texto))
-            return {**final, "herramientas": usadas, "origen": "agente"} if final else None
+            final, motivo = revisar(_json_final(texto))
+            if final:
+                return {**final, "herramientas": usadas, "origen": "agente"}
+            if corregido:
+                _anotar(f"No pasó los controles tras corregir: {motivo}")
+                return None
+            # Una sola oportunidad de corregir: se le dice qué falló
+            corregido = True
+            mensajes.append({"role": "assistant", "content": r.content})
+            mensajes.append({"role": "user", "content": f"Tu respuesta no se puede mostrar porque {motivo}. "
+                             "Corrígela siguiendo las reglas y responde solo con el JSON."})
+            continue
         mensajes.append({"role": "assistant", "content": r.content})
         resultados = []
         for b in llamadas:
@@ -146,6 +187,7 @@ def _consultar(cliente, detalle: dict, accion: dict) -> dict | None:
             resultados.append({"type": "tool_result", "tool_use_id": b.id,
                                "content": json.dumps(datos.get(b.name, {"error": "herramienta desconocida"}), ensure_ascii=False)})
         mensajes.append({"role": "user", "content": resultados})
+    _anotar(f"No terminó en {MAX_PASOS} pasos")
     return None
 
 
@@ -160,9 +202,28 @@ def _guardar_cache(clave: str, valor: dict) -> None:
     (carpeta_estado() / CACHE).write_text(json.dumps(datos, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
+def _anotar(error: str) -> None:
+    """Guarda el último error (sin la clave) para la página de diagnóstico y lo muestra en la consola del servidor."""
+    ULTIMO_ERROR.update(error=error, fecha=datetime.now().isoformat(timespec="seconds"))
+    print(f"[asistente] {error}", file=sys.stderr)
+
+
+def estado() -> dict:
+    """Diagnóstico sin datos sensibles: si hay clave, qué modelo y el último error."""
+    try:
+        import anthropic  # noqa: F401
+        libreria = True
+    except ImportError:
+        libreria = False
+    clave = variable("ANTHROPIC_API_KEY")
+    return {"clave_configurada": bool(clave), "clave_formato_correcto": clave.startswith("sk-ant-"),
+            "libreria_anthropic": libreria, "modelo": variable("ANTHROPIC_MODEL", MODELO_POR_DEFECTO),
+            "apagado": variable("ASISTENTE_APAGADO") == "1", "ultimo_error": ULTIMO_ERROR}
+
+
 def asistir(detalle: dict, accion: dict, explicacion_base: str, cliente=None) -> dict:
     """Explicación y mensaje para un contrato y una acción. Cada combinación se consulta una sola vez."""
-    clave = f'{detalle["contrato"]["codigo_cliente"]}|{accion["id"]}|{detalle["contrato"]["probabilidad"]}'
+    clave = f'{VERSION_INSTRUCCIONES}|{detalle["contrato"]["codigo_cliente"]}|{accion["id"]}|{detalle["contrato"]["probabilidad"]}'
     if clave in (cache := _leer_cache()):
         return cache[clave]
     apagado = variable("ASISTENTE_APAGADO") == "1" or not variable("ANTHROPIC_API_KEY")
@@ -170,7 +231,8 @@ def asistir(detalle: dict, accion: dict, explicacion_base: str, cliente=None) ->
     if not apagado or cliente is not None:
         try:
             resultado = _consultar(cliente or _cliente(), detalle, accion)
-        except Exception:      # sin conexión, sin saldo o error de la API: la pantalla sigue funcionando
+        except Exception as e:      # sin conexión, sin saldo o error de la API: la pantalla sigue funcionando
+            _anotar(f"{type(e).__name__}: {str(e)[:300]}")
             resultado = None
     if resultado is None:
         return respaldo(detalle, accion, explicacion_base)
