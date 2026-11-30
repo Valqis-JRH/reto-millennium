@@ -82,3 +82,13 @@ def test_dado_un_feriado_cuando_busco_hora_de_contacto_entonces_pasa_al_siguient
 
 def test_dado_un_martes_10am_cuando_busco_hora_de_contacto_entonces_es_ese_mismo_momento():
     assert proximo_contacto(datetime(2026, 11, 3, 10, 0), CONTACTO) == datetime(2026, 11, 3, 10, 0)
+
+
+def test_dado_un_cambio_de_umbral_en_config_cuando_sugiero_entonces_usa_el_nuevo(tmp_path, monkeypatch):
+    """Cambio de regla sin tocar código: el umbral de caída de uso sale de config/reglas.json."""
+    reglas = json.loads((RAIZ / "config/reglas.json").read_text(encoding="utf-8"))
+    reglas["umbrales_acciones"]["caida_uso"] = 0.50
+    (tmp_path / "reglas.json").write_text(json.dumps(reglas), encoding="utf-8")
+    monkeypatch.setenv("CONFIG_DIR", str(tmp_path))
+    razones = [{"variable": "caida_uso", "valor": 0.45}]
+    assert sugerir({"nivel": "medio", "ya_en_atraso": False}, razones, CATALOGO)["id"] != "consulta_uso_vehiculo"

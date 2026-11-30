@@ -1,4 +1,5 @@
 {
+  "_explicacion": "Todas las reglas de negocio del proyecto viven aquí. Las leen el notebook del modelo y la app. Para aplicar un cambio de regla: docs/07-cambio-de-regla.md",
   "fecha_corte": "2026-11-01",
   "umbral_dias_atraso": 7,
   "horizonte_dias": 14,
@@ -76,5 +77,20 @@
       "titulo": "Redacción",
       "detalle": "Se describe el vehículo y el contrato, nunca la conducta de la persona."
     }
-  ]
+  ],
+  "modelo": {
+    "_explicacion": "Las usa solo el notebook. Cambiarlas obliga a volver a correrlo.",
+    "refinanciadas_cuentan_como_atraso": true,
+    "dias_hasta_conocer_refinanciada": 7,
+    "primer_dia_gps": "2026-09-01",
+    "ultimo_dia_gps": "2026-10-31",
+    "solo_contratos_con_gps": true
+  },
+  "umbrales_acciones": {
+    "_explicacion": "Cuándo la app sugiere o bloquea cada acción (backend/sugerencias.py).",
+    "caida_uso": 0.3,
+    "dias_atraso_escalar": 14,
+    "semanas_sin_senal_revisar": 2,
+    "cuotas_atraso_plan_pagos": 3
+  }
 }

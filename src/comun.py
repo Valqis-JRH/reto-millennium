@@ -1,11 +1,15 @@
-"""Rutas y carga de datos compartidas por los scripts."""
+"""Rutas, reglas y carga de datos compartidas por los scripts.
+El modelo oficial es el notebook Reto_Millennium_Modelo.ipynb; estos scripts quedan como exploración inicial.
+Las reglas de negocio se leen de config/reglas.json (un solo lugar para todo el proyecto)."""
+import json
 from pathlib import Path
 import pandas as pd
 
 RAIZ = Path(__file__).resolve().parent.parent
 EXCEL = RAIZ / "data/excel/millennium-cuotas-y-pagos-1nov.xlsx"
 CUOTAS_CSV = RAIZ / "data/procesado/cuotas.csv"
-CORTE = pd.Timestamp("2026-11-01")
+REGLAS = json.loads((RAIZ / "config/reglas.json").read_text(encoding="utf-8"))
+CORTE = pd.Timestamp(REGLAS["fecha_corte"])
 
 
 def leer_excel():

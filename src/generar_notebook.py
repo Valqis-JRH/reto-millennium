@@ -24,9 +24,11 @@ md("""# Reto Millennium — "Del volante a la cuota"
 
 > **Regla de oro:** para una fecha de corte `c` solo se usa información conocida hasta `c`.""")
 
-md("## 0. Parámetros")
+md("""## 0. Parámetros
+Las **reglas de negocio** (atraso que cuenta como mora, horizonte, % a priorizar, fecha de corte y reglas del modelo) se leen de `config/reglas.json`, el mismo archivo que usa la app. Si Millennium cambia una regla, se edita ese archivo y se vuelve a correr el notebook: no se toca el código (ver `docs/07-cambio-de-regla.md`). Al final se guarda `salidas/reglas_usadas.json` para saber con qué reglas se generó cada entrega.""")
 code("""
 import warnings; warnings.filterwarnings("ignore")
+import json
 from pathlib import Path
 import numpy as np, pandas as pd
 import matplotlib.pyplot as plt
@@ -43,19 +45,21 @@ CUOTAS = RAIZ / "data/procesado/cuotas.csv"             # lo genera src/01_prepa
 GPS_CSV = RAIZ / "data/procesado/gps_diario.csv"        # lo genera src/gps_diario.py desde los JSON de la API
 SALIDAS = RAIZ / "salidas"; SALIDAS.mkdir(exist_ok=True)
 
-# ---- Regla de negocio (CONFIGURABLE: puede cambiar durante el evento) ----
-UMBRAL_DIAS   = 7      # atraso que se considera "malo"
-VENTANA_DIAS  = 14     # horizonte de prediccion
-PCT_PRIORIZAR = 0.20   # % de contratos a priorizar
-CORTE_DATOS   = pd.Timestamp("2026-11-01")   # corte oficial (ultimo dia con informacion)
-PRIMER_DIA_GPS = pd.Timestamp("2026-09-01")  # Millennium (29 nov): GPS completo del 1 sep al 31 oct; los extremos se ignoran
-ULTIMO_DIA_GPS = pd.Timestamp("2026-10-31")  # el 1 nov solo trae ~5 h de GPS: las ventanas GPS terminan el ultimo dia completo
-DIAS_REFI_CONOCIDA = 7 # Millennium: la refinanciacion se conoce 7 dias despues de la fecha esperada
+# ---- Reglas de negocio: se leen de config/reglas.json (un solo lugar para el notebook y la app) ----
+REGLAS = json.loads((RAIZ / "config/reglas.json").read_text(encoding="utf-8"))
+MODELO = REGLAS["modelo"]
+UMBRAL_DIAS   = int(REGLAS["umbral_dias_atraso"])          # atraso que cuenta como mora
+VENTANA_DIAS  = int(REGLAS["horizonte_dias"])              # horizonte de prediccion
+PCT_PRIORIZAR = float(REGLAS["pct_priorizado"])            # % de contratos a priorizar
+CORTE_DATOS   = pd.Timestamp(REGLAS["fecha_corte"])        # corte oficial (ultimo dia con informacion)
+REFI_CUENTAN  = bool(MODELO["refinanciadas_cuentan_como_atraso"])   # Millennium (29 nov): cuentan igual que las demas
+DIAS_REFI_CONOCIDA = int(MODELO["dias_hasta_conocer_refinanciada"]) # la refinanciacion se conoce 7 dias despues del vencimiento
+PRIMER_DIA_GPS = pd.Timestamp(MODELO["primer_dia_gps"])    # Millennium (29 nov): GPS completo del 1 sep al 31 oct
+ULTIMO_DIA_GPS = pd.Timestamp(MODELO["ultimo_dia_gps"])
+SOLO_CONTRATOS_CON_GPS = bool(MODELO["solo_contratos_con_gps"])     # pagos y GPS se comparan sobre los mismos contratos
 SEMILLA = 42
-
-# ---- Que contratos entran ----
-# True: solo contratos con GPS descargado (con la descarga completa son casi todos). Asi pagos y GPS se comparan sobre los mismos contratos.
-SOLO_CONTRATOS_CON_GPS = True
+print(f"Reglas vigentes: mora desde {UMBRAL_DIAS} dias | horizonte {VENTANA_DIAS} dias | priorizar {PCT_PRIORIZAR:.0%} | "
+      f"corte {CORTE_DATOS.date()} | refinanciadas cuentan: {REFI_CUENTAN}")
 
 # ---- Criterios del embudo (Data Lab) ----
 MAX_NULOS, MAX_DOMINANCIA, MIN_CV = 0.75, 0.85, 0.04
@@ -92,7 +96,7 @@ code("""
 def etiqueta(d, c):
     w = d[(d.esp > c) & (d.esp <= c + pd.Timedelta(days=VENTANA_DIAS))]
     atraso = (w.fc - w.esp).dt.days
-    y = (atraso >= UMBRAL_DIAS) | (w.fc.isna() & (w.esp + pd.Timedelta(days=UMBRAL_DIAS) <= CORTE_DATOS))   # sin excepcion para refinanciadas
+    y = (atraso >= UMBRAL_DIAS) | (w.fc.isna() & (w.esp + pd.Timedelta(days=UMBRAL_DIAS) <= CORTE_DATOS) & (REFI_CUENTAN | ~w.refi))
     return y.groupby(w.cli).any().rename("y").reset_index()
 
 cortes = [c for c in pd.date_range("2026-09-13", CORTE_DATOS, freq="7D") if c + pd.Timedelta(days=VENTANA_DIAS + UMBRAL_DIAS) <= CORTE_DATOS]
@@ -482,7 +486,20 @@ F["probabilidad"] = final.predict_proba(F[SELECCION])[:, 1].round(4)
 entrega = (F.rename(columns={"cli": "codigo_cliente"}).assign(fecha_corte=CORTE_DATOS.strftime("%Y-%m-%d"))
            [["codigo_cliente", "fecha_corte", "probabilidad"]].sort_values("codigo_cliente").reset_index(drop=True))
 assert entrega.codigo_cliente.is_unique and entrega.probabilidad.between(0, 1).all()
+# Control contra la plantilla oficial de Millennium (confidencial: vive en data/, que no se sube al repositorio)
+PLANTILLA = RAIZ / "data/plantilla_predicciones.csv"
+if PLANTILLA.exists():
+    plantilla = pd.read_csv(PLANTILLA)
+    assert list(entrega.columns) == list(plantilla.columns), "columnas distintas a la plantilla"
+    assert list(entrega.codigo_cliente) == list(plantilla.codigo_cliente), "clientes u orden distintos a la plantilla"
+    assert (entrega.fecha_corte == plantilla.fecha_corte).all(), "fecha de corte distinta a la plantilla"
+    print("Control contra la plantilla de Millennium: OK (mismas columnas, mismos", len(plantilla), "clientes, mismo orden)")
+else:
+    print("Aviso: falta data/plantilla_predicciones.csv; no se comparo contra la plantilla")
 entrega.to_csv(SALIDAS / "prediccion_1nov.csv", index=False)
+json.dump({"fecha_generacion": pd.Timestamp.now().isoformat(timespec="seconds"), "variables_del_modelo": SELECCION,
+           **{k: v for k, v in REGLAS.items() if k in ("fecha_corte", "umbral_dias_atraso", "horizonte_dias", "pct_priorizado", "modelo")}},
+          open(SALIDAS / "reglas_usadas.json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)
 print("filas:", len(entrega), "| contratos sin GPS en el corte:", int(F[VARS_GPS].isna().all(axis=1).sum()),
       "| probabilidad media:", round(entrega.probabilidad.mean(), 3))
 
@@ -498,10 +515,10 @@ razones.sort_values("probabilidad", ascending=False).to_csv(SALIDAS / "razones_1
 razones.sort_values("probabilidad", ascending=False).head()
 """)
 
-md("""## 11. Pendiente
+md("""## 11. Pendiente y verificaciones
 1. Con la descarga completa del GPS: `python src/gps_diario.py` y volver a correr todo el notebook.
-2. Revisar el sensor `Bloqueo` de las posiciones (¿cambia alguna vez?).
-3. Capa de agente: lee `salidas/razones_1nov.csv` y sugiere una acción del catálogo permitido.""")
+2. Sensor `Bloqueo` (salida del inmovilizador según la documentación de la API): revisado en 79 vehículos y 35,7 millones de puntos GPS, **siempre en OFF** antes del 1 nov. No se usa como variable y no hay riesgo de que muestre una medida de cobranza posterior.
+3. Si cambia una regla de negocio: editar `config/reglas.json` y volver a correr (ver `docs/07-cambio-de-regla.md`).""")
 
 nb["cells"] = C
 nb.metadata["kernelspec"] = {"name": "python3", "display_name": "Python 3", "language": "python"}

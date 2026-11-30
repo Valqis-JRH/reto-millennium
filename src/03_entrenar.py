@@ -7,12 +7,12 @@ from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.preprocessing import StandardScaler
 from sklearn.pipeline import make_pipeline
 from sklearn.impute import SimpleImputer
-from comun import RAIZ, cargar_cuotas
+from comun import RAIZ, REGLAS, cargar_cuotas
 from features import armar, cortes_con_etiqueta, SENTIDO, UMBRAL, VENTANA
 import metricas as M
 warnings.filterwarnings("ignore")
 
-PCT = 0.20   # parametro: % de contratos priorizados (la regla puede cambiar en el evento)
+PCT = REGLAS["pct_priorizado"]   # config/reglas.json
 d = cargar_cuotas()
 cortes = cortes_con_etiqueta("2026-08-30")
 D = armar(d, cortes)

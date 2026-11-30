@@ -12,13 +12,12 @@ from . import reglas as R
 from .config import FRONTEND_DIST, leer_json
 from .explicacion import explicar
 from .priorizacion import priorizar
-from .sugerencias import evaluar_acciones, proximo_contacto, sugerir
+from .sugerencias import evaluar_acciones, proximo_contacto, sugerir, umbrales
 
 app = FastAPI(title="Millennium: contratos por atender")
 
 COLUMNAS_TABLA = ["codigo_cliente", "probabilidad", "ranking", "nivel", "ya_en_atraso", "max_dias_vencida",
                   "semanas_sin_senal", "senal_principal", "fuente_principal", "priorizado"]
-UMBRAL_CAIDA_USO = 0.30   # indicador «vehículos que trabajan 30 % menos de lo normal»
 VENCIDAS = ("vencida_impaga", "fraccionada_en_curso")
 
 
@@ -110,8 +109,9 @@ def listar_contratos(pct: float | None = Query(None, gt=0, le=1)):
                                         "nombre_corto": elegida.get("nombre_corto") or elegida["nombre"]}
         contratos.append(c)
     prior = [c for c in contratos if c["priorizado"]]
+    umbral_caida = umbrales()["caida_uso"]
     caida = sum(1 for rs in razones.values()
-                if any(r["variable"] == "caida_uso" and (r["valor"] or 0) > UMBRAL_CAIDA_USO for r in rs))
+                if any(r["variable"] == "caida_uso" and (r["valor"] or 0) > umbral_caida for r in rs))
     return {
         "fecha_corte": corte,
         "umbral_dias_atraso": reglas["umbral_dias_atraso"],

@@ -151,4 +151,4 @@ Archivo único: `backend/agente.py`. Modelo `ANTHROPIC_MODEL` (por defecto `clau
 | Errores de integración frontend–backend | Contratos de las secciones 4 y 5 fijos; si una integración falla 30 min, se simplifica |
 | Agente lento o sin conexión durante la demo | Respuesta de respaldo y explicaciones precalculadas para los contratos del guion |
 | Publicación de datos | Se publican predicción, contratos y razones. El historial por cuota y el uso semanal no se publican porque permiten reconstruir el Excel; el repositorio incluye `data_sintetica/` con la misma estructura para correr la app |
-| Parámetros duplicados en `src/` (UMBRAL, VENTANA, PCT) | Centralizarlos en `config/reglas.json` (T-01) |
+| Parámetros duplicados en `src/` (UMBRAL, VENTANA, PCT) | Resuelto: todo lee `config/reglas.json` (T-01, 29 nov) |

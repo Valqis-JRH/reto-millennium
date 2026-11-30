@@ -6,9 +6,9 @@ import argparse
 import numpy as np, pandas as pd
 from sklearn.linear_model import LogisticRegression
 from sklearn.preprocessing import StandardScaler
-from comun import CORTE, cargar_cuotas
+from comun import CORTE, REGLAS, cargar_cuotas
 
-UMBRAL, VENTANA = 7, 14  # parametros de la regla del reto (pueden cambiar durante el evento)
+UMBRAL, VENTANA = REGLAS["umbral_dias_atraso"], REGLAS["horizonte_dias"]  # config/reglas.json
 
 
 def etiqueta(d, c, umbral=UMBRAL, ventana=VENTANA):
@@ -53,7 +53,7 @@ def armar(d, cortes):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--k", type=float, default=0.20, help="fraccion priorizada")
+    ap.add_argument("--k", type=float, default=REGLAS["pct_priorizado"], help="fraccion priorizada (config/reglas.json)")
     a = ap.parse_args()
     d = cargar_cuotas()
     # ultimo corte con etiqueta observable completa: 11 oct (vencimientos hasta 25 oct + 7 dias <= 1 nov)

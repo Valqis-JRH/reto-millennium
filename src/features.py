@@ -2,9 +2,10 @@
 Regla de oro: para un corte c solo se usa informacion conocida hasta c (pagos con fecha <= c)."""
 import numpy as np
 import pandas as pd
-from comun import CORTE
+from comun import CORTE, REGLAS
 
-UMBRAL, VENTANA = 7, 14   # regla del reto: >= 7 dias de atraso en las siguientes 2 semanas (parametros, pueden cambiar)
+UMBRAL, VENTANA = REGLAS["umbral_dias_atraso"], REGLAS["horizonte_dias"]   # config/reglas.json
+REFI_CUENTAN = REGLAS.get("modelo", {}).get("refinanciadas_cuentan_como_atraso", True)
 
 # Sentido economico esperado de cada señal (+1 sube el riesgo, -1 lo baja, 0 libre). Se usa como restriccion monotona.
 SENTIDO = {
@@ -17,10 +18,10 @@ SENTIDO = {
 def etiqueta(d, c, umbral=UMBRAL, ventana=VENTANA):
     """1 si alguna cuota que vence en (c, c+ventana] llega a >= umbral dias de atraso.
     Cuenta como atraso observado: cuota completada con >= umbral, o impaga y vencida hace >= umbral dias al 1 nov.
-    Las refinanciadas no cuentan como impagas."""
+    Las refinanciadas cuentan igual que las demás salvo que config/reglas.json diga lo contrario (Millennium, 29 nov)."""
     w = d[(d.esp > c) & (d.esp <= c + pd.Timedelta(days=ventana))]
     atraso = (w.fc - w.esp).dt.days
-    y = (atraso >= umbral) | (w.fc.isna() & (w.esp + pd.Timedelta(days=umbral) <= CORTE) & ~w.refi)
+    y = (atraso >= umbral) | (w.fc.isna() & (w.esp + pd.Timedelta(days=umbral) <= CORTE) & (REFI_CUENTAN | ~w.refi))
     return y.groupby(w.cli).any().rename("y").reset_index()
 
 

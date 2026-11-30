@@ -4,12 +4,24 @@ Catálogo: 6 acciones base de Millennium (respuesta del 29 nov) + acciones propu
 que la activa. El agente explica y puede elegir otra del catálogo, pero nunca inventa acciones ni decide el riesgo."""
 from datetime import date, datetime, time, timedelta
 
+from .config import leer_json
+
 # Si la preferida no está activa: de la más útil a la más suave
 ORDEN_RESPALDO = ["llamada_gestor", "mensaje_whatsapp", "plan_pagos", "recordatorio_anticipado",
                   "consulta_uso_vehiculo", "revisar_equipo_gps", "seguimiento_normal"]
-UMBRAL_CAIDA_USO = 0.30          # el vehículo recorre 30 % menos que su propio promedio
-DIAS_ATRASO_ESCALAR = 14
-SEMANAS_SIN_SENAL_REVISAR = 2
+# Valores por defecto; los vigentes están en config/reglas.json, bloque "umbrales_acciones"
+UMBRALES_POR_DEFECTO = {"caida_uso": 0.30, "dias_atraso_escalar": 14, "semanas_sin_senal_revisar": 2,
+                        "cuotas_atraso_plan_pagos": 3}
+
+
+def umbrales() -> dict:
+    """Umbrales vigentes de las acciones. Se leen en cada consulta para que un cambio de regla aplique sin reiniciar."""
+    u = dict(UMBRALES_POR_DEFECTO)
+    try:
+        u.update({k: v for k, v in leer_json("reglas.json").get("umbrales_acciones", {}).items() if not k.startswith("_")})
+    except FileNotFoundError:
+        pass
+    return u
 
 
 def candidatas(contrato: dict, razones: list[dict]) -> list[str]:
@@ -17,20 +29,21 @@ def candidatas(contrato: dict, razones: list[dict]) -> list[str]:
     nivel = contrato.get("nivel")
     en_atraso = bool(contrato.get("ya_en_atraso"))
     dificultad = "dificultad" in variables          # ya tuvo cuotas fraccionadas o refinanciadas
+    u = umbrales()
     pref = []
     if contrato.get("gps_desconectado") or (variables.get("gps_desconectado") or 0) > 0:
         pref.append("escalar_supervisor")           # cadena manipulación -> energía desconectada en <= 60 s
-    if en_atraso and nivel == "alto" and (contrato.get("max_dias_vencida") or 0) >= DIAS_ATRASO_ESCALAR:
+    if en_atraso and nivel == "alto" and (contrato.get("max_dias_vencida") or 0) >= u["dias_atraso_escalar"]:
         pref.append("escalar_supervisor")
     if en_atraso and dificultad:
         pref.append("refinanciamiento")
-    if (variables.get("n_atraso_7") or 0) >= 3 or dificultad:
+    if (variables.get("n_atraso_7") or 0) >= u["cuotas_atraso_plan_pagos"] or dificultad:
         pref.append("plan_pagos")
     if en_atraso:
         pref.append("llamada_gestor")
-    if not en_atraso and (variables.get("caida_uso") or 0) > UMBRAL_CAIDA_USO:
+    if not en_atraso and (variables.get("caida_uso") or 0) > u["caida_uso"]:
         pref.append("consulta_uso_vehiculo")
-    if (contrato.get("semanas_sin_senal") or 0) >= SEMANAS_SIN_SENAL_REVISAR:
+    if (contrato.get("semanas_sin_senal") or 0) >= u["semanas_sin_senal_revisar"]:
         pref.append("revisar_equipo_gps")
     if nivel == "alto":
         pref += ["recordatorio_anticipado", "llamada_gestor"]
@@ -59,7 +72,7 @@ def motivo_no_aplica(accion_id: str, contrato: dict, razones: list[dict]) -> str
         return "Es para contratos con una cuota vencida, y este está al día."
     if accion_id == "recordatorio_anticipado" and en_atraso:
         return f"{cuota} ya venció: el recordatorio es para antes del vencimiento."
-    if accion_id == "revisar_equipo_gps" and sin_senal < SEMANAS_SIN_SENAL_REVISAR:
+    if accion_id == "revisar_equipo_gps" and sin_senal < umbrales()["semanas_sin_senal_revisar"]:
         return ("El GPS reporta con normalidad: ninguna semana sin señal." if sin_senal == 0
                 else f"El GPS reporta con normalidad: solo {sin_senal} semana sin señal.")
     return None
@@ -81,7 +94,7 @@ def por_que(accion_id: str, contrato: dict, razones: list[dict], catalogo: dict)
     if accion_id == "refinanciamiento":
         return "Hay una cuota vencida y el contrato ya tuvo cuotas fraccionadas o refinanciadas. Lo aprueba Millennium."
     if accion_id == "plan_pagos":
-        if n7 >= 3:
+        if n7 >= umbrales()["cuotas_atraso_plan_pagos"]:
             return f"{n7} cuotas se pagaron con 7 días o más de atraso. Fraccionar la cuota ayuda a ponerse al día."
         return "El contrato ya tuvo cuotas fraccionadas o refinanciadas. Fraccionar la cuota ayuda a ponerse al día."
     if accion_id == "llamada_gestor" and vencida:
