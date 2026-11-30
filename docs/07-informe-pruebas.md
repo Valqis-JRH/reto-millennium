@@ -1,6 +1,6 @@
 # 07 · Informe de pruebas
 
-**Fecha de ejecución:** lunes 30 nov 2026, 00:35 (hora de Lima) · **Versión evaluada:** commit `043ab23` más los cambios de la noche del 29 nov aún sin commit (acceso por rol, lista de 10 en 10, aviso de carga, pruebas y documentos) ·
+**Fecha de ejecución:** lunes 30 nov 2026, 00:40 (hora de Lima) · **Versión evaluada:** commit `043ab23` más los cambios de la noche del 29 nov aún sin commit (acceso por rol, lista de 10 en 10, aviso de carga, pruebas y documentos) ·
 **Alcance:** aplicación (backend FastAPI y utilidades del frontend) con datos sintéticos `CLI99xxx`. No incluye el modelo real ni el CSV de entrega (T-02, T-03, T-04 pendientes).
 
 ## Ambiente y comandos
@@ -11,9 +11,9 @@ Python 3.10.12, pytest 9.2.0, Node con Vitest 2.1.9. Datos de demostración (`da
 ## Resultado
 | | Total | Aprobadas | Fallidas | Omitidas | % aprobación |
 | --- | --- | --- | --- | --- | --- |
-| pytest (backend) | 107 | 107 | 0 | 0 | 100 % |
+| pytest (backend) | 109 | 109 | 0 | 0 | 100 % |
 | Vitest (paginación DP-018 y origen DP-023) | 14 | 14 | 0 | 0 | 100 % |
-| **Total** | **121** | **121** | **0** | **0** | **100 %** |
+| **Total** | **123** | **123** | **0** | **0** | **100 %** |
 
 ## Resultado por CP (pruebas que lo citan)
 | CP | Pruebas | Aprobadas | Archivos |
@@ -33,6 +33,7 @@ Python 3.10.12, pytest 9.2.0, Node con Vitest 2.1.9. Datos de demostración (`da
 | CP-18, CP-19, CP-20 | 11 | 11 | frontend/src/paginacion.test.ts (Vitest) |
 | CP-23 | 3 | 3 | frontend/src/origen.test.ts (Vitest) |
 | CP-24, CP-25 | 7 | 7 | test_t21_transparencia.py |
+| CP-26 | 2 | 2 | test_t22_datos_reales_ignorados.py |
 
 Sin prueba automática: **CP-21** (aviso de carga, manual con captura del 29 nov), **CP-22** (la cuenta es automática; el texto «Sin resultados» se verificó a mano) y **CP-01, CP-02, CP-04, CP-05** (modelo y CSV, T-02 y T-03 pendientes). CP-07 agrupa las pruebas del agente, las sugerencias y las decisiones, porque su descripción citada cubre esos archivos.
 

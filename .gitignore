@@ -6,6 +6,8 @@ __pycache__/
 .claude/settings.local.json
 *.xlsx
 # Historial por cuota y uso semanal reales: permiten reconstruir el Excel confidencial
+salidas/contratos_1nov.csv
+salidas/razones_1nov.csv
 salidas/historial_cuotas_1nov.csv
 salidas/uso_vehiculo_1nov.csv
 # Copias de trabajo (incluyen códigos de unidad)
