@@ -14,6 +14,12 @@ UMBRALES_POR_DEFECTO = {"caida_uso": 0.30, "dias_atraso_escalar": 14, "semanas_s
                         "cuotas_atraso_plan_pagos": 3}
 
 
+def caida_uso(variables: dict) -> float:
+    """Cuánto menos trabaja el vehículo que lo normal: 1 − km de las últimas 2 semanas frente a su normal (0 si no hay dato)."""
+    ratio = variables.get("km_ultimas_2_semanas_frente_a_su_normal")
+    return max(0.0, 1 - float(ratio)) if isinstance(ratio, (int, float)) and ratio == ratio else 0.0
+
+
 def umbrales() -> dict:
     """Umbrales vigentes de las acciones. Se leen en cada consulta para que un cambio de regla aplique sin reiniciar."""
     u = dict(UMBRALES_POR_DEFECTO)
@@ -37,11 +43,11 @@ def candidatas(contrato: dict, razones: list[dict]) -> list[str]:
         pref.append("escalar_supervisor")
     if en_atraso and dificultad:
         pref.append("refinanciamiento")
-    if (variables.get("n_atraso_7") or 0) >= u["cuotas_atraso_plan_pagos"] or dificultad:
+    if (variables.get("cuotas_con_7_dias_atraso") or 0) >= u["cuotas_atraso_plan_pagos"] or dificultad:
         pref.append("plan_pagos")
     if en_atraso:
         pref.append("llamada_gestor")
-    if not en_atraso and (variables.get("caida_uso") or 0) > u["caida_uso"]:
+    if not en_atraso and caida_uso(variables) > u["caida_uso"]:
         pref.append("consulta_uso_vehiculo")
     if (contrato.get("semanas_sin_senal") or 0) >= u["semanas_sin_senal_revisar"]:
         pref.append("revisar_equipo_gps")
@@ -85,8 +91,8 @@ def por_que(accion_id: str, contrato: dict, razones: list[dict], catalogo: dict)
     proximas = contrato.get("cuotas_por_vencer") or []
     siguientes = " y la ".join(str(n) for n in proximas[:2])
     antes = f" antes de que venzan la {siguientes}" if siguientes else ""
-    n7 = int(variables.get("n_atraso_7") or 0)
-    caida = variables.get("caida_uso") or 0
+    n7 = int(variables.get("cuotas_con_7_dias_atraso") or 0)
+    caida = caida_uso(variables)
     if accion_id == "escalar_supervisor":
         if contrato.get("gps_desconectado") or (variables.get("gps_desconectado") or 0) > 0:
             return "El GPS del vehículo fue desconectado. Cualquier medida sobre el vehículo la decide Millennium."

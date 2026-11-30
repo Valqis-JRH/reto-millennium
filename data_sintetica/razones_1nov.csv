@@ -1,84 +1,31 @@
-codigo_cliente,orden,fuente,sentido,variable,valor,texto
-CLI99001,1,Pagos,baja,puntualidad,1.0,El 100 % de las cuotas se pagó a tiempo o antes
-CLI99001,2,Pagos,baja,sin_alertas,0.0,Sin otras señales de riesgo
-CLI99002,1,Pagos,baja,puntualidad,1.0,El 100 % de las cuotas se pagó a tiempo o antes
-CLI99002,2,Pagos,baja,sin_alertas,0.0,Sin otras señales de riesgo
-CLI99003,1,Pagos,baja,puntualidad,1.0,El 100 % de las cuotas se pagó a tiempo o antes
-CLI99003,2,Pagos,baja,sin_alertas,0.0,Sin otras señales de riesgo
-CLI99004,1,Pagos,baja,puntualidad,1.0,El 100 % de las cuotas se pagó a tiempo o antes
-CLI99004,2,Pagos,baja,sin_alertas,0.0,Sin otras señales de riesgo
-CLI99005,1,Pagos,baja,puntualidad,1.0,El 100 % de las cuotas se pagó a tiempo o antes
-CLI99005,2,Pagos,baja,sin_alertas,0.0,Sin otras señales de riesgo
-CLI99006,1,Pagos,baja,puntualidad,1.0,El 100 % de las cuotas se pagó a tiempo o antes
-CLI99006,2,Pagos,baja,sin_alertas,0.0,Sin otras señales de riesgo
-CLI99007,1,Pagos,baja,puntualidad,1.0,El 100 % de las cuotas se pagó a tiempo o antes
-CLI99007,2,Pagos,baja,sin_alertas,0.0,Sin otras señales de riesgo
-CLI99008,1,Pagos,baja,puntualidad,1.0,El 100 % de las cuotas se pagó a tiempo o antes
-CLI99008,2,Pagos,baja,sin_alertas,0.0,Sin otras señales de riesgo
-CLI99009,1,Pagos,sube,atraso_promedio,1.1,"Las cuotas se pagan con 1,1 días de atraso en promedio"
-CLI99009,2,Pagos,baja,sin_alertas,0.0,Sin otras señales de riesgo
-CLI99010,1,Pagos,sube,atraso_promedio,1.1,"Las cuotas se pagan con 1,1 días de atraso en promedio"
-CLI99010,2,Pagos,baja,sin_alertas,0.0,Sin otras señales de riesgo
-CLI99011,1,Pagos,sube,atraso_promedio,1.1,"Las cuotas se pagan con 1,1 días de atraso en promedio"
-CLI99011,2,Pagos,baja,sin_alertas,0.0,Sin otras señales de riesgo
-CLI99012,1,Pagos,sube,atraso_promedio,1.1,"Las cuotas se pagan con 1,1 días de atraso en promedio"
-CLI99012,2,Pagos,baja,sin_alertas,0.0,Sin otras señales de riesgo
-CLI99013,1,Pagos,sube,n_atraso_7,2.0,2 cuotas pagadas con 7 días o más de atraso
-CLI99013,2,Pagos,sube,tendencia,6.7,"Las últimas 3 cuotas se pagaron con 7 días de atraso en promedio, más que al inicio"
-CLI99013,3,Vehículo,sube,caida_uso,0.4,El vehículo trabaja 40 % menos de lo normal en las últimas 2 semanas
-CLI99013,4,Pagos,sube,atraso_promedio,3.9,"Las cuotas se pagan con 3,9 días de atraso en promedio"
-CLI99014,1,Pagos,sube,n_atraso_7,2.0,2 cuotas pagadas con 7 días o más de atraso
-CLI99014,2,Pagos,sube,tendencia,6.7,"Las últimas 3 cuotas se pagaron con 7 días de atraso en promedio, más que al inicio"
-CLI99014,3,Vehículo,sube,caida_uso,0.46,El vehículo trabaja 46 % menos de lo normal en las últimas 2 semanas
-CLI99014,4,Pagos,sube,atraso_promedio,3.9,"Las cuotas se pagan con 3,9 días de atraso en promedio"
-CLI99015,1,Pagos,sube,n_atraso_7,2.0,2 cuotas pagadas con 7 días o más de atraso
-CLI99015,2,Pagos,sube,tendencia,6.7,"Las últimas 3 cuotas se pagaron con 7 días de atraso en promedio, más que al inicio"
-CLI99015,3,Vehículo,sube,caida_uso,0.4,El vehículo trabaja 40 % menos de lo normal en las últimas 2 semanas
-CLI99015,4,Pagos,sube,atraso_promedio,3.9,"Las cuotas se pagan con 3,9 días de atraso en promedio"
-CLI99016,1,Pagos,sube,n_atraso_7,2.0,2 cuotas pagadas con 7 días o más de atraso
-CLI99016,2,Pagos,sube,tendencia,6.7,"Las últimas 3 cuotas se pagaron con 7 días de atraso en promedio, más que al inicio"
-CLI99016,3,Vehículo,sube,caida_uso,0.41,El vehículo trabaja 41 % menos de lo normal en las últimas 2 semanas
-CLI99016,4,Pagos,sube,atraso_promedio,3.9,"Las cuotas se pagan con 3,9 días de atraso en promedio"
-CLI99017,1,Pagos,sube,cuotas_vencidas,2.0,"2 cuotas vencidas sin pagar, la más antigua hace 11 días"
-CLI99017,2,Pagos,sube,n_atraso_7,4.0,4 cuotas pagadas con 7 días o más de atraso
-CLI99017,3,Pagos,sube,tendencia,10.7,"Las últimas 3 cuotas se pagaron con 11 días de atraso en promedio, más que al inicio"
-CLI99017,4,Vehículo,sube,caida_uso,0.4,El vehículo trabaja 40 % menos de lo normal en las últimas 2 semanas
-CLI99018,1,Pagos,sube,cuotas_vencidas,2.0,"2 cuotas vencidas sin pagar, la más antigua hace 11 días"
-CLI99018,2,Pagos,sube,n_atraso_7,4.0,4 cuotas pagadas con 7 días o más de atraso
-CLI99018,3,Pagos,sube,tendencia,10.7,"Las últimas 3 cuotas se pagaron con 11 días de atraso en promedio, más que al inicio"
-CLI99018,4,Vehículo,sube,caida_uso,0.44,El vehículo trabaja 44 % menos de lo normal en las últimas 2 semanas
-CLI99019,1,Pagos,sube,cuotas_vencidas,2.0,"2 cuotas vencidas sin pagar, la más antigua hace 11 días"
-CLI99019,2,Pagos,sube,n_atraso_7,4.0,4 cuotas pagadas con 7 días o más de atraso
-CLI99019,3,Pagos,sube,tendencia,10.7,"Las últimas 3 cuotas se pagaron con 11 días de atraso en promedio, más que al inicio"
-CLI99019,4,Vehículo,sube,caida_uso,0.42,El vehículo trabaja 42 % menos de lo normal en las últimas 2 semanas
-CLI99020,1,Pagos,sube,n_atraso_7,5.0,5 cuotas pagadas con 7 días o más de atraso
-CLI99020,2,Pagos,sube,dificultad,1.0,El contrato tuvo una cuota refinanciada o en plan de pagos
-CLI99020,3,Pagos,sube,atraso_promedio,6.6,"Las cuotas se pagan con 6,6 días de atraso en promedio"
-CLI99021,1,Pagos,sube,n_atraso_7,5.0,5 cuotas pagadas con 7 días o más de atraso
-CLI99021,2,Pagos,sube,dificultad,1.0,El contrato tuvo una cuota refinanciada o en plan de pagos
-CLI99021,3,Pagos,sube,atraso_promedio,6.6,"Las cuotas se pagan con 6,6 días de atraso en promedio"
-CLI99022,1,Pagos,sube,n_atraso_7,5.0,5 cuotas pagadas con 7 días o más de atraso
-CLI99022,2,Pagos,sube,dificultad,1.0,El contrato tuvo una cuota refinanciada o en plan de pagos
-CLI99022,3,Pagos,sube,atraso_promedio,6.6,"Las cuotas se pagan con 6,6 días de atraso en promedio"
-CLI99023,1,Pagos,sube,n_atraso_7,4.0,4 cuotas pagadas con 7 días o más de atraso
-CLI99023,2,Pagos,sube,tendencia,10.3,"Las últimas 3 cuotas se pagaron con 10 días de atraso en promedio, más que al inicio"
-CLI99023,3,Pagos,sube,dificultad,1.0,El contrato tuvo una cuota refinanciada o en plan de pagos
-CLI99023,4,Pagos,sube,atraso_promedio,6.5,"Las cuotas se pagan con 6,5 días de atraso en promedio"
-CLI99024,1,Pagos,sube,n_atraso_7,4.0,4 cuotas pagadas con 7 días o más de atraso
-CLI99024,2,Pagos,sube,tendencia,10.3,"Las últimas 3 cuotas se pagaron con 10 días de atraso en promedio, más que al inicio"
-CLI99024,3,Pagos,sube,dificultad,1.0,El contrato tuvo una cuota refinanciada o en plan de pagos
-CLI99024,4,Pagos,sube,atraso_promedio,6.5,"Las cuotas se pagan con 6,5 días de atraso en promedio"
-CLI99025,1,Pagos,sube,n_atraso_7,4.0,4 cuotas pagadas con 7 días o más de atraso
-CLI99025,2,Pagos,sube,tendencia,10.3,"Las últimas 3 cuotas se pagaron con 10 días de atraso en promedio, más que al inicio"
-CLI99025,3,Pagos,sube,dificultad,1.0,El contrato tuvo una cuota refinanciada o en plan de pagos
-CLI99025,4,Pagos,sube,atraso_promedio,6.5,"Las cuotas se pagan con 6,5 días de atraso en promedio"
-CLI99026,1,Pagos,sube,atraso_promedio,2.3,"Las cuotas se pagan con 2,3 días de atraso en promedio"
-CLI99026,2,Vehículo,neutral,sin_senal,3.0,"3 semanas sin señal GPS, lo que no significa que el vehículo estuvo parado"
-CLI99027,1,Pagos,sube,atraso_promedio,2.3,"Las cuotas se pagan con 2,3 días de atraso en promedio"
-CLI99027,2,Vehículo,neutral,sin_senal,3.0,"3 semanas sin señal GPS, lo que no significa que el vehículo estuvo parado"
-CLI99028,1,Pagos,sube,atraso_promedio,2.3,"Las cuotas se pagan con 2,3 días de atraso en promedio"
-CLI99028,2,Vehículo,neutral,sin_senal,3.0,"3 semanas sin señal GPS, lo que no significa que el vehículo estuvo parado"
-CLI99029,1,Pagos,baja,puntualidad,1.0,El 100 % de las cuotas se pagó a tiempo o antes
-CLI99029,2,Pagos,baja,adelantada,1.0,Ya se adelantó el pago de una cuota del periodo
-CLI99030,1,Pagos,baja,puntualidad,1.0,El 100 % de las cuotas se pagó a tiempo o antes
-CLI99030,2,Pagos,baja,adelantada,1.0,Ya se adelantó el pago de una cuota del periodo
+codigo_cliente,probabilidad,razon_1,razon_2,explicacion_1,explicacion_2,cuotas_vencidas_sin_pagar,atraso_promedio,cuotas_con_7_dias_atraso,porcentaje_manejo_nocturno_ultima_semana,km_frente_a_semana_anterior,km_ultimas_2_semanas_frente_a_su_normal
+CLI99017,0.9018,cuotas_vencidas_sin_pagar,cuotas_con_7_dias_atraso,Tiene 2 cuotas vencidas sin pagar,Tiene 4 cuotas pagadas con 7 días o más de atraso,2,7.43,4,0.22,1.0,0.66
+CLI99018,0.8938,cuotas_vencidas_sin_pagar,km_ultimas_2_semanas_frente_a_su_normal,Tiene 2 cuotas vencidas sin pagar,En las últimas 2 semanas el vehículo recorrió 43 % menos km que su promedio habitual,2,7.43,4,0.22,1.04,0.57
+CLI99024,0.8686,cuotas_con_7_dias_atraso,atraso_promedio,Tiene 4 cuotas pagadas con 7 días o más de atraso,En promedio pagó sus cuotas con 6.5 días de atraso,0,6.5,4,0.15,0.43,0.9
+CLI99019,0.8554,cuotas_vencidas_sin_pagar,km_ultimas_2_semanas_frente_a_su_normal,Tiene 2 cuotas vencidas sin pagar,En las últimas 2 semanas el vehículo recorrió 46 % menos km que su promedio habitual,2,7.43,4,0.22,0.77,0.54
+CLI99016,0.8322,km_ultimas_2_semanas_frente_a_su_normal,cuotas_con_7_dias_atraso,En las últimas 2 semanas el vehículo recorrió 33 % menos km que su promedio habitual,Tiene 2 cuotas pagadas con 7 días o más de atraso,0,3.89,2,0.18,0.67,0.67
+CLI99022,0.8145,cuotas_con_7_dias_atraso,atraso_promedio,Tiene 5 cuotas pagadas con 7 días o más de atraso,En promedio pagó sus cuotas con 6.6 días de atraso,0,6.62,5,0.12,0.5,0.89
+CLI99014,0.8011,km_ultimas_2_semanas_frente_a_su_normal,cuotas_con_7_dias_atraso,En las últimas 2 semanas el vehículo recorrió 44 % menos km que su promedio habitual,Tiene 2 cuotas pagadas con 7 días o más de atraso,0,3.89,2,0.18,0.67,0.56
+CLI99023,0.7988,cuotas_con_7_dias_atraso,atraso_promedio,Tiene 4 cuotas pagadas con 7 días o más de atraso,En promedio pagó sus cuotas con 6.5 días de atraso,0,6.5,4,0.15,0.68,0.94
+CLI99015,0.7736,km_ultimas_2_semanas_frente_a_su_normal,cuotas_con_7_dias_atraso,En las últimas 2 semanas el vehículo recorrió 36 % menos km que su promedio habitual,Tiene 2 cuotas pagadas con 7 días o más de atraso,0,3.89,2,0.18,0.57,0.64
+CLI99020,0.7577,cuotas_con_7_dias_atraso,atraso_promedio,Tiene 5 cuotas pagadas con 7 días o más de atraso,En promedio pagó sus cuotas con 6.6 días de atraso,0,6.62,5,0.12,0.46,0.91
+CLI99025,0.6779,cuotas_con_7_dias_atraso,km_ultimas_2_semanas_frente_a_su_normal,Tiene 4 cuotas pagadas con 7 días o más de atraso,En las últimas 2 semanas el vehículo recorrió 26 % menos km que su promedio habitual,0,6.5,4,0.15,0.66,0.74
+CLI99021,0.6721,cuotas_con_7_dias_atraso,atraso_promedio,Tiene 5 cuotas pagadas con 7 días o más de atraso,En promedio pagó sus cuotas con 6.6 días de atraso,0,6.62,5,0.12,0.59,0.99
+CLI99013,0.665,km_ultimas_2_semanas_frente_a_su_normal,cuotas_con_7_dias_atraso,En las últimas 2 semanas el vehículo recorrió 39 % menos km que su promedio habitual,Tiene 2 cuotas pagadas con 7 días o más de atraso,0,3.89,2,0.18,1.15,0.61
+CLI99027,0.3975,atraso_promedio,,En promedio pagó sus cuotas con 2.3 días de atraso,,0,2.33,0,,,0.9
+CLI99011,0.3333,atraso_promedio,km_frente_a_semana_anterior,En promedio pagó sus cuotas con 1.1 días de atraso,El vehículo recorrió 8 % menos km que la semana anterior,0,1.11,0,0.06,0.92,0.96
+CLI99028,0.3294,km_ultimas_2_semanas_frente_a_su_normal,atraso_promedio,En las últimas 2 semanas el vehículo recorrió 19 % menos km que su promedio habitual,En promedio pagó sus cuotas con 2.3 días de atraso,0,2.33,0,,,0.81
+CLI99026,0.3106,atraso_promedio,,En promedio pagó sus cuotas con 2.3 días de atraso,,0,2.33,0,,,0.9
+CLI99009,0.2121,km_ultimas_2_semanas_frente_a_su_normal,atraso_promedio,En las últimas 2 semanas el vehículo recorrió 13 % menos km que su promedio habitual,En promedio pagó sus cuotas con 1.1 días de atraso,0,1.11,0,0.06,0.94,0.87
+CLI99012,0.169,atraso_promedio,km_frente_a_semana_anterior,En promedio pagó sus cuotas con 1.1 días de atraso,El vehículo recorrió 23 % menos km que la semana anterior,0,1.11,0,0.06,0.77,0.99
+CLI99010,0.1604,atraso_promedio,,En promedio pagó sus cuotas con 1.1 días de atraso,,0,1.11,0,0.06,1.01,0.93
+CLI99006,0.1142,km_frente_a_semana_anterior,,El vehículo recorrió 4 % más km que la semana anterior,,0,-0.11,0,0.05,1.04,1.01
+CLI99004,0.1071,km_frente_a_semana_anterior,,El vehículo recorrió 7 % más km que la semana anterior,,0,-0.11,0,0.05,1.07,1.01
+CLI99003,0.095,km_ultimas_2_semanas_frente_a_su_normal,km_frente_a_semana_anterior,En las últimas 2 semanas el vehículo recorrió 11 % menos km que su promedio habitual,El vehículo recorrió 17 % menos km que la semana anterior,0,-0.11,0,0.05,0.83,0.89
+CLI99002,0.0812,km_frente_a_semana_anterior,,El vehículo recorrió 6 % menos km que la semana anterior,,0,-0.11,0,0.05,0.94,1.06
+CLI99007,0.0751,km_frente_a_semana_anterior,,El vehículo recorrió 13 % menos km que la semana anterior,,0,-0.11,0,0.05,0.87,1.11
+CLI99005,0.0726,km_frente_a_semana_anterior,,El vehículo recorrió 42 % más km que la semana anterior,,0,-0.11,0,0.05,1.42,1.11
+CLI99008,0.0677,km_ultimas_2_semanas_frente_a_su_normal,,En las últimas 2 semanas el vehículo recorrió 12 % menos km que su promedio habitual,,0,-0.11,0,0.05,1.07,0.88
+CLI99001,0.0439,km_frente_a_semana_anterior,,El vehículo recorrió 17 % menos km que la semana anterior,,0,-0.11,0,0.05,0.83,1.05
+CLI99029,0.0438,km_frente_a_semana_anterior,,El vehículo recorrió 22 % menos km que la semana anterior,,0,-1.67,0,0.04,0.78,1.04
+CLI99030,0.0271,km_frente_a_semana_anterior,,El vehículo recorrió 17 % menos km que la semana anterior,,0,-1.67,0,0.04,0.83,0.96

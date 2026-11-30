@@ -3,9 +3,11 @@
 PROHIBIDAS = {"lat", "lng", "latitude", "longitude", "address", "direccion", "posicion", "positions"}
 
 
-def test_dado_un_contrato_cuando_abro_el_detalle_entonces_trae_razones_historial_y_uso(cliente):
-    cuerpo = cliente.get("/api/contratos/CLI99013").json()
-    assert 2 <= len(cuerpo["razones"]) <= 4
+def test_dado_un_contrato_priorizado_cuando_abro_el_detalle_entonces_trae_razones_historial_y_uso(cliente):
+    # CP-37 (desde REQ-008 el modelo da 1 o 2 razones y solo se muestran en los priorizados)
+    cuerpo = cliente.get("/api/contratos/CLI99017").json()
+    assert 1 <= len(cuerpo["razones"]) <= 2
+    assert all(r["texto"] and r["fuente"] in ("Pagos", "Vehículo") for r in cuerpo["razones"])
     assert [r["orden"] for r in cuerpo["razones"]] == sorted(r["orden"] for r in cuerpo["razones"])
     assert cuerpo["historial_atraso"] and cuerpo["uso_vehiculo"]
 

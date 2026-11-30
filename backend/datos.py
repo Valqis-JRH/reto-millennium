@@ -3,9 +3,50 @@ import math
 from dataclasses import dataclass
 from pathlib import Path
 
+import json
+
 import pandas as pd
 
-from .config import carpeta_datos
+from .config import RAIZ, carpeta_datos
+
+# Variables del modelo final (notebook, 30 nov). Sus valores llegan en razones_1nov.csv.
+VARIABLES_MODELO = ["cuotas_vencidas_sin_pagar", "atraso_promedio", "cuotas_con_7_dias_atraso",
+                    "porcentaje_manejo_nocturno_ultima_semana", "km_frente_a_semana_anterior",
+                    "km_ultimas_2_semanas_frente_a_su_normal"]
+ESTADOS_DIFICULTAD = ("refinanciada", "fraccionada_en_curso")
+
+
+def fuentes() -> dict:
+    """Pagos o Vehículo para cada variable, desde config/explicaciones_variables.json."""
+    ruta = RAIZ / "config" / "explicaciones_variables.json"
+    e = json.loads(ruta.read_text(encoding="utf-8")) if ruta.exists() else {}
+    return {k: v.get("fuente", "Pagos") for k, v in e.items() if not k.startswith("_")}
+
+
+def razones_internas(razones: pd.DataFrame, historial: pd.DataFrame) -> pd.DataFrame:
+    """Pasa razones_1nov.csv (una fila por contrato, como lo escribe el notebook) a una fila por señal.
+    Las razones 1 y 2 llevan la frase del modelo tal cual (texto); el resto de variables va como contexto
+    (sin texto) para las reglas de acciones. «dificultad» sale del historial (cuotas refinanciadas o fraccionadas)."""
+    if razones.empty or "explicacion_1" not in razones.columns:
+        return razones
+    fuente = fuentes()
+    dificultad = set(historial[historial.estado.isin(ESTADOS_DIFICULTAD)].codigo_cliente) if not historial.empty else set()
+    filas = []
+    for r in razones.to_dict(orient="records"):
+        cli, usadas = r["codigo_cliente"], set()
+        for k in (1, 2):
+            var, texto = r.get(f"razon_{k}"), r.get(f"explicacion_{k}")
+            if isinstance(var, str) and var and isinstance(texto, str) and texto.strip():
+                filas.append(dict(codigo_cliente=cli, orden=k, fuente=fuente.get(var, "Pagos"), sentido="sube",
+                                  variable=var, valor=r.get(var), texto=texto.strip()))
+                usadas.add(var)
+        for i, var in enumerate(v for v in VARIABLES_MODELO if v not in usadas and v in r):
+            filas.append(dict(codigo_cliente=cli, orden=10 + i, fuente=fuente.get(var, "Pagos"), sentido="contexto",
+                              variable=var, valor=r.get(var), texto=None))
+        if cli in dificultad:
+            filas.append(dict(codigo_cliente=cli, orden=20, fuente="Pagos", sentido="contexto",
+                              variable="dificultad", valor=1, texto=None))
+    return pd.DataFrame(filas)
 
 ARCHIVOS = {
     "contratos": "contratos_1nov.csv",
@@ -35,7 +76,7 @@ def cargar() -> Datos:
         ruta = carpeta / archivo
         tablas[clave] = pd.read_csv(ruta) if ruta.exists() else pd.DataFrame()
     c = tablas["contratos"].sort_values("ranking").reset_index(drop=True)
-    return Datos(carpeta=carpeta, contratos=c, razones=tablas["razones"],
+    return Datos(carpeta=carpeta, contratos=c, razones=razones_internas(tablas["razones"], tablas["historial"]),
                  historial=tablas["historial"], uso=tablas["uso"])
 
 

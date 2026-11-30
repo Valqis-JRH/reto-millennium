@@ -27,7 +27,7 @@ def test_dado_un_contrato_ya_en_atraso_cuando_sugiero_entonces_propone_llamada()
 
 
 def test_dado_varias_cuotas_con_atraso_cuando_sugiero_entonces_propone_plan_de_pagos():
-    razones = [{"variable": "n_atraso_7", "valor": 4}]
+    razones = [{"variable": "cuotas_con_7_dias_atraso", "valor": 4}]   # CP-40: nombre nuevo de la variable
     assert sugerir({"nivel": "alto", "ya_en_atraso": False}, razones, CATALOGO)["id"] == "plan_pagos"
 
 
@@ -50,7 +50,7 @@ def test_dado_riesgo_alto_al_dia_cuando_sugiero_entonces_recuerda_antes_del_venc
 
 
 def test_dado_caida_de_uso_del_vehiculo_cuando_sugiero_entonces_consulta_por_el_vehiculo():
-    razones = [{"variable": "caida_uso", "valor": 0.45}]
+    razones = [{"variable": "km_ultimas_2_semanas_frente_a_su_normal", "valor": 0.55}]   # CP-40: 45 % menos km que lo normal
     assert sugerir({"nivel": "medio", "ya_en_atraso": False}, razones, CATALOGO)["id"] == "consulta_uso_vehiculo"
 
 
@@ -90,5 +90,5 @@ def test_dado_un_cambio_de_umbral_en_config_cuando_sugiero_entonces_usa_el_nuevo
     reglas["umbrales_acciones"]["caida_uso"] = 0.50
     (tmp_path / "reglas.json").write_text(json.dumps(reglas), encoding="utf-8")
     monkeypatch.setenv("CONFIG_DIR", str(tmp_path))
-    razones = [{"variable": "caida_uso", "valor": 0.45}]
+    razones = [{"variable": "km_ultimas_2_semanas_frente_a_su_normal", "valor": 0.55}]   # CP-40: 45 % menos km que lo normal
     assert sugerir({"nivel": "medio", "ya_en_atraso": False}, razones, CATALOGO)["id"] != "consulta_uso_vehiculo"

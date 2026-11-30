@@ -1,0 +1,23 @@
+{
+  "fecha_generacion": "2026-11-30T16:27:17",
+  "variables_del_modelo": [
+    "atraso_promedio",
+    "cuotas_vencidas_sin_pagar",
+    "cuotas_con_7_dias_atraso",
+    "porcentaje_manejo_nocturno_ultima_semana",
+    "km_frente_a_semana_anterior",
+    "km_ultimas_2_semanas_frente_a_su_normal"
+  ],
+  "fecha_corte": "2026-11-01",
+  "umbral_dias_atraso": 7,
+  "horizonte_dias": 14,
+  "pct_priorizado": 0.2,
+  "modelo": {
+    "_explicacion": "Las usa solo el notebook. Cambiarlas obliga a volver a correrlo.",
+    "refinanciadas_cuentan_como_atraso": true,
+    "dias_hasta_conocer_refinanciada": 7,
+    "primer_dia_gps": "2026-09-01",
+    "ultimo_dia_gps": "2026-10-31",
+    "solo_contratos_con_gps": true
+  }
+}

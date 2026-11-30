@@ -82,60 +82,63 @@ def uso(perfil_uso, rng):
     return filas
 
 
-def _n(x, decimales=1):
-    """Número con coma decimal, como se escribe en Perú en las pantallas."""
-    return f"{x:.{decimales}f}".replace(".", ",")
+EXPLICA = {k: v for k, v in json.loads((RAIZ / "config/explicaciones_variables.json").read_text(encoding="utf-8")).items()
+           if not k.startswith("_")}
+VARIABLES_MODELO = ["cuotas_vencidas_sin_pagar", "atraso_promedio", "cuotas_con_7_dias_atraso",
+                    "porcentaje_manejo_nocturno_ultima_semana", "km_frente_a_semana_anterior",
+                    "km_ultimas_2_semanas_frente_a_su_normal"]
+# Manejo nocturno por perfil (fijo, para no cambiar la secuencia aleatoria del resto de los datos)
+NOCTURNO = dict(puntual=0.05, leve=0.06, deterioro=0.18, ya_en_atraso=0.22, refinanciada=0.12, fraccionada=0.15,
+                sin_senal=None, adelantado=0.04)
 
 
-def _plural(n, singular, plural):
-    return singular if n == 1 else plural
+def frase(var, valor):
+    """Misma regla que el notebook (sección 10) para escribir explicacion_1 y explicacion_2."""
+    if valor is None or valor != valor:
+        return "Sin datos del GPS para este vehículo" if EXPLICA[var]["fuente"] == "Vehículo" else ""
+    e = EXPLICA[var]
+    if e["tipo"] == "razon":
+        return e["plantilla"].format(pct=round(abs(1 - valor) * 100), dir="menos" if valor < 1 else "más")
+    if e["tipo"] == "tendencia":
+        return e["plantilla"].format(pct=round(abs(valor) * 100), dir="bajando" if valor < 0 else "subiendo")
+    if "plantilla_1" in e and round(valor) == 1:
+        return e["plantilla_1"]
+    return e["plantilla"].format(v=valor, p=valor * 100)
 
 
-def razones(h, u):
-    """2 a 4 razones legibles, calculadas solo con información anterior al corte.
-    Describen el contrato y el vehículo, nunca la conducta de la persona."""
-    pagadas = [f for f in h if f["estado"] == "pagada" and pd.Timestamp(f["fecha_esperada"]) <= CORTE]
-    atrasos = [f["dias_atraso"] for f in pagadas]
-    vencidas = [f for f in h if f["estado"] == "vencida_impaga"]
-    out = []
-    if vencidas:
-        dias = (CORTE - pd.Timestamp(vencidas[0]["fecha_esperada"])).days
-        texto = (f"La cuota {vencidas[0]['n_cuota']} está vencida sin pagar hace {dias} días" if len(vencidas) == 1
-                 else f"{len(vencidas)} cuotas vencidas sin pagar, la más antigua hace {dias} días")
-        out.append(("Pagos", "sube", "cuotas_vencidas", len(vencidas), texto))
-    n7 = sum(a >= UMBRAL for a in atrasos)
-    if n7:
-        out.append(("Pagos", "sube", "n_atraso_7", n7,
-                    f"{n7} {_plural(n7, 'cuota pagada', 'cuotas pagadas')} con {UMBRAL} días o más de atraso"))
-    if len(atrasos) >= 6 and np.mean(atrasos[-3:]) > np.mean(atrasos[:3]) + 2:
-        prom = float(np.mean(atrasos[-3:]))
-        out.append(("Pagos", "sube", "tendencia", round(prom, 1),
-                    f"Las últimas 3 cuotas se pagaron con {_n(prom, 0)} días de atraso en promedio, más que al inicio"))
-    if any(f["estado"] in ("refinanciada", "fraccionada_en_curso") for f in h):
-        out.append(("Pagos", "sube", "dificultad", 1, "El contrato tuvo una cuota refinanciada o en plan de pagos"))
-    horas = [x["horas_movimiento"] for x in u if not x["sin_senal"]]
-    if len(horas) >= 4 and np.mean(horas[-2:]) < 0.75 * np.mean(horas[:-2]):
-        caida = 1 - np.mean(horas[-2:]) / np.mean(horas[:-2])
-        out.append(("Vehículo", "sube", "caida_uso", round(float(caida), 2),
-                    f"El vehículo trabaja {round(caida * 100)} % menos de lo normal en las últimas 2 semanas"))
-    n_sin = sum(x["sin_senal"] for x in u)
-    if n_sin:
-        out.append(("Vehículo", "neutral", "sin_senal", n_sin,
-                    f"{n_sin} {_plural(n_sin, 'semana', 'semanas')} sin señal GPS, lo que no significa que el vehículo estuvo parado"))
-    puntual = float(np.mean([a <= 0 for a in atrasos])) if atrasos else 0
-    if atrasos and puntual >= 0.75:
-        out.append(("Pagos", "baja", "puntualidad", round(puntual, 2),
-                    f"El {round(puntual * 100)} % de las cuotas se pagó a tiempo o antes"))
-    if atrasos and not any(x[2] == "puntualidad" for x in out):
-        prom = float(np.mean(atrasos))
-        out.append(("Pagos", "sube" if prom > 1 else "baja", "atraso_promedio", round(prom, 1),
-                    f"Las cuotas se pagan con {_n(prom)} días de atraso en promedio"))
-    if any(f["estado"] == "pagada" and pd.Timestamp(f["fecha_esperada"]) > CORTE for f in h):
-        out.append(("Pagos", "baja", "adelantada", 1, "Ya se adelantó el pago de una cuota del periodo"))
-    out.sort(key=lambda x: {"sube": 0, "baja": 1, "neutral": 2}[x[1]])   # la señal principal es la que más explica
-    while len(out) < 2:
-        out.append(("Pagos", "baja", "sin_alertas", 0, "Sin otras señales de riesgo"))
-    return out[:4]
+def variables(h, u, perfil):
+    """Las 6 variables del modelo final, calculadas solo con información anterior al corte."""
+    atrasos = [f["dias_atraso"] for f in h if f["estado"] == "pagada" and pd.Timestamp(f["fecha_esperada"]) <= CORTE]
+    km = [x["km"] for x in u if not x["sin_senal"]]
+    ultima, previa = u[-1]["km"], u[-2]["km"]
+    return {
+        "cuotas_vencidas_sin_pagar": sum(f["estado"] == "vencida_impaga" for f in h),
+        "atraso_promedio": round(float(np.mean(atrasos)), 2) if atrasos else 0.0,
+        "cuotas_con_7_dias_atraso": sum(a >= UMBRAL for a in atrasos),
+        "porcentaje_manejo_nocturno_ultima_semana": NOCTURNO[perfil],
+        "km_frente_a_semana_anterior": round(ultima / previa, 2) if ultima and previa else None,
+        "km_ultimas_2_semanas_frente_a_su_normal": (round(float(np.mean(km[-2:]) / np.mean(km[:-2])), 2)
+                                                    if len(km) >= 4 else None),
+    }
+
+
+def razones(v):
+    """Las 2 variables que más suben el riesgo, como en el notebook (si ninguna sube, la menos favorable)."""
+    puntaje = {
+        "cuotas_vencidas_sin_pagar": 100 + v["cuotas_vencidas_sin_pagar"] if v["cuotas_vencidas_sin_pagar"] else 0,
+        "cuotas_con_7_dias_atraso": 80 + v["cuotas_con_7_dias_atraso"] if v["cuotas_con_7_dias_atraso"] else 0,
+        "atraso_promedio": 60 + v["atraso_promedio"] if v["atraso_promedio"] > 1 else 0,
+        "km_ultimas_2_semanas_frente_a_su_normal": (50 + (1 - v["km_ultimas_2_semanas_frente_a_su_normal"]) * 100
+                                                    if (v["km_ultimas_2_semanas_frente_a_su_normal"] or 1) < 0.9 else 0),
+        "km_frente_a_semana_anterior": 40 if (v["km_frente_a_semana_anterior"] or 1) < 0.95 else 0,
+        "porcentaje_manejo_nocturno_ultima_semana": 30 if (v["porcentaje_manejo_nocturno_ultima_semana"] or 0) > 0.15 else 0,
+    }
+    top = [k for k, p in sorted(puntaje.items(), key=lambda x: -x[1]) if p > 0][:2]
+    if not top:   # riesgo bajo: la razón es débil, como en el modelo real
+        top = ["km_frente_a_semana_anterior" if v["km_frente_a_semana_anterior"] else "atraso_promedio"]
+    top += [""] * (2 - len(top))
+    return {"razon_1": top[0], "razon_2": top[1],
+            "explicacion_1": frase(top[0], v[top[0]]), "explicacion_2": frase(top[1], v[top[1]]) if top[1] else ""}
 
 
 def probabilidad(nombre, rng):
@@ -155,7 +158,7 @@ def main():
             cli = f"CLI99{k:03d}"
             h = historial(nombre, atrasos, especial)
             u = uso(perfil_uso, rng)
-            vencidas = [f for f in h if f["estado"] == "vencida_impaga"]
+            vencidas = [f for f in h if f["estado"] in ("vencida_impaga", "fraccionada_en_curso")]   # REQ-010
             contratos.append(dict(
                 codigo_cliente=cli, fecha_corte=CORTE.date().isoformat(), probabilidad=probabilidad(nombre, rng),
                 ya_en_atraso=bool(vencidas),
@@ -165,18 +168,18 @@ def main():
             ))
             hist += [dict(codigo_cliente=cli, **f) for f in h]
             usos += [dict(codigo_cliente=cli, **x) for x in u]
-            razs += [dict(codigo_cliente=cli, orden=i + 1, fuente=r[0], sentido=r[1], variable=r[2], valor=r[3], texto=r[4])
-                     for i, r in enumerate(razones(h, u))]
+            v = variables(h, u, nombre)
+            razs.append(dict(codigo_cliente=cli, probabilidad=contratos[-1]["probabilidad"], **razones(v), **v))
 
     c = pd.DataFrame(contratos).sort_values("probabilidad", ascending=False).reset_index(drop=True)
     c["ranking"] = np.arange(1, len(c) + 1)
     n = len(c)
     corte_alto, corte_medio = REGLAS["niveles"]["alto"], REGLAS["niveles"]["medio"]
     c["nivel"] = np.where(c.ranking <= round(corte_alto * n), "alto", np.where(c.ranking <= round(corte_medio * n), "medio", "bajo"))
-    r = pd.DataFrame(razs)
-    principal = r[r.orden == 1].set_index("codigo_cliente")
-    c["senal_principal"] = c.codigo_cliente.map(principal.texto)
-    c["fuente_principal"] = c.codigo_cliente.map(principal.fuente)
+    r = pd.DataFrame(razs).sort_values("probabilidad", ascending=False)
+    principal = r.set_index("codigo_cliente")
+    c["senal_principal"] = c.codigo_cliente.map(principal.explicacion_1)
+    c["fuente_principal"] = c.codigo_cliente.map(principal.razon_1).map(lambda x: EXPLICA[x]["fuente"])
 
     c[["codigo_cliente", "fecha_corte", "probabilidad"]].to_csv(SALIDA / "prediccion_1nov.csv", index=False)
     c[["codigo_cliente", "fecha_corte", "probabilidad", "ranking", "nivel", "ya_en_atraso", "max_dias_vencida",

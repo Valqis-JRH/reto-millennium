@@ -1,4 +1,4 @@
-# Millennium: mesa de priorización para cobranza preventiva
+# Millennium: prioridad de cobranza
 
 Hoy cobranzas actúa cuando la cuota ya se atrasó. Esta aplicación anticipa qué contratos de leasing vehicular tienen más
 riesgo de pagar con **7 días o más de atraso** (o de no pagar) en las **próximas 2 semanas**, los ordena según la capacidad
@@ -99,6 +99,7 @@ Los datos de Millennium son **confidenciales** (Ley 29733) y no están en este r
    python gps_diario.py               # resume el GPS por vehículo y día
    ```
 3. Ejecutar el notebook `Reto_Millennium_Modelo.ipynb`, que entrena, valida y genera las salidas en `salidas/`.
+4. Generar los archivos que lee la app desde esas salidas: `python src/generar_archivos_app.py`. Desde ese momento la app muestra el modelo real en lugar de los datos de demostración (reinicia el servidor). Estos archivos no se suben al repositorio.
 
 ## Estructura del repositorio
 

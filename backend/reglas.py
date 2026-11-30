@@ -2,14 +2,15 @@
 
 Cambiar el % priorizado solo vuelve a cortar la lista: es inmediato.
 Cambiar el umbral de atraso o el horizonte redefine qué contrato cuenta como atrasado, así que hay que recalcular:
-con datos de demostración se regeneran al instante; con el modelo real hay que volver a ejecutar el notebook.
+con datos de demostración se regeneran al instante; con el modelo real se vuelve a correr el modelo en segundo plano
+(backend/recalculo.py, REQ-011).
 """
 import json
 import subprocess
 import sys
 from datetime import datetime
 
-from . import archivos
+from . import archivos, recalculo
 from .config import RAIZ, carpeta_datos, carpeta_estado, escribir_json, leer_json
 
 CAMPOS = ("umbral_dias_atraso", "horizonte_dias", "pct_priorizado")
@@ -59,12 +60,11 @@ def guardar(nuevas: dict, gestor: dict | None = None) -> dict:
     return {"reglas": reglas, "requiere_recalculo": requiere}
 
 
-def recalcular() -> dict:
-    """Recalcula con la regla vigente. Devuelve qué se hizo, para mostrarlo tal cual al gestor."""
+def recalcular(gestor: dict | None = None) -> dict:
+    """Recalcula con la regla vigente. Con el modelo real lo inicia en segundo plano y devuelve su avance (REQ-011)."""
     sintetico = carpeta_datos().name == "data_sintetica"
     if not sintetico:
-        return {"estado": "requiere_modelo",
-                "mensaje": "La regla quedó guardada. Las probabilidades se recalculan al volver a ejecutar el modelo con esta regla."}
+        return recalculo.iniciar(gestor)
     proceso = subprocess.run([sys.executable, str(RAIZ / "src" / "generar_datos_sinteticos.py")],
                              capture_output=True, text=True, timeout=120, cwd=RAIZ)
     if proceso.returncode != 0:

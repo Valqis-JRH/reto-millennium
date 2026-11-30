@@ -6,13 +6,13 @@ from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import datos as D
+from . import datos as D, recalculo
 from . import agente, auth, decisiones
 from . import reglas as R
 from .config import FRONTEND_DIST, leer_json
-from .explicacion import explicar
+from .explicacion import SIN_SENALES, aviso, explicar, frases, mostrar_porque
 from .priorizacion import priorizar
-from .sugerencias import evaluar_acciones, proximo_contacto, sugerir, umbrales
+from .sugerencias import evaluar_acciones, proximo_contacto, sugerir, umbrales, caida_uso
 
 app = FastAPI(title="Millennium: contratos por atender")
 
@@ -110,18 +110,30 @@ def _contexto_cuotas(cuotas: list[dict], corte: str) -> dict:
     }
 
 
+MAX_VENCIDAS_LINEA = 3
+
+
+def _punto_vencida(c: dict, corte: str) -> dict:
+    return {"n_cuota": c["n_cuota"], "fecha_esperada": c["fecha_esperada"], "estado": "vencida",
+            "dias": _dias_desde(c["fecha_esperada"], corte), "parcial": c["estado"] == "fraccionada_en_curso"}
+
+
 def _linea_de_tiempo(cuotas: list[dict], corte: str) -> list[dict]:
-    """Tres cuotas: la vencida (o la última pagada) y las dos siguientes por vencer."""
+    """Todas las cuotas vencidas y las 2 próximas por vencer (REQ-010). Con más de 3 vencidas: la más antigua,
+    un resumen «y N más» y la más reciente. Sin vencidas: la última pagada y las 2 próximas."""
     pasadas = [c for c in cuotas if c["estado"] != "por_vencer"]
     vencidas = [c for c in pasadas if c["estado"] in VENCIDAS]
-    ancla = vencidas[0] if vencidas else (pasadas[-1] if pasadas else None)
     puntos = []
-    if ancla:
-        en_mora = ancla["estado"] in VENCIDAS
-        puntos.append({"n_cuota": ancla["n_cuota"], "fecha_esperada": ancla["fecha_esperada"],
-                       "estado": "vencida" if en_mora else ancla["estado"],
-                       "dias": _dias_desde(ancla["fecha_esperada"], corte) if en_mora else ancla.get("dias_atraso")})
-    for c in [c for c in cuotas if c["estado"] == "por_vencer"][:3 - len(puntos)]:
+    if len(vencidas) > MAX_VENCIDAS_LINEA:
+        puntos = [_punto_vencida(vencidas[0], corte),
+                  {"n_cuota": None, "fecha_esperada": None, "estado": "resumen", "dias": None, "mas": len(vencidas) - 2},
+                  _punto_vencida(vencidas[-1], corte)]
+    elif vencidas:
+        puntos = [_punto_vencida(c, corte) for c in vencidas]
+    elif pasadas:
+        u = pasadas[-1]
+        puntos = [{"n_cuota": u["n_cuota"], "fecha_esperada": u["fecha_esperada"], "estado": u["estado"], "dias": u.get("dias_atraso")}]
+    for c in [c for c in cuotas if c["estado"] == "por_vencer"][:2]:
         puntos.append({"n_cuota": c["n_cuota"], "fecha_esperada": c["fecha_esperada"], "estado": "por_vencer", "dias": None})
     return puntos
 
@@ -151,6 +163,10 @@ def listar_contratos(pct: float | None = Query(None, gt=0, le=1)):
     for c in D.filas(tabla, COLUMNAS_TABLA):
         cli = c["codigo_cliente"]
         c = _enriquecer(c, cuotas.get(cli, []), corte)
+        if not mostrar_porque(c):   # riesgo bajo sin atraso: razones débiles, no se muestran como motivo (REQ-008)
+            c["senal_principal"], c["fuente_principal"] = "Sin señales fuertes de atraso", None
+        elif not c.get("senal_principal"):
+            c["senal_principal"] = SIN_SENALES
         accion = sugerir(c, razones.get(cli, []), catalogo)
         c["accion_sugerida"] = ({"id": accion["id"], "nombre": accion["nombre"],
                                  "nombre_corto": accion.get("nombre_corto") or accion["nombre"]} if accion else None)
@@ -165,7 +181,7 @@ def listar_contratos(pct: float | None = Query(None, gt=0, le=1)):
     prior = [c for c in contratos if c["priorizado"]]
     umbral_caida = umbrales()["caida_uso"]
     caida = sum(1 for rs in razones.values()
-                if any(r["variable"] == "caida_uso" and (r["valor"] or 0) > umbral_caida for r in rs))
+                if caida_uso({r["variable"]: r.get("valor") for r in rs}) > umbral_caida)
     return {
         "fecha_corte": corte,
         "umbral_dias_atraso": reglas["umbral_dias_atraso"],
@@ -200,6 +216,9 @@ def detalle_contrato(codigo: str):
     razones = de(d.razones, "orden")
     cuotas = de(d.historial, "n_cuota")
     contrato = _enriquecer(D.filas(fila)[0], cuotas, corte)
+    tabla = priorizar(d.contratos, reglas["pct_priorizado"])
+    contrato["priorizado"] = bool(tabla.loc[tabla.codigo_cliente == codigo, "priorizado"].iloc[0])
+    mostrar = mostrar_porque(contrato)
     acciones = evaluar_acciones(contrato, razones, leer_json("acciones.json"))
     contacto = proximo_contacto(datetime.fromisoformat(corte) + timedelta(days=1), reglas.get("contacto", {}))
     decision = decisiones.leer().get(codigo)
@@ -209,8 +228,9 @@ def detalle_contrato(codigo: str):
         "fecha_corte": corte,
         "umbral_dias_atraso": reglas["umbral_dias_atraso"],
         "linea_de_tiempo": _linea_de_tiempo(cuotas, corte),
-        "explicacion": {"texto": explicar(contrato, razones), "origen": "respaldo"},
-        "razones": razones,
+        "explicacion": {"texto": explicar(contrato, razones), "origen": "modelo", "mostrar": mostrar,
+                        "frases": frases(razones) if mostrar else [], "aviso": None if mostrar else aviso(contrato)},
+        "razones": [r for r in razones if r.get("texto")] if mostrar else [],
         "acciones": acciones,
         "contacto": {"desde": contacto.isoformat(timespec="minutes"), **reglas.get("contacto", {})},
         "decision": decision,
@@ -283,12 +303,19 @@ def cambiar_reglas(cuerpo: CambioReglas, usuario: dict = Depends(solo_jefe)):
         raise HTTPException(status_code=422, detail=str(e))
 
 
-@app.post("/api/recalcular", dependencies=[Depends(solo_jefe)])
-def recalcular():
+@app.post("/api/recalcular")
+def recalcular(usuario: dict = Depends(solo_jefe)):
     try:
-        return R.recalcular()
+        return R.recalcular(usuario)
+    except recalculo.Ocupado as e:
+        raise HTTPException(status_code=409, detail=str(e))
     except RuntimeError as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/api/recalcular/estado", dependencies=[Depends(sesion_actual)])
+def estado_recalculo():
+    return recalculo.estado()
 
 
 @app.get("/api/acciones", dependencies=[Depends(sesion_actual)])

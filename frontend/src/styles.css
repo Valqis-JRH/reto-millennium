@@ -130,7 +130,7 @@ nav a.activo { background: var(--azul-suave); color: var(--azul); font-weight: 6
 .titulo-contrato { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 18px; row-gap: 4px; }
 .linea-tiempo { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 190px); width: max-content; }
 .linea-tiempo li { position: relative; display: flex; flex-direction: column; gap: 3px; }
-.linea-tramo { position: absolute; left: 7px; width: 190px; top: 6px; border-top: 2px solid var(--gris-linea); }
+.linea-tramo { position: absolute; left: 7px; width: 160px; top: 6px; border-top: 2px solid var(--gris-linea); }
 .punto { width: 14px; height: 14px; border-radius: 50%; margin-bottom: 6px; position: relative; z-index: 1; }
 .punto.vencida { background: var(--rojo); }
 .punto.pagada { background: var(--gris-medio); }
@@ -278,3 +278,19 @@ fieldset.parametros { border: 0; padding: 0; margin: 0; min-width: 0; }
 .aviso-pendiente { color: var(--ambar); font-size: 13px; font-weight: 600; }
 .enlace { color: var(--azul); font-weight: 600; text-decoration: underline; }
 .usuario-barra { flex-wrap: wrap; }
+
+/* T-24 · frases del modelo y aviso sin señales (REQ-008) */
+.aviso-sin-senales p { color: var(--gris-texto); }
+.titulo-senales { font-size: 13px; font-weight: 600; color: var(--gris-texto); text-transform: uppercase; letter-spacing: 0.4px; margin: 18px 0 2px; }
+
+/* T-25 · filtro por situación de pago (REQ-009) */
+.filtro-situacion { display: flex; gap: 4px; background: var(--fondo); border-radius: 10px; padding: 4px; }
+.filtro-situacion button { border: 0; background: transparent; font-family: inherit; font-size: 13px; font-weight: 600; color: var(--marino); padding: 8px 12px; border-radius: 8px; min-height: 36px; }
+.filtro-situacion button.activo { background: var(--azul); color: var(--blanco); }
+.filtro-situacion .conteo { font-weight: 500; opacity: 0.75; margin-left: 2px; }
+
+/* T-26 · línea de tiempo con todas las vencidas (REQ-010) */
+.punto-resumen { opacity: 0.55; }
+strong.rojo { color: var(--rojo); }
+.texto-que-crece { overflow: hidden; resize: none; min-height: 120px; line-height: 1.5; }
+.aviso-recalculo { display: flex; gap: 14px; align-items: center; background: var(--azul-suave); color: var(--azul-hover); border-radius: 12px; padding: 14px 18px; font-size: 14px; }

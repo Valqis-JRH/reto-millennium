@@ -1,31 +1,31 @@
 codigo_cliente,fecha_corte,probabilidad,ranking,nivel,ya_en_atraso,max_dias_vencida,cuotas_horizonte,semanas_sin_senal,senal_principal,fuente_principal
-CLI99017,2026-11-01,0.9018,1,alto,True,11,2,0,"2 cuotas vencidas sin pagar, la más antigua hace 11 días",Pagos
-CLI99018,2026-11-01,0.8938,2,alto,True,11,2,0,"2 cuotas vencidas sin pagar, la más antigua hace 11 días",Pagos
-CLI99024,2026-11-01,0.8686,3,alto,False,0,2,0,4 cuotas pagadas con 7 días o más de atraso,Pagos
-CLI99019,2026-11-01,0.8554,4,alto,True,11,2,0,"2 cuotas vencidas sin pagar, la más antigua hace 11 días",Pagos
-CLI99016,2026-11-01,0.8322,5,alto,False,0,2,0,2 cuotas pagadas con 7 días o más de atraso,Pagos
-CLI99022,2026-11-01,0.8145,6,alto,False,0,2,0,5 cuotas pagadas con 7 días o más de atraso,Pagos
-CLI99014,2026-11-01,0.8011,7,medio,False,0,2,0,2 cuotas pagadas con 7 días o más de atraso,Pagos
-CLI99023,2026-11-01,0.7988,8,medio,False,0,2,0,4 cuotas pagadas con 7 días o más de atraso,Pagos
-CLI99015,2026-11-01,0.7736,9,medio,False,0,2,0,2 cuotas pagadas con 7 días o más de atraso,Pagos
-CLI99020,2026-11-01,0.7577,10,medio,False,0,2,0,5 cuotas pagadas con 7 días o más de atraso,Pagos
-CLI99025,2026-11-01,0.6779,11,medio,False,0,2,0,4 cuotas pagadas con 7 días o más de atraso,Pagos
-CLI99021,2026-11-01,0.6721,12,medio,False,0,2,0,5 cuotas pagadas con 7 días o más de atraso,Pagos
-CLI99013,2026-11-01,0.665,13,medio,False,0,2,0,2 cuotas pagadas con 7 días o más de atraso,Pagos
-CLI99027,2026-11-01,0.3975,14,medio,False,0,2,3,"Las cuotas se pagan con 2,3 días de atraso en promedio",Pagos
-CLI99011,2026-11-01,0.3333,15,medio,False,0,2,0,"Las cuotas se pagan con 1,1 días de atraso en promedio",Pagos
-CLI99028,2026-11-01,0.3294,16,bajo,False,0,2,3,"Las cuotas se pagan con 2,3 días de atraso en promedio",Pagos
-CLI99026,2026-11-01,0.3106,17,bajo,False,0,2,3,"Las cuotas se pagan con 2,3 días de atraso en promedio",Pagos
-CLI99009,2026-11-01,0.2121,18,bajo,False,0,2,0,"Las cuotas se pagan con 1,1 días de atraso en promedio",Pagos
-CLI99012,2026-11-01,0.169,19,bajo,False,0,2,0,"Las cuotas se pagan con 1,1 días de atraso en promedio",Pagos
-CLI99010,2026-11-01,0.1604,20,bajo,False,0,2,0,"Las cuotas se pagan con 1,1 días de atraso en promedio",Pagos
-CLI99006,2026-11-01,0.1142,21,bajo,False,0,2,0,El 100 % de las cuotas se pagó a tiempo o antes,Pagos
-CLI99004,2026-11-01,0.1071,22,bajo,False,0,2,0,El 100 % de las cuotas se pagó a tiempo o antes,Pagos
-CLI99003,2026-11-01,0.095,23,bajo,False,0,2,0,El 100 % de las cuotas se pagó a tiempo o antes,Pagos
-CLI99002,2026-11-01,0.0812,24,bajo,False,0,2,0,El 100 % de las cuotas se pagó a tiempo o antes,Pagos
-CLI99007,2026-11-01,0.0751,25,bajo,False,0,2,0,El 100 % de las cuotas se pagó a tiempo o antes,Pagos
-CLI99005,2026-11-01,0.0726,26,bajo,False,0,2,0,El 100 % de las cuotas se pagó a tiempo o antes,Pagos
-CLI99008,2026-11-01,0.0677,27,bajo,False,0,2,0,El 100 % de las cuotas se pagó a tiempo o antes,Pagos
-CLI99001,2026-11-01,0.0439,28,bajo,False,0,2,0,El 100 % de las cuotas se pagó a tiempo o antes,Pagos
-CLI99029,2026-11-01,0.0438,29,bajo,False,0,2,0,El 100 % de las cuotas se pagó a tiempo o antes,Pagos
-CLI99030,2026-11-01,0.0271,30,bajo,False,0,2,0,El 100 % de las cuotas se pagó a tiempo o antes,Pagos
+CLI99017,2026-11-01,0.9018,1,alto,True,11,2,0,Tiene 2 cuotas vencidas sin pagar,Pagos
+CLI99018,2026-11-01,0.8938,2,alto,True,11,2,0,Tiene 2 cuotas vencidas sin pagar,Pagos
+CLI99024,2026-11-01,0.8686,3,alto,True,4,2,0,Tiene 4 cuotas pagadas con 7 días o más de atraso,Pagos
+CLI99019,2026-11-01,0.8554,4,alto,True,11,2,0,Tiene 2 cuotas vencidas sin pagar,Pagos
+CLI99016,2026-11-01,0.8322,5,alto,False,0,2,0,En las últimas 2 semanas el vehículo recorrió 33 % menos km que su promedio habitual,Vehículo
+CLI99022,2026-11-01,0.8145,6,alto,False,0,2,0,Tiene 5 cuotas pagadas con 7 días o más de atraso,Pagos
+CLI99014,2026-11-01,0.8011,7,medio,False,0,2,0,En las últimas 2 semanas el vehículo recorrió 44 % menos km que su promedio habitual,Vehículo
+CLI99023,2026-11-01,0.7988,8,medio,True,4,2,0,Tiene 4 cuotas pagadas con 7 días o más de atraso,Pagos
+CLI99015,2026-11-01,0.7736,9,medio,False,0,2,0,En las últimas 2 semanas el vehículo recorrió 36 % menos km que su promedio habitual,Vehículo
+CLI99020,2026-11-01,0.7577,10,medio,False,0,2,0,Tiene 5 cuotas pagadas con 7 días o más de atraso,Pagos
+CLI99025,2026-11-01,0.6779,11,medio,True,4,2,0,Tiene 4 cuotas pagadas con 7 días o más de atraso,Pagos
+CLI99021,2026-11-01,0.6721,12,medio,False,0,2,0,Tiene 5 cuotas pagadas con 7 días o más de atraso,Pagos
+CLI99013,2026-11-01,0.665,13,medio,False,0,2,0,En las últimas 2 semanas el vehículo recorrió 39 % menos km que su promedio habitual,Vehículo
+CLI99027,2026-11-01,0.3975,14,medio,False,0,2,3,En promedio pagó sus cuotas con 2.3 días de atraso,Pagos
+CLI99011,2026-11-01,0.3333,15,medio,False,0,2,0,En promedio pagó sus cuotas con 1.1 días de atraso,Pagos
+CLI99028,2026-11-01,0.3294,16,bajo,False,0,2,3,En las últimas 2 semanas el vehículo recorrió 19 % menos km que su promedio habitual,Vehículo
+CLI99026,2026-11-01,0.3106,17,bajo,False,0,2,3,En promedio pagó sus cuotas con 2.3 días de atraso,Pagos
+CLI99009,2026-11-01,0.2121,18,bajo,False,0,2,0,En las últimas 2 semanas el vehículo recorrió 13 % menos km que su promedio habitual,Vehículo
+CLI99012,2026-11-01,0.169,19,bajo,False,0,2,0,En promedio pagó sus cuotas con 1.1 días de atraso,Pagos
+CLI99010,2026-11-01,0.1604,20,bajo,False,0,2,0,En promedio pagó sus cuotas con 1.1 días de atraso,Pagos
+CLI99006,2026-11-01,0.1142,21,bajo,False,0,2,0,El vehículo recorrió 4 % más km que la semana anterior,Vehículo
+CLI99004,2026-11-01,0.1071,22,bajo,False,0,2,0,El vehículo recorrió 7 % más km que la semana anterior,Vehículo
+CLI99003,2026-11-01,0.095,23,bajo,False,0,2,0,En las últimas 2 semanas el vehículo recorrió 11 % menos km que su promedio habitual,Vehículo
+CLI99002,2026-11-01,0.0812,24,bajo,False,0,2,0,El vehículo recorrió 6 % menos km que la semana anterior,Vehículo
+CLI99007,2026-11-01,0.0751,25,bajo,False,0,2,0,El vehículo recorrió 13 % menos km que la semana anterior,Vehículo
+CLI99005,2026-11-01,0.0726,26,bajo,False,0,2,0,El vehículo recorrió 42 % más km que la semana anterior,Vehículo
+CLI99008,2026-11-01,0.0677,27,bajo,False,0,2,0,En las últimas 2 semanas el vehículo recorrió 12 % menos km que su promedio habitual,Vehículo
+CLI99001,2026-11-01,0.0439,28,bajo,False,0,2,0,El vehículo recorrió 17 % menos km que la semana anterior,Vehículo
+CLI99029,2026-11-01,0.0438,29,bajo,False,0,2,0,El vehículo recorrió 22 % menos km que la semana anterior,Vehículo
+CLI99030,2026-11-01,0.0271,30,bajo,False,0,2,0,El vehículo recorrió 17 % menos km que la semana anterior,Vehículo

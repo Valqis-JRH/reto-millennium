@@ -1,3 +1,5 @@
+> **Desde el 30 nov (REQ-011):** en la pantalla «Reglas de negocio», el jefe cambia el atraso o el horizonte y presiona «Aplicar y recalcular». La app ejecuta el notebook y genera los archivos de la pantalla sola (cerca de 1 a 3 minutos) y avisa al terminar. No hace falta correr comandos ni reiniciar el servidor. Los pasos manuales de abajo quedan como respaldo (`python src/recalcular_modelo.py` hace lo mismo desde PowerShell).
+
 # 07 · Cómo aplicar un cambio de regla de negocio
 
 Millennium anuncia el cambio el **lunes 30 nov a las 8:00 p. m.** por el canal oficial de anuncios del track Fintech.

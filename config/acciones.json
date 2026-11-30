@@ -29,7 +29,7 @@
   {"id": "consulta_uso_vehiculo", "nombre": "Consultar si el vehículo tiene algún problema", "nombre_corto": "Consultar por el vehículo", "boton": "Aprobar consulta por el vehículo", "intensidad": 2, "origen": "propuesta",
    "cuando": "El vehículo trabaja 30 % menos de lo normal", "canal": "WhatsApp", "contacta_cliente": true,
    "requiere_aprobacion": false,
-   "senal": "GPS: km por día de la última semana ÷ promedio de las semanas anteriores < 0.70 (gps_ratio_km)",
+   "senal": "GPS: km de las últimas 2 semanas ÷ su normal < 0.70 (km_ultimas_2_semanas_frente_a_su_normal)",
    "por_que": "El vehículo es la herramienta de trabajo: si está en taller o parado, no genera el ingreso para la cuota. Preguntar a tiempo permite ofrecer un plan de pagos antes del vencimiento. Se consulta por el vehículo, sin suponer nada de la persona.",
    "activa": true},
   {"id": "revisar_equipo_gps", "nombre": "Pedir revisión técnica del equipo GPS", "nombre_corto": "Revisar equipo GPS", "boton": "Aprobar revisión del equipo GPS", "intensidad": 1, "origen": "propuesta",

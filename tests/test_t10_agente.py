@@ -115,9 +115,10 @@ def test_dado_una_primera_respuesta_tecnica_cuando_el_agente_la_corrige_entonces
         def create(self, **kw):
             self.llamadas += 1
             if self.llamadas == 1:
-                return N(content=[N(type="text", text=json.dumps({"explicacion": "Probabilidad de 0,67.", "mensaje": "Hola"}))])
+                prohibida = sorted(agente.PROHIBIDAS)[0]
+                return N(content=[N(type="text", text=json.dumps({"mensaje": f"Hola, {prohibida}."}, ensure_ascii=False))])
             assert "no se puede mostrar" in kw["messages"][-1]["content"]
             return N(content=[N(type="text", text=json.dumps(BUENO, ensure_ascii=False))])
     d, accion = _caso()
     r = agente.asistir(d, accion, d["explicacion"]["texto"], cliente=CorrigeUnaVez(BUENO, herramientas=()))
-    assert r["origen"] == "agente" and r["explicacion"] == BUENO["explicacion"]
+    assert r["origen"] == "agente" and r["mensaje"] == BUENO["mensaje"] and r["explicacion"] == BUENO["explicacion"]

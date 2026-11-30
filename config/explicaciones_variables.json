@@ -1,0 +1,264 @@
+{
+  "_explicacion": "Cómo se le explica al asesor cada variable del modelo. Lo usa el notebook para escribir las columnas explicacion_1 y explicacion_2 de salidas/razones_1nov.csv. Marcadores: {v} valor, {p} valor x 100, {pct} cambio en % y {dir} dirección (para tipo razon y tendencia). Las frases describen el vehículo y el contrato, nunca a la persona.",
+  "atraso_promedio": {
+    "fuente": "Pagos",
+    "nombre": "Atraso promedio al pagar",
+    "tipo": "decimal",
+    "plantilla": "En promedio pagó sus cuotas con {v:.1f} días de atraso"
+  },
+  "atraso_maximo": {
+    "fuente": "Pagos",
+    "nombre": "Peor atraso",
+    "tipo": "entero",
+    "plantilla": "Su peor atraso al pagar fue de {v:.0f} días"
+  },
+  "atraso_ultimas_3_cuotas": {
+    "fuente": "Pagos",
+    "nombre": "Atraso en las últimas 3 cuotas",
+    "tipo": "decimal",
+    "plantilla": "En sus últimas 3 cuotas pagó con {v:.1f} días de atraso en promedio"
+  },
+  "cuotas_con_7_dias_atraso": {
+    "fuente": "Pagos",
+    "nombre": "Cuotas con 7 días o más de atraso",
+    "tipo": "entero",
+    "plantilla": "Tiene {v:.0f} cuotas pagadas con 7 días o más de atraso",
+    "plantilla_1": "Tiene 1 cuota pagada con 7 días o más de atraso"
+  },
+  "cuotas_con_3_dias_atraso": {
+    "fuente": "Pagos",
+    "nombre": "Cuotas con 3 días o más de atraso",
+    "tipo": "entero",
+    "plantilla": "Tiene {v:.0f} cuotas pagadas con 3 días o más de atraso",
+    "plantilla_1": "Tiene 1 cuota pagada con 3 días o más de atraso"
+  },
+  "porcentaje_cuotas_puntuales": {
+    "fuente": "Pagos",
+    "nombre": "Cuotas pagadas a tiempo",
+    "tipo": "porcentaje",
+    "plantilla": "Pagó a tiempo el {p:.0f} % de sus cuotas"
+  },
+  "cuotas_pagadas": {
+    "fuente": "Pagos",
+    "nombre": "Cuotas pagadas",
+    "tipo": "entero",
+    "plantilla": "Tiene {v:.0f} cuotas pagadas"
+  },
+  "cuotas_vencidas_sin_pagar": {
+    "fuente": "Pagos",
+    "nombre": "Cuotas vencidas sin pagar",
+    "tipo": "entero",
+    "plantilla": "Tiene {v:.0f} cuotas vencidas sin pagar",
+    "plantilla_1": "Tiene 1 cuota vencida sin pagar"
+  },
+  "dias_vencida_cuota_mas_antigua": {
+    "fuente": "Pagos",
+    "nombre": "Días de la cuota impaga más antigua",
+    "tipo": "entero",
+    "plantilla": "Su cuota impaga más antigua lleva {v:.0f} días vencida"
+  },
+  "cuotas_con_pago_parcial": {
+    "fuente": "Pagos",
+    "nombre": "Cuotas pagadas en parte",
+    "tipo": "entero",
+    "plantilla": "Tiene {v:.0f} cuotas pagadas solo en parte",
+    "plantilla_1": "Tiene 1 cuota pagada solo en parte"
+  },
+  "dias_desde_ultimo_pago": {
+    "fuente": "Pagos",
+    "nombre": "Días desde el último pago",
+    "tipo": "entero",
+    "plantilla": "Han pasado {v:.0f} días desde su último pago completo"
+  },
+  "cuotas_refinanciadas": {
+    "fuente": "Pagos",
+    "nombre": "Cuotas refinanciadas",
+    "tipo": "entero",
+    "plantilla": "Tiene {v:.0f} cuotas refinanciadas",
+    "plantilla_1": "Tiene 1 cuota refinanciada"
+  },
+  "cuotas_fraccionadas": {
+    "fuente": "Pagos",
+    "nombre": "Cuotas fraccionadas",
+    "tipo": "entero",
+    "plantilla": "Tiene {v:.0f} cuotas fraccionadas",
+    "plantilla_1": "Tiene 1 cuota fraccionada"
+  },
+  "cuotas_refinanciadas_o_fraccionadas": {
+    "fuente": "Pagos",
+    "nombre": "Cuotas refinanciadas o fraccionadas",
+    "tipo": "entero",
+    "plantilla": "Tiene {v:.0f} cuotas refinanciadas o fraccionadas",
+    "plantilla_1": "Tiene 1 cuota refinanciada o fraccionada"
+  },
+  "antiguedad_en_cuotas": {
+    "fuente": "Pagos",
+    "nombre": "Antigüedad del contrato",
+    "tipo": "entero",
+    "plantilla": "El contrato va en la cuota {v:.0f}"
+  },
+  "proximas_cuotas_pagadas_por_adelantado": {
+    "fuente": "Pagos",
+    "nombre": "Próximas cuotas pagadas por adelantado",
+    "tipo": "entero",
+    "plantilla": "Ya pagó por adelantado {v:.0f} de sus próximas cuotas"
+  },
+  "proximas_cuotas_con_pago_parcial": {
+    "fuente": "Pagos",
+    "nombre": "Próximas cuotas pagadas en parte",
+    "tipo": "entero",
+    "plantilla": "Ya pagó en parte {v:.0f} de sus próximas cuotas"
+  },
+  "proximas_cuotas_por_vencer": {
+    "fuente": "Pagos",
+    "nombre": "Cuotas por vencer",
+    "tipo": "entero",
+    "plantilla": "Tiene {v:.0f} cuotas por vencer en las próximas 2 semanas"
+  },
+  "km_por_dia_ultima_semana": {
+    "fuente": "Vehículo",
+    "nombre": "Km por día",
+    "tipo": "entero",
+    "plantilla": "El vehículo recorrió {v:.0f} km por día la última semana"
+  },
+  "horas_en_movimiento_por_dia_ultima_semana": {
+    "fuente": "Vehículo",
+    "nombre": "Horas en movimiento por día",
+    "tipo": "decimal",
+    "plantilla": "El vehículo estuvo en movimiento {v:.1f} horas por día la última semana"
+  },
+  "viajes_por_dia_ultima_semana": {
+    "fuente": "Vehículo",
+    "nombre": "Viajes por día",
+    "tipo": "entero",
+    "plantilla": "El vehículo hizo {v:.0f} viajes por día la última semana"
+  },
+  "horas_de_noche_por_dia_ultima_semana": {
+    "fuente": "Vehículo",
+    "nombre": "Horas de manejo nocturno",
+    "tipo": "decimal",
+    "plantilla": "El vehículo operó {v:.1f} horas por día entre las 10 p. m. y las 6 a. m. la última semana"
+  },
+  "porcentaje_manejo_nocturno_ultima_semana": {
+    "fuente": "Vehículo",
+    "nombre": "Manejo nocturno",
+    "tipo": "porcentaje",
+    "plantilla": "El {p:.0f} % del manejo del vehículo fue de noche (10 p. m. a 6 a. m.) la última semana"
+  },
+  "dias_sin_uso_ultimas_2_semanas": {
+    "fuente": "Vehículo",
+    "nombre": "Días sin uso",
+    "tipo": "entero",
+    "plantilla": "El vehículo no se movió {v:.0f} de los últimos 14 días, con el GPS funcionando",
+    "plantilla_1": "El vehículo no se movió 1 de los últimos 14 días, con el GPS funcionando"
+  },
+  "dias_sin_senal_ultimas_2_semanas": {
+    "fuente": "Vehículo",
+    "nombre": "Días sin señal del GPS",
+    "tipo": "entero",
+    "plantilla": "El GPS no reportó {v:.0f} de los últimos 14 días (falta de señal, no necesariamente falta de uso)"
+  },
+  "km_frente_a_su_normal": {
+    "fuente": "Vehículo",
+    "nombre": "Km frente a lo habitual",
+    "tipo": "razon",
+    "plantilla": "El vehículo recorrió {pct} % {dir} km que su promedio habitual la última semana"
+  },
+  "horas_frente_a_su_normal": {
+    "fuente": "Vehículo",
+    "nombre": "Horas frente a lo habitual",
+    "tipo": "razon",
+    "plantilla": "El vehículo estuvo {pct} % {dir} tiempo en movimiento que lo habitual la última semana"
+  },
+  "parada_mas_larga_horas_ultima_semana": {
+    "fuente": "Vehículo",
+    "nombre": "Parada más larga",
+    "tipo": "entero",
+    "plantilla": "La parada más larga del vehículo la última semana fue de {v:.0f} horas"
+  },
+  "alertas_fuera_de_linea_ultima_semana": {
+    "fuente": "Vehículo",
+    "nombre": "Alertas de GPS fuera de línea",
+    "tipo": "entero",
+    "plantilla": "El GPS del vehículo quedó fuera de línea {v:.0f} veces la última semana"
+  },
+  "frenados_bruscos_cada_100_km": {
+    "fuente": "Vehículo",
+    "nombre": "Frenados bruscos",
+    "tipo": "decimal",
+    "plantilla": "El vehículo registró {v:.1f} frenados bruscos cada 100 km la última semana"
+  },
+  "aceleraciones_bruscas_cada_100_km": {
+    "fuente": "Vehículo",
+    "nombre": "Aceleraciones bruscas",
+    "tipo": "decimal",
+    "plantilla": "El vehículo registró {v:.1f} aceleraciones bruscas cada 100 km la última semana"
+  },
+  "giros_bruscos_cada_100_km": {
+    "fuente": "Vehículo",
+    "nombre": "Giros bruscos",
+    "tipo": "decimal",
+    "plantilla": "El vehículo registró {v:.1f} giros bruscos cada 100 km la última semana"
+  },
+  "excesos_de_velocidad_ultima_semana": {
+    "fuente": "Vehículo",
+    "nombre": "Excesos de velocidad",
+    "tipo": "entero",
+    "plantilla": "El vehículo registró {v:.0f} alertas de exceso de velocidad la última semana"
+  },
+  "alertas_de_impacto_ultima_semana": {
+    "fuente": "Vehículo",
+    "nombre": "Alertas de impacto",
+    "tipo": "entero",
+    "plantilla": "El vehículo registró {v:.0f} alertas de impacto la última semana"
+  },
+  "desconexiones_del_gps_ultimas_4_semanas": {
+    "fuente": "Vehículo",
+    "nombre": "GPS desconectado",
+    "tipo": "entero",
+    "plantilla": "El GPS del vehículo fue desconectado {v:.0f} veces en las últimas 4 semanas",
+    "plantilla_1": "El GPS del vehículo fue desconectado 1 vez en las últimas 4 semanas"
+  },
+  "dias_trabajados_ultima_semana": {
+    "fuente": "Vehículo",
+    "nombre": "Días trabajados",
+    "tipo": "entero",
+    "plantilla": "El vehículo trabajó {v:.0f} de los últimos 7 días (20 km o más por día)"
+  },
+  "dias_trabajados_frente_a_su_normal": {
+    "fuente": "Vehículo",
+    "nombre": "Días trabajados frente a lo habitual",
+    "tipo": "razon",
+    "plantilla": "El vehículo trabajó {pct} % {dir} días que lo habitual la última semana"
+  },
+  "km_ultimas_2_semanas_frente_a_su_normal": {
+    "fuente": "Vehículo",
+    "nombre": "Km de 2 semanas frente a lo habitual",
+    "tipo": "razon",
+    "plantilla": "En las últimas 2 semanas el vehículo recorrió {pct} % {dir} km que su promedio habitual"
+  },
+  "km_frente_a_semana_anterior": {
+    "fuente": "Vehículo",
+    "nombre": "Km frente a la semana anterior",
+    "tipo": "razon",
+    "plantilla": "El vehículo recorrió {pct} % {dir} km que la semana anterior"
+  },
+  "tendencia_km_4_semanas": {
+    "fuente": "Vehículo",
+    "nombre": "Tendencia de km",
+    "tipo": "tendencia",
+    "plantilla": "Los km del vehículo vienen {dir} {pct} % por semana en el último mes"
+  },
+  "irregularidad_km_diaria_2_semanas": {
+    "fuente": "Vehículo",
+    "nombre": "Uso irregular",
+    "tipo": "porcentaje",
+    "plantilla": "Los km diarios del vehículo variaron mucho en las últimas 2 semanas ({p:.0f} % de variación)"
+  },
+  "porcentaje_km_fin_de_semana": {
+    "fuente": "Vehículo",
+    "nombre": "Uso en fin de semana",
+    "tipo": "porcentaje",
+    "plantilla": "El {p:.0f} % de los km de las últimas 2 semanas fue en sábado y domingo"
+  }
+}

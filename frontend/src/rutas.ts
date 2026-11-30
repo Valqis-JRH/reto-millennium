@@ -27,4 +27,4 @@ export function tituloDe(r: Ruta): string {
   }
 }
 
-export const tituloPestana = (r: Ruta) => `${tituloDe(r)} | Millennium, cobranza preventiva`;
+export const tituloPestana = (r: Ruta) => `${tituloDe(r)} | Millennium, prioridad de cobranza`;

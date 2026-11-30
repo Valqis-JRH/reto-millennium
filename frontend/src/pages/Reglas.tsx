@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { AccionCatalogo, api, CampoRegla, pct, Reglas } from "../api";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AccionCatalogo, api, CampoRegla, pct, Recalculo, Reglas } from "../api";
 import { rangoTexto } from "../texto";
 
 const PARAMETROS: { campo: CampoRegla; titulo: string; desc: string }[] = [
@@ -16,6 +16,28 @@ export default function ReglasPagina({ puedeEditar }: { puedeEditar: boolean }) 
   const [catalogo, setCatalogo] = useState<AccionCatalogo[]>([]);
   const [aviso, setAviso] = useState<{ tipo: "ok" | "error"; texto: string } | null>(null);
   const [ocupado, setOcupado] = useState(false);
+  const [recalculo, setRecalculo] = useState<Recalculo | null>(null);   // avance del modelo real (REQ-011)
+  const montado = useRef(true);
+
+  const seguir = useCallback((inicial: Recalculo, texto = "") => {
+    setRecalculo(inicial);
+    const consultar = () => {
+      if (!montado.current) return;
+      api.estadoRecalculo().then((e) => {
+        if (!montado.current) return;
+        if (e.estado === "en_curso") { setRecalculo(e); window.setTimeout(consultar, 3000); return; }
+        setRecalculo(null); setOcupado(false);
+        setAviso({ tipo: e.estado === "listo" ? "ok" : "error", texto: `${texto}${e.mensaje}`.trim() });
+      }).catch(() => window.setTimeout(consultar, 5000));
+    };
+    window.setTimeout(consultar, 3000);
+  }, []);
+
+  useEffect(() => {
+    montado.current = true;
+    api.estadoRecalculo().then((e) => { if (e.estado === "en_curso") { setOcupado(true); seguir(e); } }).catch(() => undefined);
+    return () => { montado.current = false; };
+  }, [seguir]);
 
   useEffect(() => {
     Promise.all([api.reglas(), api.acciones()])
@@ -43,13 +65,14 @@ export default function ReglasPagina({ puedeEditar }: { puedeEditar: boolean }) 
       const texto = `Regla aplicada: atraso de ${r.reglas.umbral_dias_atraso} días, horizonte de ${r.reglas.horizonte_dias} días y priorizar ${pct(r.reglas.pct_priorizado)}.`;
       if (r.requiere_recalculo) {
         const rec = await api.recalcular();
+        if (rec.estado === "en_curso") { seguir(rec, `${texto} `); return; }   // sigue ocupado hasta que termine
         setAviso({ tipo: "ok", texto: `${texto} ${rec.mensaje}` });
       } else {
         setAviso({ tipo: "ok", texto: `${texto} La lista de contratos por atender ya usa el nuevo porcentaje.` });
       }
+      setOcupado(false);
     } catch (e) {
       setAviso({ tipo: "error", texto: (e as Error).message });
-    } finally {
       setOcupado(false);
     }
   };
@@ -73,15 +96,25 @@ export default function ReglasPagina({ puedeEditar }: { puedeEditar: boolean }) 
         <h1>Reglas de negocio</h1>
         <p className="subtitulo ancho-lectura">
           Si cambia la definición de atraso, el horizonte o la capacidad del equipo, se ajusta aquí sin tocar el código. El
-          porcentaje a priorizar se aplica de inmediato. Un cambio de atraso u horizonte cambia lo que el modelo predice: con los
-          datos de demostración se recalcula aquí mismo; con el modelo real hay que volver a ejecutar el notebook, y la pantalla
-          lo avisa.
+          porcentaje a priorizar se aplica de inmediato. Un cambio de atraso u horizonte cambia lo que el modelo predice: al
+          presionar «Aplicar y recalcular» el modelo se vuelve a calcular solo (tarda unos minutos) y la pantalla avisa cuando
+          termina.
         </p>
       </div>
 
       {!puedeEditar && (
         <div role="note" className="aviso-demo">
           Estas son las reglas vigentes. Solo el jefe de cobranzas puede cambiarlas; tú puedes consultarlas.
+        </div>
+      )}
+
+      {recalculo && (
+        <div className="aviso-recalculo" role="status">
+          <span className="girando" aria-hidden="true" />
+          <div>
+            <strong>Recalculando el modelo con la regla nueva: paso {recalculo.paso ?? 1} de {recalculo.total_pasos ?? 2}.</strong>
+            <span className="bloque pequeno">{recalculo.mensaje}. Tarda unos minutos; puedes seguir usando la app y esta pantalla avisará al terminar.</span>
+          </div>
         </div>
       )}
 

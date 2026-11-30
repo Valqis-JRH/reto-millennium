@@ -14,6 +14,6 @@ describe("rutas", () => {
   }
 
   it("dado_una_pantalla_cuando_armo_el_titulo_de_la_pestana_entonces_incluye_la_pantalla_y_el_producto", () => {
-    expect(tituloPestana({ vista: "reglas" })).toBe("Reglas de negocio | Millennium, cobranza preventiva");
+    expect(tituloPestana({ vista: "reglas" })).toBe("Reglas de negocio | Millennium, prioridad de cobranza");
   });
 });

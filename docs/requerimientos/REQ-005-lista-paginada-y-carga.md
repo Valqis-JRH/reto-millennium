@@ -41,3 +41,8 @@ Paginación en el servidor, ordenar por columnas, recordar la página al volver 
 
 ## Criterios generales de aceptación
 CA-15 a CA-17 en `docs/historias/HU-005.md`; casos CP-18 a CP-22; pruebas en `frontend/src/paginacion.test.ts` (datos DP-018) y casos manuales.
+
+## Actualización (30 nov, REQ-008)
+La explicación del recuadro «¿Por qué aparece como riesgoso?» ya llega con el detalle (frases del modelo), así que ese recuadro ya no espera al asistente. El aviso «El asistente está revisando el contrato…» sigue en el mensaje de la acción.
+
+**Corrección 2 (30 nov, 12:10, REQ-008):** el asistente vuelve a escribir la explicación del «por qué» (apoyado en las frases del modelo), así que el aviso de carga y la insignia de origen vuelven a ese recuadro.

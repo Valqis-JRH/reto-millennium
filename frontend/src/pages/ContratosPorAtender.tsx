@@ -4,11 +4,12 @@ import { frasePeriodo, periodo } from "../texto";
 import { ir } from "../App";
 import { Chip, EstadoAccionChip, FuenteChip, NivelChip } from "../ui";
 import { paginar, POR_PAGINA } from "../paginacion";
+import { contarPorSituacion, filtrarContratos, Situacion, SITUACIONES } from "../filtros";
 
 const OPCIONES = [0.1, 0.2, 0.3];
 
 // La lista recuerda capacidad, página y búsqueda mientras la app está abierta (al volver del detalle).
-const memoria: { pct: number | null; pctRegla: number | null; pagina: number; busqueda: string } = { pct: null, pctRegla: null, pagina: 1, busqueda: "" };
+const memoria: { pct: number | null; pctRegla: number | null; pagina: number; busqueda: string; situacion: Situacion } = { pct: null, pctRegla: null, pagina: 1, busqueda: "", situacion: "todos" };
 
 export default function ContratosPorAtender() {
   const [pctSel, setPctSel] = useState<number | null>(memoria.pct);
@@ -17,6 +18,7 @@ export default function ContratosPorAtender() {
   const [error, setError] = useState("");
   const [busqueda, setBusqueda] = useState(memoria.busqueda);
   const [pagina, setPagina] = useState(memoria.pagina);
+  const [situacion, setSituacion] = useState<Situacion>(memoria.situacion);
 
   useEffect(() => {
     api.reglas().then((r) => {
@@ -35,13 +37,10 @@ export default function ContratosPorAtender() {
     api.contratos(pctSel).then(setDatos).catch((e: Error) => setError(e.message));
   }, [pctSel]);
 
-  useEffect(() => { memoria.pagina = pagina; memoria.busqueda = busqueda; }, [pagina, busqueda]);
+  useEffect(() => { memoria.pagina = pagina; memoria.busqueda = busqueda; memoria.situacion = situacion; }, [pagina, busqueda, situacion]);
 
-  const filtrados = useMemo(() => {
-    if (!datos) return [];
-    const q = busqueda.trim().toUpperCase();
-    return q ? datos.contratos.filter((c) => c.codigo_cliente.includes(q)) : datos.contratos;
-  }, [datos, busqueda]);
+  const filtrados = useMemo(() => (datos ? filtrarContratos(datos.contratos, situacion, busqueda) : []), [datos, situacion, busqueda]);
+  const conteo = useMemo(() => contarPorSituacion(datos?.contratos ?? []), [datos]);
 
   if (error) return <div className="estado-mensaje error">No se pudo cargar la lista de contratos. {error}</div>;
   if (!datos || pctSel === null) return <div className="estado-mensaje">Cargando contratos…</div>;
@@ -53,7 +52,8 @@ export default function ContratosPorAtender() {
   const opciones = pctRegla !== null && !OPCIONES.some((o) => Math.abs(o - pctRegla) < 1e-9)
     ? [...OPCIONES, pctRegla].sort((a, b) => a - b) : OPCIONES;
   const largo = periodo(datos.fecha_corte, datos.horizonte_dias, true);
-  const anuncio = `${datos.priorizados} contratos a atender primero (${pct(datos.pct_priorizado)}). ${filtrados.length === 0 ? "Sin resultados" : `Mostrando ${desde} a ${hasta} de ${filtrados.length}, página ${paginaActual} de ${totalPaginas}`}.`;
+  const filtroTexto = situacion === "todos" ? "" : ` Filtro: ${SITUACIONES.find((s) => s.id === situacion)!.etiqueta}.`;
+  const anuncio = `${datos.priorizados} contratos a atender primero (${pct(datos.pct_priorizado)}). ${filtrados.length === 0 ? "Sin resultados" : `Mostrando ${desde} a ${hasta} de ${filtrados.length}, página ${paginaActual} de ${totalPaginas}`}.${filtroTexto}`;
   const corto = periodo(datos.fecha_corte, datos.horizonte_dias, false);
 
   return (
@@ -101,6 +101,14 @@ export default function ContratosPorAtender() {
           <h2>Contratos por riesgo</h2>
           <span className="tenue pequeno">{filtrados.length === 0 ? "Sin resultados" : `Mostrando ${desde} a ${hasta} de ${filtrados.length}`}</span>
           <span className="leyenda"><Chip tipo="alto">días de atraso</Chip>marca a los contratos con una cuota vencida sin pagar. Con ellos toca cobrar, no prevenir.</span>
+          <div className="filtro-situacion" role="group" aria-label="Situación de pago">
+            {SITUACIONES.map((s) => (
+              <button key={s.id} type="button" title={s.ayuda} aria-pressed={situacion === s.id} className={situacion === s.id ? "activo" : ""}
+                onClick={() => { setSituacion(s.id); setPagina(1); }}>
+                {s.etiqueta} <span className="conteo">{conteo[s.id]}</span>
+              </button>
+            ))}
+          </div>
           <label className="buscar">Buscar
             <input type="search" value={busqueda} onChange={(e) => { setBusqueda(e.target.value); setPagina(1); }} placeholder="Código de cliente" />
           </label>
@@ -113,14 +121,14 @@ export default function ContratosPorAtender() {
             {visibles.map((c, k) => { const i = inicio + k; return (
               <Fragment key={c.codigo_cliente}>
                 <Fila c={c} />
-                {!busqueda && i === ultimoPriorizado - 1 && i < filtrados.length - 1 && (
+                {!busqueda && situacion === "todos" && i === ultimoPriorizado - 1 && i < filtrados.length - 1 && (
                   <div className="franja-corte" role="row">
                     Hasta aquí el {pct(datos.pct_priorizado)} a atender primero. Los contratos de abajo siguen con seguimiento normal
                   </div>
                 )}
               </Fragment>
             ); })}
-            {filtrados.length === 0 && <div className="vacio">No hay contratos con ese código.</div>}
+            {filtrados.length === 0 && <div className="vacio">{busqueda ? "No hay contratos con ese código en este filtro." : "No hay contratos en este filtro."}</div>}
           </div>
         </div>
         {filtrados.length > POR_PAGINA && (
@@ -156,7 +164,7 @@ function Fila({ c }: { c: ContratoFila }) {
         <span className={`barra-prob ${c.nivel}`}><span style={{ width: pctCss(c.probabilidad) }} /></span>
         <NivelChip nivel={c.nivel} />
       </span>
-      <span className="senal"><FuenteChip fuente={c.fuente_principal} /><span>{c.senal_principal}</span></span>
+      <span className={`senal${c.fuente_principal ? "" : " tenue"}`}>{c.fuente_principal && <FuenteChip fuente={c.fuente_principal} />}<span>{c.senal_principal}</span></span>
       <span title={c.accion_sugerida?.nombre}>{c.accion_sugerida?.nombre_corto ?? "Sin acción"}</span>
       <span><EstadoAccionChip estado={c.estado_accion} /></span>
       <a href={destino} className="boton-secundario" aria-label={`Ver detalle de ${c.codigo_cliente}`} onClick={(e) => { e.preventDefault(); ir(`/contrato/${c.codigo_cliente}`); }}>Ver detalle</a>

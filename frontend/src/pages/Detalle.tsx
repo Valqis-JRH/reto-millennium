@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { etiquetaOrigen } from "../origen";
 import { textoRegistro } from "../texto";
 import { AccionAplica, api, Asistente, Cuota, decimal, Detalle, diaMes, dias, diaSemanaMes, fecha, hora, PuntoLinea, pct, pctCss, SemanaUso } from "../api";
-import { EfectoChip, Flecha, FuenteChip, NOMBRE_NIVEL } from "../ui";
+import { Flecha, FuenteChip, NOMBRE_NIVEL } from "../ui";
 
 const COLOR_NIVEL = { alto: "#B42318", medio: "#8A5A00", bajo: "#6B7A8C" } as const;
 
@@ -90,57 +90,71 @@ function Contenido({ d, alCambiar }: { d: Detalle; alCambiar: (d: Detalle) => vo
 
 function LineaDeTiempo({ puntos }: { puntos: PuntoLinea[] }) {
   const estado = (p: PuntoLinea) => {
-    if (p.estado === "vencida") return <span className="punto-estado rojo">Vencida hace {dias(p.dias ?? 0)}</span>;
+    if (p.estado === "vencida") return <span className="punto-estado rojo">{p.parcial ? "Pago parcial, vencida" : "Vencida"} hace {dias(p.dias ?? 0)}</span>;
     if (p.estado === "pagada") return <span className="punto-estado">{(p.dias ?? 0) <= 0 ? "Pagada a tiempo" : `Pagada con ${dias(p.dias ?? 0)} de atraso`}</span>;
     if (p.estado === "refinanciada") return <span className="punto-estado">Refinanciada</span>;
     return <span className="punto-estado">Por vencer</span>;
   };
   return (
-    <ol className="linea-tiempo" aria-label="Cuotas del contrato">
+    <ol className="linea-tiempo" aria-label="Cuotas del contrato" style={{ gridTemplateColumns: `repeat(${puntos.length}, 160px)` }}>
       {puntos.map((p, i) => (
-        <li key={p.n_cuota}>
+        <li key={p.n_cuota ?? `resumen-${i}`}>
           {i < puntos.length - 1 && <span className="linea-tramo" aria-hidden="true" />}
-          <span className={`punto ${p.estado === "vencida" ? "vencida" : p.estado === "por_vencer" ? "por-vencer" : "pagada"}`} aria-hidden="true" />
-          <span className="pequeno tenue">{diaMes(p.fecha_esperada)}</span>
-          <strong>Cuota {p.n_cuota}</strong>
-          {estado(p)}
+          {p.estado === "resumen" ? (
+            <>
+              <span className="punto vencida punto-resumen" aria-hidden="true" />
+              <span className="pequeno tenue">&nbsp;</span>
+              <strong className="rojo">y {p.mas} más</strong>
+              <span className="punto-estado rojo">cuotas vencidas</span>
+            </>
+          ) : (
+            <>
+              <span className={`punto ${p.estado === "vencida" ? "vencida" : p.estado === "por_vencer" ? "por-vencer" : "pagada"}`} aria-hidden="true" />
+              <span className="pequeno tenue">{p.fecha_esperada ? diaMes(p.fecha_esperada) : ""}</span>
+              <strong>Cuota {p.n_cuota}</strong>
+              {estado(p)}
+            </>
+          )}
         </li>
       ))}
     </ol>
   );
 }
 
-const enLista = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} y ${xs[xs.length - 1]}` : xs[0] ?? "");
 
 function Porque({ d, asist, cargando }: { d: Detalle; asist: Asistente | null; cargando: boolean }) {
+  const e = d.explicacion;
+  if (!e.mostrar) {
+    return (
+      <section className="panel relleno">
+        <h2>¿Por qué aparece como riesgoso?</h2>
+        <div className="explicacion aviso-sin-senales" role="note">
+          <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="#6B7A8C" /><path d="M9 15 L12.5 18.5 L19 10" fill="none" stroke="#FFFFFF" strokeWidth="2.4" /></svg>
+          <p>{e.aviso}</p>
+        </div>
+      </section>
+    );
+  }
   const delAgente = asist?.origen === "agente";
-  const consultadas = [...new Set(asist?.herramientas ?? [])].map((h) => h.toLowerCase());
+  const origen = etiquetaOrigen(delAgente ? "agente" : "respaldo");
   return (
     <section className="panel relleno">
       <div className="titulo-con-insignia">
         <h2>¿Por qué aparece como riesgoso?</h2>
-        {!cargando && (() => { const e = etiquetaOrigen(delAgente ? "agente" : "respaldo"); return <span className={e.clase} data-origen={delAgente ? "agente" : "respaldo"}>{e.texto}</span>; })()}
+        {!cargando && <span className={origen.clase} data-origen-explicacion={delAgente ? "agente" : "respaldo"}>{origen.texto}</span>}
       </div>
       <div className="explicacion">
         {cargando ? <span className="girando" aria-hidden="true" /> : <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="#111C46" /><path d="M9 15 L12.5 18.5 L19 10" fill="none" stroke="#FFFFFF" strokeWidth="2.4" /></svg>}
         {cargando
           ? <p className="tenue" role="status">El asistente está revisando el contrato…</p>
-          : <p>{delAgente ? asist!.explicacion : d.explicacion.texto}</p>}
+          : <p>{delAgente ? asist!.explicacion : e.texto}</p>}
       </div>
-      <p className="aclaracion">
-        {cargando
-          ? "El asistente revisa los pagos y el uso del vehículo para explicar el caso."
-          : delAgente
-          ? `Explicación del asistente. Para escribirla revisó: ${enLista(consultadas)}.`
-          : "Explicación armada con las señales del modelo."}
-        {" "}El asistente no calcula el riesgo y describe el vehículo y el contrato, nunca a la persona.
-      </p>
-      <div className="senales">
-        {d.razones.map((r) => (
-          <div className="senal-fila" key={r.orden}>
-            <FuenteChip fuente={r.fuente} />
-            <span className="senal-texto">{r.texto}</span>
-            <EfectoChip sentido={r.sentido} />
+      <h3 className="titulo-senales">Motivos de alerta</h3>
+      <div className="senales frases-modelo">
+        {e.frases.map((f) => (
+          <div className="senal-fila" key={f.texto}>
+            <FuenteChip fuente={f.fuente} />
+            <span className="senal-texto">{f.texto}</span>
           </div>
         ))}
       </div>
@@ -232,11 +246,11 @@ function QueHacer({ d, alCambiar, sel, setSel, asist, cargando }: PropsQueHacer)
         <div className="campo-nota">
           <span className="titulo-mensaje">
             {accion.contacta_cliente ? (accion.canal === "Teléfono" ? "Guion para la llamada" : "Mensaje para el titular") : "Nota interna"}
-            {asist?.origen === "agente" && <span className="chip chip-azul">Borrador del asistente</span>}
+            {asist && !cargando && (() => { const o = etiquetaOrigen(asist.origen); return <span className={o.clase} data-origen={asist.origen}>{o.texto}</span>; })()}
           </span>
           {cargando && !asist
             ? <div className="mensaje-cargando">El asistente está revisando el contrato…</div>
-            : <textarea rows={5} value={mensaje} onChange={(e) => setMensaje(e.target.value)} aria-label="Texto de la acción" />}
+            : <TextoQueCrece valor={mensaje} alCambiar={setMensaje} etiqueta="Texto de la acción" />}
           <span className="fila-ayuda">
             <span className="pequeno">Revísalo y ajústalo antes de aprobar. Se guarda tal como quede.</span>
             {mensaje && <CopiarMensaje texto={mensaje} />}
@@ -363,4 +377,16 @@ function CopiarMensaje({ texto }: { texto: string }) {
       {estado === "copiado" ? "Copiado" : estado === "error" ? "No se pudo copiar, selecciona el texto" : "Copiar mensaje"}
     </button>
   );
+}
+
+/** Área de texto que crece con su contenido: el mensaje se lee completo, sin barra de desplazamiento (REQ-008). */
+function TextoQueCrece({ valor, alCambiar, etiqueta }: { valor: string; alCambiar: (v: string) => void; etiqueta: string }) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight + 2}px`;
+  }, [valor]);
+  return <textarea ref={ref} className="texto-que-crece" rows={5} value={valor} onChange={(e) => alCambiar(e.target.value)} aria-label={etiqueta} />;
 }

@@ -84,13 +84,13 @@ def test_dado_pagos_posteriores_al_corte_cuando_calculo_las_variables_entonces_n
 def test_dado_una_refinanciada_cuando_paso_el_corte_entonces_es_impaga_solo_hasta_que_se_conoce(modelo, e):
     # CP-04
     f = _fila(modelo, _cuotas(), e["corte"], "CLI99902")
-    assert (f.n_open, f.n_refi) == (e["n_open"], e["n_refi"]), e["comentario"]
+    assert (f.cuotas_vencidas_sin_pagar, f.cuotas_refinanciadas) == (e["cuotas_vencidas_sin_pagar"], e["cuotas_refinanciadas"]), e["comentario"]
 
 
 @pytest.mark.parametrize("e", DP["esperado"]["fraccionada"], ids=lambda e: e["corte"])
 def test_dado_una_fraccionada_cuando_paso_el_corte_entonces_se_conoce_desde_el_primer_pago(modelo, e):
     # CP-04
-    assert _fila(modelo, _cuotas(), e["corte"], "CLI99903").n_frac == e["n_frac"]
+    assert _fila(modelo, _cuotas(), e["corte"], "CLI99903").cuotas_fraccionadas == e["cuotas_fraccionadas"]
 
 
 @pytest.mark.parametrize("e", DP["esperado"]["etiqueta"], ids=lambda e: e["cli"])
@@ -103,4 +103,4 @@ def test_dado_cuotas_de_la_ventana_cuando_armo_la_etiqueta_entonces_solo_cuenta_
 def test_dado_una_cuota_que_vence_despues_del_corte_cuando_calculo_variables_entonces_no_es_cuota_abierta(modelo):
     # CP-05
     e = DP["esperado"]["no_vencida_en_variables"]
-    assert _fila(modelo, _cuotas(), e["corte"], e["cli"]).n_open == e["n_open"], e["comentario"]
+    assert _fila(modelo, _cuotas(), e["corte"], e["cli"]).cuotas_vencidas_sin_pagar == e["cuotas_vencidas_sin_pagar"], e["comentario"]

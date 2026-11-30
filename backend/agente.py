@@ -27,25 +27,31 @@ PROHIBIDAS = ["juicio", "judicial", "demanda", "embargo", "denuncia", "abogado",
               "último aviso", "ultimo aviso", "consecuencias legales", "recuperación del vehículo", "inmoviliz", "familia",
               "vecino", "irresponsable", "moroso", "deudor"]
 
-VERSION_INSTRUCCIONES = "v3"   # cambia la clave de la caché cuando se ajustan las instrucciones
+VERSION_INSTRUCCIONES = "v7"   # cambia la clave de la caché cuando se ajustan las instrucciones
 
 SISTEMA = """Eres un compañero del equipo de cobranzas de Millennium (leasing de vehículos de trabajo en Perú).
 Escribes para un gestor que revisa muchos contratos al día: si el texto es largo o técnico, no lo lee.
 
 Para un contrato y la acción que ya eligió el gestor, entrega:
-1. "explicacion": máximo 2 frases cortas (unas 35 palabras en total), en palabras de cobranzas, que digan qué está pasando
-   con los pagos y con el vehículo, y por qué eso pone en riesgo las próximas cuotas.
+1. "explicacion": máximo 2 frases cortas (unas 35 palabras en total), en palabras sencillas de cobranzas, que expliquen
+   qué está pasando con los pagos y con el vehículo y qué significa eso para las próximas cuotas. Solo explica: no
+   recomiendes ni menciones ninguna acción (preguntar, llamar, ofrecer, ayudar, conviene): eso ya lo muestra la pantalla.
 2. "mensaje": el texto de la acción, listo para revisar.
    - WhatsApp: mensaje breve al titular (máximo 3 frases).
    - Teléfono: guion breve de llamada (saludo, motivo, una pregunta abierta, ofrecimiento de ayuda).
    - Si la acción no contacta al titular: nota interna de 1 o 2 frases para el supervisor o el área técnica.
 
+La base de la explicación son las frases del modelo (en ver_contrato, "explicacion_del_modelo"). Interprétalas con tus
+palabras; no las copies tal cual (el gestor ya las ve debajo). La explicación habla SOLO de esos motivos: no agregues
+otras causas ni datos de las herramientas. Si ningún motivo es del vehículo, no menciones el vehículo, los km, el GPS
+ni el manejo. El historial de pagos y el uso del vehículo sirven solo para redactar el mensaje.
+
 Cómo escribir la explicación:
 - Nada de cifras técnicas: no menciones probabilidades, decimales, porcentajes de riesgo, "nivel medio" ni el código del contrato.
 - No menciones horarios ni reglas de contacto: la pantalla ya los muestra.
-- Redondea: "unos 7 días de atraso", "trabaja casi la mitad de lo normal".
+- Redondea: "unos 20 días de atraso", "trabaja casi la mitad de lo normal".
 - Di "lo normal", no "su promedio" ni "lo habitual".
-- Ejemplo del tono: "Venía pagando con algunos días de atraso y en las últimas dos semanas el vehículo trabajó casi la mitad de lo normal. Con menos trabajo, es probable que le cueste pagar las cuotas 49 y 50."
+- Ejemplo del tono: "Ya debe 3 cuotas y antes también pagaba con bastante retraso. Así, es probable que las cuotas 50 y 51 también se atrasen."
 
 Antes de escribir, consulta con las herramientas lo que necesites; puedes pedir varias a la vez. No consultes lo que no aporte.
 
@@ -80,7 +86,8 @@ def _datos_herramientas(detalle: dict) -> dict:
         "ver_contrato": {
             "riesgo": c["nivel"],
             "cuota_vencida": c.get("cuota_vencida"), "cuotas_por_vencer": c.get("cuotas_por_vencer"),
-            "senales": [{"texto": r["texto"], "efecto": r["sentido"]} for r in detalle["razones"]],
+            "explicacion_del_modelo": detalle["explicacion"]["texto"],
+            "senales": [{"texto": r["texto"], "fuente": r.get("fuente")} for r in detalle["razones"]],
         },
         "ver_historial_pagos": [{"cuota": q["n_cuota"], "vence": q["fecha_esperada"], "estado": q["estado"], "dias_atraso": q["dias_atraso"]}
                                 for q in detalle["historial_atraso"] if q["estado"] != "por_vencer"][-9:],
@@ -116,8 +123,16 @@ def respaldo(detalle: dict, accion: dict, explicacion_base: str) -> dict:
     return {"explicacion": explicacion_base, "mensaje": mensaje, "herramientas": [], "origen": "respaldo"}
 
 
-def revisar(texto) -> tuple[dict | None, str]:
-    """Controles sobre lo que devuelve el modelo. Devuelve el texto limpio o el motivo por el que no pasó."""
+ACCIONES_EN_EXPLICACION = ("pregunt", "conviene", "recomend", "sugerim", "sugiero", "llamar", "llamada", "contactar",
+                           "ofrecer", "ofrézcale", "ayudar", "ayudarle", "hay que", "debería", "deberíamos")
+
+
+VEHICULO_EN_EXPLICACION = ("vehículo", "vehiculo", " km", "kilómetro", "gps", "manej", "recorri", "recorrió", "unidad")
+
+
+def revisar(texto, frases: list[str] | None = None, fuentes: list[str] | None = None) -> tuple[dict | None, str]:
+    """Controles sobre lo que devuelve el modelo. Devuelve el texto limpio o el motivo por el que no pasó.
+    frases: las frases del modelo; si la explicación copia una tal cual, no aporta y se rechaza (REQ-008)."""
     if not isinstance(texto, dict):
         return None, "la respuesta no vino en el formato JSON pedido"
     exp, msj = str(texto.get("explicacion", "")).strip(), str(texto.get("mensaje", "")).strip()
@@ -130,6 +145,14 @@ def revisar(texto) -> tuple[dict | None, str]:
         tecnico.append("código del contrato")
     if tecnico or re.search(r"\b0[.,]\d", exp):
         return None, f"la explicación usa términos técnicos: {', '.join(tecnico) or 'decimales'}"
+    acciones = [p for p in ACCIONES_EN_EXPLICACION if p in exp.lower()]
+    if acciones:
+        return None, f"la explicación recomienda una acción ({acciones[0]}): solo debe explicar los motivos"
+    if fuentes is not None and "Vehículo" not in fuentes and any(p in f" {exp.lower()}" for p in VEHICULO_EN_EXPLICACION):
+        return None, "la explicación habla del vehículo, pero ningún motivo de alerta es del vehículo: usa solo los motivos"
+    copiadas = [f for f in (frases or []) if len(f) > 20 and f.lower().rstrip(".") in exp.lower()]
+    if copiadas:
+        return None, "la explicación copia una frase del modelo tal cual: explícala con tus palabras"
     unido = f"{exp} {msj}".lower()
     encontradas = [p for p in PROHIBIDAS if p in unido]
     if encontradas:
@@ -154,7 +177,7 @@ def _cliente():
     return anthropic.Anthropic(api_key=variable("ANTHROPIC_API_KEY"), timeout=25, max_retries=1)
 
 
-def _consultar(cliente, detalle: dict, accion: dict) -> dict | None:
+def _consultar(cliente, detalle: dict, accion: dict, fija: str | None = None) -> dict | None:
     datos = _datos_herramientas(detalle)
     pedido = (f'Contrato {detalle["contrato"]["codigo_cliente"]}. Acción elegida: {accion["nombre"]} '
               f'(canal: {accion.get("canal")}, contacta al titular: {"sí" if accion.get("contacta_cliente") else "no"}). '
@@ -170,7 +193,11 @@ def _consultar(cliente, detalle: dict, accion: dict) -> dict | None:
         llamadas = [b for b in r.content if getattr(b, "type", "") == "tool_use"]
         if not llamadas:
             texto = "".join(getattr(b, "text", "") for b in r.content)
-            final, motivo = revisar(_json_final(texto))
+            respuesta = _json_final(texto)
+            if isinstance(respuesta, dict) and fija:
+                respuesta["explicacion"] = fija   # riesgo bajo sin atraso: el aviso no lo cambia el asistente (REQ-008)
+            motivos = [] if fija else detalle.get("explicacion", {}).get("frases", [])
+            final, motivo = revisar(respuesta, [f["texto"] for f in motivos], None if fija else [f["fuente"] for f in motivos])
             if final:
                 return {**final, "herramientas": usadas, "origen": "agente"}
             if corregido:
@@ -258,7 +285,8 @@ def asistir(detalle: dict, accion: dict, explicacion_base: str, cliente=None) ->
     resultado = None
     if not apagado or cliente is not None:
         try:
-            resultado = _consultar(cliente or _cliente(), detalle, accion)
+            fija = None if detalle.get("explicacion", {}).get("mostrar", True) else explicacion_base
+            resultado = _consultar(cliente or _cliente(), detalle, accion, fija)
         except Exception as e:      # sin conexión, sin saldo o error de la API: la pantalla sigue funcionando
             _anotar(f"{type(e).__name__}: {str(e)[:300]}")
             resultado = None

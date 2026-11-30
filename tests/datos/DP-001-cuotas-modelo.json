@@ -114,31 +114,31 @@
     "refinanciada": [
       {
         "corte": "2026-10-11",
-        "n_open": 1,
-        "n_refi": 0,
+        "cuotas_vencidas_sin_pagar": 1,
+        "cuotas_refinanciadas": 0,
         "comentario": "vence el 8 oct; se conoce el 15 oct: hasta entonces cuenta como impaga"
       },
       {
         "corte": "2026-10-15",
-        "n_open": 0,
-        "n_refi": 1,
+        "cuotas_vencidas_sin_pagar": 0,
+        "cuotas_refinanciadas": 1,
         "comentario": "día exacto en que se conoce"
       },
       {
         "corte": "2026-10-18",
-        "n_open": 0,
-        "n_refi": 1,
+        "cuotas_vencidas_sin_pagar": 0,
+        "cuotas_refinanciadas": 1,
         "comentario": "ya conocida: no es impaga"
       }
     ],
     "fraccionada": [
       {
         "corte": "2026-10-08",
-        "n_frac": 0
+        "cuotas_fraccionadas": 0
       },
       {
         "corte": "2026-10-09",
-        "n_frac": 1
+        "cuotas_fraccionadas": 1
       }
     ],
     "etiqueta": [
@@ -170,7 +170,7 @@
     "no_vencida_en_variables": {
       "corte": "2026-10-25",
       "cli": "CLI99904",
-      "n_open": 0,
+      "cuotas_vencidas_sin_pagar": 0,
       "comentario": "vence después del corte: no cuenta como cuota abierta"
     }
   }

@@ -42,3 +42,8 @@ Guardar un registro de uso de tokens; cambiar de modelo desde la pantalla.
 
 ## Criterios generales de aceptación
 CA-18 a CA-20 en `docs/historias/HU-006.md`; casos CP-23 a CP-25; pruebas en `tests/test_t21_transparencia.py` y `frontend/src/origen.test.ts`; datos DP-023.
+
+## Actualización (30 nov, REQ-008)
+La explicación ahora es la del modelo, tal cual. La insignia «Asistente de IA» o «Respaldo, sin IA» pasa al texto de la acción (mensaje, guion o nota), que es lo que sí escribe el asistente.
+
+**Corrección 2 (30 nov, 12:10, REQ-008):** el asistente vuelve a escribir la explicación del «por qué» (apoyado en las frases del modelo), así que el aviso de carga y la insignia de origen vuelven a ese recuadro.

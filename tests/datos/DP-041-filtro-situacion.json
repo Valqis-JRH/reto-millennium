@@ -1,0 +1,83 @@
+{
+  "codigo": "DP-041",
+  "casos": [
+    "CP-41"
+  ],
+  "descripcion": "Contratos sintéticos en orden de riesgo, con y sin cuota vencida.",
+  "contratos": [
+    {
+      "codigo_cliente": "CLI99101",
+      "ya_en_atraso": true
+    },
+    {
+      "codigo_cliente": "CLI99102",
+      "ya_en_atraso": false
+    },
+    {
+      "codigo_cliente": "CLI99103",
+      "ya_en_atraso": true
+    },
+    {
+      "codigo_cliente": "CLI99104",
+      "ya_en_atraso": false
+    },
+    {
+      "codigo_cliente": "CLI99115",
+      "ya_en_atraso": false
+    }
+  ],
+  "esperado": {
+    "conteo": {
+      "todos": 5,
+      "ya_deben": 2,
+      "al_dia": 3
+    },
+    "filtrar": [
+      {
+        "filtro": "todos",
+        "busqueda": "",
+        "codigos": [
+          "CLI99101",
+          "CLI99102",
+          "CLI99103",
+          "CLI99104",
+          "CLI99115"
+        ]
+      },
+      {
+        "filtro": "ya_deben",
+        "busqueda": "",
+        "codigos": [
+          "CLI99101",
+          "CLI99103"
+        ]
+      },
+      {
+        "filtro": "al_dia",
+        "busqueda": "",
+        "codigos": [
+          "CLI99102",
+          "CLI99104",
+          "CLI99115"
+        ]
+      },
+      {
+        "filtro": "al_dia",
+        "busqueda": "cli9911",
+        "codigos": [
+          "CLI99115"
+        ]
+      },
+      {
+        "filtro": "ya_deben",
+        "busqueda": "99115",
+        "codigos": []
+      }
+    ]
+  },
+  "etiquetas": {
+    "todos": "Todos",
+    "ya_deben": "Ya deben",
+    "al_dia": "Al día"
+  }
+}

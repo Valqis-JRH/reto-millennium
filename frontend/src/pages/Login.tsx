@@ -28,7 +28,7 @@ export default function Login({ alIngresar }: { alIngresar: (s: Sesion) => void 
       <form className="tarjeta login-tarjeta" onSubmit={ingresar} aria-labelledby="titulo-login">
         <div className="login-marca">
           <span className="marca">Millennium</span>
-          <span className="producto">Cobranza preventiva</span>
+          <span className="producto">Prioridad de cobranza</span>
         </div>
         <div>
           <h1 id="titulo-login" className="login-titulo">Ingresa a tu cuenta</h1>

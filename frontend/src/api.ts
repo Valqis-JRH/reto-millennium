@@ -15,7 +15,7 @@ export interface ContratoFila {
   max_dias_vencida: number;
   semanas_sin_senal: number;
   senal_principal: string;
-  fuente_principal: "Pagos" | "Vehículo";
+  fuente_principal: "Pagos" | "Vehículo" | null;   // null en los no priorizados (REQ-008)
   priorizado: boolean;
   accion_sugerida: AccionRef | null;
   estado_accion: EstadoAccion;
@@ -37,7 +37,7 @@ export interface ListaContratos {
 export interface Razon { orden: number; fuente: "Pagos" | "Vehículo"; sentido: Sentido; variable: string; valor: number | null; texto: string }
 export interface Cuota { n_cuota: number; fecha_esperada: string; dias_atraso: number | null; estado: string }
 export interface SemanaUso { semana_inicio: string; horas_movimiento: number | null; km: number | null; viajes: number | null; sin_senal: boolean }
-export interface PuntoLinea { n_cuota: number; fecha_esperada: string; estado: "vencida" | "pagada" | "por_vencer" | string; dias: number | null }
+export interface PuntoLinea { n_cuota: number | null; fecha_esperada: string | null; estado: "vencida" | "pagada" | "por_vencer" | "resumen" | string; dias: number | null; parcial?: boolean; mas?: number }
 
 export interface AccionBase {
   id: string; nombre: string; nombre_corto: string; boton: string; origen: "base" | "propuesta";
@@ -61,7 +61,8 @@ export interface Detalle {
   fecha_corte: string;
   umbral_dias_atraso: number;
   linea_de_tiempo: PuntoLinea[];
-  explicacion: { texto: string; origen: "agente" | "respaldo" };
+  // Frases del modelo tal cual (REQ-008). Solo los priorizados muestran el «por qué»; los demás, un aviso.
+  explicacion: { texto: string; origen: "modelo"; mostrar: boolean; frases: { texto: string; fuente: "Pagos" | "Vehículo" }[]; aviso: string | null };
   razones: Razon[];
   acciones: { sugerida: string | null; aplican: AccionAplica[]; no_aplican: AccionNoAplica[] };
   contacto: { desde: string; hora_inicio: string; hora_fin: string; solo_titular: boolean };
@@ -79,7 +80,8 @@ export interface Reglas {
   reglas_de_toda_accion: { titulo: string; detalle: string }[];
 }
 export interface AccionCatalogo { id: string; nombre: string; cuando: string; canal: string; origen: "base" | "propuesta"; activa: boolean }
-export interface Recalculo { estado: "recalculado" | "requiere_modelo"; mensaje: string; fecha?: string }
+// «recalculado»: datos de demostración, al instante. Con el modelo real: «en_curso» y luego «listo» o «error» (REQ-011).
+export interface Recalculo { estado: "recalculado" | "inactivo" | "en_curso" | "listo" | "error"; mensaje: string; fecha?: string; paso?: number; total_pasos?: number }
 
 export const SESION_VENCIDA = "sesion-vencida";
 
@@ -119,6 +121,7 @@ export const api = {
       method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cambios),
     }),
   recalcular: () => pedir<Recalculo>("/api/recalcular", { method: "POST" }),
+  estadoRecalculo: () => pedir<Recalculo>("/api/recalcular/estado"),
   acciones: () => pedir<AccionCatalogo[]>("/api/acciones"),
   cambiarAccion: (id: string, activa: boolean) =>
     pedir<AccionCatalogo[]>("/api/acciones", {

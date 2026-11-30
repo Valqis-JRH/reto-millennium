@@ -74,16 +74,16 @@ generados con `python src/generar_datos_sinteticos.py`) tienen exactamente las m
 | senal_principal | texto | Texto de la razón con orden 1 |
 | fuente_principal | Pagos / Vehículo | Fuente de la razón principal |
 
-**`razones_1nov.csv`** (público) — de 2 a 4 filas por contrato, ordenadas: primero las que suben el riesgo.
+**`razones_1nov.csv`** (local, no se publica) — una fila por contrato, tal como la escribe el notebook (desde el 30 nov).
 | Columna | Tipo | Descripción |
 | --- | --- | --- |
 | codigo_cliente | texto | Contrato |
-| orden | entero 1–4 | 1 = razón principal |
-| fuente | Pagos / Vehículo | Origen de la señal |
-| sentido | sube / baja / neutral | Efecto sobre el riesgo; `neutral` para semanas sin señal |
-| variable | texto | Nombre técnico de la señal (ej. `n_atraso_7`, `caida_uso`, `sin_senal`) |
-| valor | número | Valor de la señal al corte |
-| texto | texto | Frase en lenguaje simple que se muestra al gestor y recibe el agente |
+| probabilidad | decimal | La misma de `prediccion_1nov.csv` |
+| razon_1, razon_2 | texto | Nombre de las 2 variables que más suben el riesgo (`razon_2` puede venir vacía) |
+| explicacion_1, explicacion_2 | texto | Frase para el asesor, armada con `config/explicaciones_variables.json`. **La app y el agente las usan tal cual**; describen el vehículo y el contrato, nunca a la persona |
+| 6 variables del modelo | número o vacío | `cuotas_vencidas_sin_pagar`, `atraso_promedio`, `cuotas_con_7_dias_atraso`, `porcentaje_manejo_nocturno_ultima_semana`, `km_frente_a_semana_anterior`, `km_ultimas_2_semanas_frente_a_su_normal`. Vacío = sin GPS suficiente |
+
+La fuente (Pagos o Vehículo) de cada razón sale de `config/explicaciones_variables.json`. Los archivos `contratos`, `historial_cuotas` y `uso_vehiculo` del modelo real los genera `src/generar_archivos_app.py` (T-04) desde `data/procesado/` y las salidas del notebook.
 
 **`historial_cuotas_1nov.csv`** (local, no se publica) — una fila por cuota.
 | Columna | Tipo | Descripción |

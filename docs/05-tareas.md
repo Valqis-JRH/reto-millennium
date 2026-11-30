@@ -9,7 +9,7 @@ Una tarea = un requisito = un commit con sus pruebas pasando. `[P]` = se puede h
 | T-01 | Centralizar umbral, horizonte y % en `config/reglas.json` y leerlos desde `src/` | RF-08 | CP-03 | T-00 | Modelo | A | |
 | ✅ T-02 | Pruebas del modelo con datos sintéticos: sin fuga, refinanciada, cuota no vencida | RF-01, RNF-05 | CP-01, CP-04, CP-05 | T-01 | Modelo | A | |
 | ✅ T-03 | Validar el CSV de entrega (492 filas, columnas, rango, sin duplicados) | RF-02 | CP-02 | T-01 | Modelo | A | |
-| T-04 | Generar desde el modelo real los 5 archivos de `docs/04-plan.md` sección 4, con las mismas columnas que `data_sintetica/` | RF-04, RF-05 | CP-06, CP-08 | T-02 | Modelo | A | |
+| ✅ T-04 | Generar desde el modelo real los 5 archivos de `docs/04-plan.md` sección 4, con las mismas columnas que `data_sintetica/` | RF-04, RF-05 | CP-06, CP-08 | T-02 | Modelo | A | |
 | T-05 | ✅ Hecho: `data_sintetica/` (30 contratos). Pendiente en el backend: usar `salidas/` si existe y, si no, `data_sintetica/` | RNF-04 | CP-08 | T-04 | Modelo | A | |
 | ✅ T-06 [P] | Esqueleto FastAPI: carga de salidas y config, servir `frontend/dist` | — | — | T-05 | Backend | A | |
 | ✅ T-07 [P] | Esqueleto Vite + React + TS con el sistema visual de `docs/03-diseno.md` | — | — | T-00 | Frontend | A | |
@@ -29,6 +29,10 @@ Una tarea = un requisito = un commit con sus pruebas pasando. `[P]` = se puede h
 | ✅ T-21 | Transparencia del asistente: insignia «Asistente de IA» / «Respaldo, sin IA», modo efectivo en `/api/asistente/estado`, caché con huella de reglas | RF-12 | CP-23..CP-25 | T-10, T-13 | Backend y Frontend | B | |
 | ✅ T-22 | Ignorar en Git los archivos del modelo real con datos de contratos (`contratos_1nov.csv`, `razones_1nov.csv`) | RN-09, RNF-02 | CP-26 | T-04 | Calidad | A | |
 | ✅ T-23 | Pulido de UX y accesibilidad: título y foco por pantalla, «Saltar al contenido», ruta inexistente, errores visibles, insignias en la cabecera, un enlace por fila, la lista recuerda capacidad y página, textos y porcentajes, confirmación honesta y «Copiar mensaje», límites en Reglas, aviso sin pantallas compiladas | RF-13 | CP-27..CP-33 | T-12, T-13, T-15 | Frontend y Backend | A | |
+| ✅ T-24 | Frases del modelo tal cual en el detalle y el agente, «por qué» solo en priorizados, acciones con los nombres nuevos de variables, datos sintéticos con el formato nuevo | RF-14 | CP-36..CP-40 | T-04 | Backend y Frontend | A | |
+| ✅ T-25 | Filtro «Todos / Ya deben / Al día» en la lista de contratos | RF-15 | CP-41 | T-12, T-20 | Frontend | B | |
+| ✅ T-26 | Cuotas pagadas en parte como deuda («Ya deben», días de atraso) y línea de tiempo con todas las cuotas vencidas | RF-04, RF-05 | CP-42, CP-43 | T-04, T-13 | Backend y Frontend | A | |
+| ✅ T-27 | «Aplicar y recalcular» ejecuta el notebook y genera los archivos de la app en segundo plano, con avance en pantalla | RF-08 | CP-46 | T-04, T-14, T-15 | Backend y Frontend | A | |
 
 ## Ruta crítica para la demo
 T-00 → T-06 (sobre datos sintéticos) → T-08 / T-09 → T-10 → T-11 → T-12 / T-13 → T-16 → T-17.

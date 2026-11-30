@@ -16,6 +16,11 @@ TIPOS_EVENTO = {"Posible Manipulacion": "ev_manip", "Frenado brusco": "ev_frenad
 # Millennium (29 nov): "Posible Manipulacion" sola no dice nada del cliente. Solo cuenta como senal si en el mismo
 # vehiculo le sigue una desconexion de energia dentro de 60 s: casi seguro alguien desconecto el GPS.
 SEG_CADENA = 60
+# Auditoria 30 nov: el campo "timestamp" de los recorridos viene adelantado 5 h respecto de la hora real.
+# La hora real es la del campo "formatted" (y la de las posiciones): con ella la flota casi no maneja a las 3-4 a. m.
+# y tiene su pico de 5 a 8 p. m. Los eventos ("time") si vienen en UTC real y no se corrigen.
+DESFASE_TS = 5 * 3600
+KM_MIN_VIAJE = 0.5      # movimientos de menos de 500 m (acomodar el auto, ruido del GPS) no cuentan como viaje
 
 def km(it):
     for s in it.get("stats", []):
@@ -59,7 +64,7 @@ def procesar(code):
         d = json.load(gzip.open(f, "rt", encoding="utf-8"))
         for it in d["historial"]["items"]:
             if it["status"] not in ("drive", "stop"): continue
-            t0, t1 = it["start"]["time"]["timestamp"], it["end"]["time"]["timestamp"]
+            t0, t1 = it["start"]["time"]["timestamp"] - DESFASE_TS, it["end"]["time"]["timestamp"] - DESFASE_TS
             k = (it["status"], t0)
             if k in vistos or t1 < t0: continue
             vistos.add(k); segs.append((it["status"], t0, t1, km(it), vmax(it)))
@@ -76,7 +81,7 @@ def procesar(code):
         if st == "drive":
             for dia, s in repartir_noche(t0, t1): fila(dia)["seg_noche"] += s
             dia0 = pd.Timestamp(t0, unit="s", tz="UTC").tz_convert(LIMA).normalize().tz_localize(None)
-            r = fila(dia0); r["km"] += k_; r["viajes"] += 1
+            r = fila(dia0); r["km"] += k_; r["viajes"] += int(k_ >= KM_MIN_VIAJE)
             r["vel_max"] = np.nanmax([r["vel_max"], v_]) if not np.isnan(v_) else r["vel_max"]
     manip = sorted(pd.Timestamp(t) for _, m, t in evs if m == "Posible Manipulacion")
     for _, m, t in evs:                                   # cadena manipulacion -> energia desconectada en <= 60 s
@@ -93,7 +98,7 @@ def procesar(code):
         r[col] = r.get(col, 0) + 1
     return pd.DataFrame(filas.values())
 
-CACHE = RAIZ / "data/procesado/gps_diario_vehiculos_v3"   # v3: agrega cadena de desconexion (ev_desconexion)
+CACHE = RAIZ / "data/procesado/gps_diario_vehiculos_v4"   # v4: corrige desfase de 5 h y viajes >= 0.5 km
 COLS_EV = ["ev_manip", "ev_frenado", "ev_acel", "ev_giro", "ev_crash", "ev_energia", "ev_cobertura", "ev_desconexion",
            "ev_exceso_vel", "ev_noct", "ev_offline", "ev_otro"]
 

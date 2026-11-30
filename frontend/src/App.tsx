@@ -79,7 +79,7 @@ export default function App() {
         <div className="barra-contenido">
           <div className="marca-bloque">
             <span className="marca">Millennium</span>
-            <span className="producto">Cobranza preventiva</span>
+            <span className="producto">Prioridad de cobranza</span>
           </div>
           <nav aria-label="Secciones">
             <a href="#/" className={enContratos ? "activo" : ""} aria-current={enContratos ? "page" : undefined}>Contratos por atender</a>

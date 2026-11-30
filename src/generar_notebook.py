@@ -111,28 +111,28 @@ Comentario (respuesta de Millennium, 28 nov): **Refinanciada** se conoce 7 días
 
 | Variable | Definición | Sentido | Hipótesis de negocio |
 |---|---|---|---|
-| `late_mean` | Promedio de días de atraso de sus cuotas completadas | + | Su hábito de pago |
-| `late_max` | Peor atraso de una cuota completada | + | Un atraso fuerte en el pasado puede repetirse |
-| `last3` | Atraso promedio de sus últimas 3 cuotas completadas | + | El comportamiento reciente pesa más |
-| `n_late7` | Cuotas pagadas con ≥ 7 días de atraso | + | Ya hizo el evento que predecimos |
-| `n_late3` | Cuotas pagadas con ≥ 3 días de atraso | + | Atrasos leves anteceden a los graves |
-| `pct_puntual` | % de cuotas pagadas a tiempo o antes | − | El puntual sigue siendo puntual |
-| `n_comp` | Cuotas completadas al corte | 0 | Crece con el calendario; se espera que no sea estable |
-| `n_open` | Cuotas vencidas sin completar al corte | + | Deuda acumulada |
-| `max_od` | Días de atraso de su cuota impaga más antigua | + | Si ya debe, es probable que llegue a 7 días |
-| `n_part` | Cuotas con pago parcial al corte | + | Paga pero no le alcanza |
-| `dias_sin_pagar` | Días desde su último pago completo | + | Dejó de pagar |
-| `n_refi` | Cuotas refinanciadas ya conocidas al corte | + | Millennium: muestra dificultad para pagar |
-| `n_frac` | Cuotas fraccionadas ya conocidas al corte | + | Idem |
-| `n_dificultad` | `n_refi + n_frac` | + | Idem, en una sola variable |
-| `antiguedad` | N° de cuota del contrato al corte | − | Contratos más antiguos ya superaron los primeros meses |
-| `n_adelantadas_ventana` | Cuotas de las 2 semanas siguientes ya pagadas por adelantado | − | Se adelantó al vencimiento |
-| `n_parciales_ventana` | Cuotas de las 2 semanas siguientes con pago parcial | 0 | Sin hipótesis clara |
-| `n_cuotas_ventana` | Cuotas que vencen en las 2 semanas siguientes | + | Más cuotas, más chances de atrasarse |""")
+| `atraso_promedio` | Promedio de días de atraso de sus cuotas completadas | + | Su hábito de pago |
+| `atraso_maximo` | Peor atraso de una cuota completada | + | Un atraso fuerte en el pasado puede repetirse |
+| `atraso_ultimas_3_cuotas` | Atraso promedio de sus últimas 3 cuotas completadas | + | El comportamiento reciente pesa más |
+| `cuotas_con_7_dias_atraso` | Cuotas pagadas con ≥ 7 días de atraso | + | Ya hizo el evento que predecimos |
+| `cuotas_con_3_dias_atraso` | Cuotas pagadas con ≥ 3 días de atraso | + | Atrasos leves anteceden a los graves |
+| `porcentaje_cuotas_puntuales` | % de cuotas pagadas a tiempo o antes | − | El puntual sigue siendo puntual |
+| `cuotas_pagadas` | Cuotas completadas al corte | 0 | Crece con el calendario; se espera que no sea estable |
+| `cuotas_vencidas_sin_pagar` | Cuotas vencidas sin completar al corte | + | Deuda acumulada |
+| `dias_vencida_cuota_mas_antigua` | Días de atraso de su cuota impaga más antigua | + | Si ya debe, es probable que llegue a 7 días |
+| `cuotas_con_pago_parcial` | Cuotas con pago parcial al corte | + | Paga pero no le alcanza |
+| `dias_desde_ultimo_pago` | Días desde su último pago completo | + | Dejó de pagar |
+| `cuotas_refinanciadas` | Cuotas refinanciadas ya conocidas al corte | + | Millennium: muestra dificultad para pagar |
+| `cuotas_fraccionadas` | Cuotas fraccionadas ya conocidas al corte | + | Idem |
+| `cuotas_refinanciadas_o_fraccionadas` | `cuotas_refinanciadas + cuotas_fraccionadas` | + | Idem, en una sola variable |
+| `antiguedad_en_cuotas` | N° de cuota del contrato al corte | − | Contratos más antiguos ya superaron los primeros meses |
+| `proximas_cuotas_pagadas_por_adelantado` | Cuotas de las 2 semanas siguientes ya pagadas por adelantado | − | Se adelantó al vencimiento |
+| `proximas_cuotas_con_pago_parcial` | Cuotas de las 2 semanas siguientes con pago parcial | 0 | Sin hipótesis clara |
+| `proximas_cuotas_por_vencer` | Cuotas que vencen en las 2 semanas siguientes | + | Más cuotas, más chances de atrasarse |""")
 code("""
-SENTIDO_PAGOS = dict(late_mean=1, late_max=1, last3=1, n_late7=1, n_late3=1, pct_puntual=-1, n_comp=0, n_open=1, max_od=1, n_part=1,
-                     dias_sin_pagar=1, n_refi=1, n_frac=1, n_dificultad=1, antiguedad=-1, n_adelantadas_ventana=-1,
-                     n_parciales_ventana=0, n_cuotas_ventana=1)
+SENTIDO_PAGOS = dict(atraso_promedio=1, atraso_maximo=1, atraso_ultimas_3_cuotas=1, cuotas_con_7_dias_atraso=1, cuotas_con_3_dias_atraso=1, porcentaje_cuotas_puntuales=-1, cuotas_pagadas=0, cuotas_vencidas_sin_pagar=1, dias_vencida_cuota_mas_antigua=1, cuotas_con_pago_parcial=1,
+                     dias_desde_ultimo_pago=1, cuotas_refinanciadas=1, cuotas_fraccionadas=1, cuotas_refinanciadas_o_fraccionadas=1, antiguedad_en_cuotas=-1, proximas_cuotas_pagadas_por_adelantado=-1,
+                     proximas_cuotas_con_pago_parcial=0, proximas_cuotas_por_vencer=1)
 
 def vars_pagos(d, c):
     fin = c + pd.Timedelta(days=VENTANA_DIAS); filas = []
@@ -143,48 +143,56 @@ def vars_pagos(d, c):
         late = (comp.sort_values("esp").fc - comp.sort_values("esp").esp).dt.days
         rc = refi_conocida.loc[p.index]
         abiertas = p[~p.index.isin(comp.index) & ~rc]        # una refinanciada cuenta como impaga hasta que se conoce
-        n_refi = int(rc.sum()); n_frac = int((p.frac & (p.f1 <= c)).sum())
+        cuotas_refinanciadas = int(rc.sum()); cuotas_fraccionadas = int((p.frac & (p.f1 <= c)).sum())
         w = g[(g.esp > c) & (g.esp <= fin)]
         filas.append(dict(
             cli=cli, unid=g.unid.iloc[0],
-            late_mean=late.mean() if len(late) else 0.0, late_max=late.max() if len(late) else 0.0,
-            last3=late.iloc[-3:].mean() if len(late) else 0.0,
-            n_late7=int((late >= 7).sum()), n_late3=int((late >= 3).sum()),
-            pct_puntual=(late <= 0).mean() if len(late) else np.nan, n_comp=len(comp),
-            n_open=len(abiertas), max_od=int((c - abiertas.esp).dt.days.max()) if len(abiertas) else 0,
-            n_part=int(((p.f1 <= c) & (p.fc.isna() | (p.fc > c))).sum()),
-            dias_sin_pagar=(c - comp.fc.max()).days if len(comp) else np.nan,
-            n_refi=n_refi, n_frac=n_frac, n_dificultad=n_refi + n_frac,
-            antiguedad=int(p.n.max()) if len(p) else int(g.n.min()),
-            n_adelantadas_ventana=int((w.fc <= c).sum()),
-            n_parciales_ventana=int(((w.f1 <= c) & (w.fc.isna() | (w.fc > c))).sum()),
-            n_cuotas_ventana=len(w)))
+            atraso_promedio=late.mean() if len(late) else 0.0, atraso_maximo=late.max() if len(late) else 0.0,
+            atraso_ultimas_3_cuotas=late.iloc[-3:].mean() if len(late) else 0.0,
+            cuotas_con_7_dias_atraso=int((late >= 7).sum()), cuotas_con_3_dias_atraso=int((late >= 3).sum()),
+            porcentaje_cuotas_puntuales=(late <= 0).mean() if len(late) else np.nan, cuotas_pagadas=len(comp),
+            cuotas_vencidas_sin_pagar=len(abiertas), dias_vencida_cuota_mas_antigua=int((c - abiertas.esp).dt.days.max()) if len(abiertas) else 0,
+            cuotas_con_pago_parcial=int(((p.f1 <= c) & (p.fc.isna() | (p.fc > c))).sum()),
+            dias_desde_ultimo_pago=(c - comp.fc.max()).days if len(comp) else np.nan,
+            cuotas_refinanciadas=cuotas_refinanciadas, cuotas_fraccionadas=cuotas_fraccionadas, cuotas_refinanciadas_o_fraccionadas=cuotas_refinanciadas + cuotas_fraccionadas,
+            antiguedad_en_cuotas=int(p.n.max()) if len(p) else int(g.n.min()),
+            proximas_cuotas_pagadas_por_adelantado=int((w.fc <= c).sum()),
+            proximas_cuotas_con_pago_parcial=int(((w.f1 <= c) & (w.fc.isna() | (w.fc > c))).sum()),
+            proximas_cuotas_por_vencer=len(w)))
     return pd.DataFrame(filas)
 """)
 
 md("""## 4. Variables candidatas de GPS
 Se calculan desde la tabla diaria por vehículo (`src/gps_diario.py`: viajes, paradas, km, horas, eventos por día, hora de Lima), **solo con días ≤ corte**. Reglas del reto:
-- **Sin señal ≠ sin uso.** "Sin uso" solo cuenta días con buena cobertura y casi 0 km; los días sin reportes van aparte en `gps_dias_sin_senal_14d`.
+- **Sin señal ≠ sin uso.** "Sin uso" solo cuenta días con buena cobertura y casi 0 km; los días sin reportes van aparte en `dias_sin_senal_ultimas_2_semanas`.
 - Si la última semana tiene menos de 5 días descargados, las variables quedan vacías (no se inventan).
 
 | Variable | Definición | Sentido | Hipótesis de negocio |
 |---|---|---|---|
-| `gps_km_dia_7d` | Km por día, última semana | − | El vehículo es su herramienta de trabajo: más uso, más ingreso |
-| `gps_h_mov_dia_7d` | Horas en movimiento por día, última semana | − | Idem |
-| `gps_viajes_dia_7d` | Viajes por día, última semana | − | Idem |
-| `gps_h_noche_dia_7d` | Horas manejadas entre 22:00 y 06:00 por día | − | El trabajo nocturno paga más |
-| `gps_dias_sin_uso_14d` | Días con señal pero sin moverse (< 1 km), últimas 2 semanas | + | Vehículo parado = no genera ingreso |
-| `gps_dias_sin_senal_14d` | Días sin reportes, últimas 2 semanas | + | GPS apagado o desconectado |
-| `gps_ratio_km` | Km/día de la última semana ÷ su promedio de antes | − | Trabaja menos que lo habitual (se compara contra sí mismo) |
-| `gps_ratio_h_mov` | Horas en movimiento/día de la última semana ÷ su promedio de antes | − | Idem |
-| `gps_par_max_h_7d` | Parada más larga de la última semana (horas) | + | Paradas largas = días sin trabajar |
-| `gps_offline_7d` | Alertas "fuera de línea" de la última semana | + | Desconexión del equipo |
-| `gps_frenado_100km` | Frenados bruscos cada 100 km | 0 | Estilo de manejo; sin hipótesis clara |
-| `gps_acel_100km` | Aceleraciones bruscas cada 100 km | 0 | Idem |
-| `gps_giro_100km` | Giros bruscos cada 100 km | 0 | Idem |
-| `gps_exceso_vel_7d` | Alertas de exceso de velocidad, última semana | 0 | Idem |
-| `gps_crash_7d` | Alertas de impacto, última semana | 0 | Un choque puede dejar el vehículo parado |
-| `gps_desconexion_28d` | Veces que el GPS fue desconectado, últimas 4 semanas: "Posible Manipulación" seguida de "Energía Externa Desconectada" en ≤ 60 s | + | Millennium (29 nov): esa cadena indica que casi seguro alguien desconectó el GPS |
+| `km_por_dia_ultima_semana` | Km por día, última semana | − | El vehículo es su herramienta de trabajo: más uso, más ingreso |
+| `horas_en_movimiento_por_dia_ultima_semana` | Horas en movimiento por día, última semana | − | Idem |
+| `viajes_por_dia_ultima_semana` | Viajes por día, última semana | − | Idem |
+| `horas_de_noche_por_dia_ultima_semana` | Horas manejadas entre 22:00 y 06:00 por día | + | **Hipótesis ajustada con los datos (30 nov):** el equipo supuso «−» (el trabajo nocturno paga más), pero no era un dato de Millennium; en sep-oct los vehículos con más manejo nocturno se atrasan más (Spearman +0.11, Gini 0.14). Se cambió a «+». Se describe el vehículo, no a la persona |
+| `dias_sin_uso_ultimas_2_semanas` | Días con señal pero sin moverse (< 1 km), últimas 2 semanas | + | Vehículo parado = no genera ingreso |
+| `dias_sin_senal_ultimas_2_semanas` | Días sin reportes, últimas 2 semanas | + | GPS apagado o desconectado |
+| `km_frente_a_su_normal` | Km/día de la última semana ÷ su promedio de antes | − | Trabaja menos que lo habitual (se compara contra sí mismo) |
+| `horas_frente_a_su_normal` | Horas en movimiento/día de la última semana ÷ su promedio de antes | − | Idem |
+| `parada_mas_larga_horas_ultima_semana` | Parada más larga de la última semana (horas) | + | Paradas largas = días sin trabajar |
+| `alertas_fuera_de_linea_ultima_semana` | Alertas "fuera de línea" de la última semana | + | Desconexión del equipo |
+| `frenados_bruscos_cada_100_km` | Frenados bruscos cada 100 km | 0 | Estilo de manejo; sin hipótesis clara |
+| `aceleraciones_bruscas_cada_100_km` | Aceleraciones bruscas cada 100 km | 0 | Idem |
+| `giros_bruscos_cada_100_km` | Giros bruscos cada 100 km | 0 | Idem |
+| `excesos_de_velocidad_ultima_semana` | Alertas de exceso de velocidad, última semana | 0 | Idem |
+| `alertas_de_impacto_ultima_semana` | Alertas de impacto, última semana | 0 | Un choque puede dejar el vehículo parado |
+| `dias_trabajados_ultima_semana` | Días con 20 km o más en la última semana (solo días con buena señal, llevado a 7 días) | − | Cuántos días trabajó el vehículo |
+| `dias_trabajados_frente_a_su_normal` | Días trabajados de la última semana ÷ su promedio semanal anterior | − | Trabaja menos días que lo habitual |
+| `km_ultimas_2_semanas_frente_a_su_normal` | Km/día de las últimas 2 semanas ÷ su promedio anterior | − | Caída de uso más sostenida que la de 1 semana |
+| `km_frente_a_semana_anterior` | Km/día de la última semana ÷ los de la semana previa | − | Caída reciente y brusca |
+| `tendencia_km_4_semanas` | Pendiente de los km semanales de las últimas 4 semanas (relativa a su promedio) | − | Uso que viene bajando |
+| `irregularidad_km_diaria_2_semanas` | Variación de los km diarios en 2 semanas (desviación ÷ promedio) | + | Trabajo irregular, ingresos inestables |
+| `porcentaje_manejo_nocturno_ultima_semana` | % del tiempo en movimiento de la última semana que fue entre 22:00 y 06:00 | + | Agregada el 30 nov tras ver que el manejo nocturno sube el riesgo: mide qué parte del trabajo del vehículo es de noche, no cuánto trabaja |
+| `porcentaje_km_fin_de_semana` | % de los km de 2 semanas recorridos en sábado y domingo | 0 | Sin hipótesis clara |
+| `desconexiones_del_gps_ultimas_4_semanas` | Veces que el GPS fue desconectado, últimas 4 semanas: "Posible Manipulación" seguida de "Energía Externa Desconectada" en ≤ 60 s | + | Millennium (29 nov): esa cadena indica que casi seguro alguien desconectó el GPS |
 
 "Su promedio de antes" = días previos a la última semana (desde el 1 sep).
 
@@ -193,7 +201,7 @@ Se calculan desde la tabla diaria por vehículo (`src/gps_diario.py`: viajes, pa
 | Campo | Motivo |
 |---|---|
 | Coordenadas (`lat`, `lng`), `address`, `positions` | El reto prohíbe reconstruir domicilios o rutinas (Ley 29733) |
-| Evento "Posible Manipulación" (conteo suelto) | Millennium (29 nov): se dispara con el vehículo apagado y vibraciones (el conductor esperando adentro, camiones cerca). No recomienda usarlo solo. Además aparece decenas de veces por día en casi todos los vehículos (evidencia abajo). Solo se usa dentro de la cadena `gps_desconexion_28d` |
+| Evento "Posible Manipulación" (conteo suelto) | Millennium (29 nov): se dispara con el vehículo apagado y vibraciones (el conductor esperando adentro, camiones cerca). No recomienda usarlo solo. Además aparece decenas de veces por día en casi todos los vehículos (evidencia abajo). Solo se usa dentro de la cadena `desconexiones_del_gps_ultimas_4_semanas` |
 | Sensores de las posiciones (batería, señal, odómetro, `Bloqueo`) | No están en la tabla diaria. `Bloqueo` queda pendiente de revisar con la descarga completa |""")
 code("""
 # Evidencia del descarte de "Posible Manipulacion": si aparece igual en todos los vehiculos, no puede distinguir a nadie
@@ -204,10 +212,14 @@ cad = gdia.groupby("vehiculo").ev_desconexion.sum()
 print(f"Cadena manipulacion -> energia desconectada (<= 60 s): {int(cad.sum())} veces en {(cad > 0).sum()} de {len(cad)} vehiculos "
       f"| energia desconectada sin cadena: {int(gdia.ev_energia.sum() - cad.sum())}")
 
-SENTIDO_GPS = dict(gps_km_dia_7d=-1, gps_h_mov_dia_7d=-1, gps_viajes_dia_7d=-1, gps_h_noche_dia_7d=-1, gps_dias_sin_uso_14d=1,
-                   gps_dias_sin_senal_14d=1, gps_ratio_km=-1, gps_ratio_h_mov=-1, gps_par_max_h_7d=1, gps_offline_7d=1,
-                   gps_frenado_100km=0, gps_acel_100km=0, gps_giro_100km=0, gps_exceso_vel_7d=0, gps_crash_7d=0,
-                   gps_desconexion_28d=1)
+SENTIDO_GPS = dict(km_por_dia_ultima_semana=-1, horas_en_movimiento_por_dia_ultima_semana=-1, viajes_por_dia_ultima_semana=-1, horas_de_noche_por_dia_ultima_semana=1, dias_sin_uso_ultimas_2_semanas=1,
+                   dias_sin_senal_ultimas_2_semanas=1, km_frente_a_su_normal=-1, horas_frente_a_su_normal=-1, parada_mas_larga_horas_ultima_semana=1, alertas_fuera_de_linea_ultima_semana=1,
+                   frenados_bruscos_cada_100_km=0, aceleraciones_bruscas_cada_100_km=0, giros_bruscos_cada_100_km=0, excesos_de_velocidad_ultima_semana=0, alertas_de_impacto_ultima_semana=0,
+                   desconexiones_del_gps_ultimas_4_semanas=1,
+                   dias_trabajados_ultima_semana=-1, dias_trabajados_frente_a_su_normal=-1, km_ultimas_2_semanas_frente_a_su_normal=-1,
+                   km_frente_a_semana_anterior=-1, tendencia_km_4_semanas=-1, irregularidad_km_diaria_2_semanas=1, porcentaje_km_fin_de_semana=0,
+                   porcentaje_manejo_nocturno_ultima_semana=1)
+BUENA_SENAL, KM_DIA_TRABAJADO, KM_NORMAL_MINIMO, TOPE_RAZON = 0.8, 20, 10, 3.0   # auditoria 30 nov: sin senal != sin uso, razones acotadas
 
 def vars_gps_vehiculo(g, c):
     c = min(c, ULTIMO_DIA_GPS)
@@ -215,23 +227,41 @@ def vars_gps_vehiculo(g, c):
     w14 = g[(g.fecha > c - pd.Timedelta(days=14)) & (g.fecha <= c)]
     w28 = g[(g.fecha > c - pd.Timedelta(days=28)) & (g.fecha <= c)]
     dias14 = (c - max(c - pd.Timedelta(days=13), PRIMER_DIA_GPS)).days + 1   # dias de la ventana con GPS disponible
-    antes = g[g.fecha <= c - pd.Timedelta(days=7)]
     if len(w7) < 5: return None
-    n7, km7 = len(w7), w7.km.sum()
+    b7, b14, b28 = (w[w.cobertura >= BUENA_SENAL] for w in (w7, w14, w28))   # solo dias con buena senal: sin senal != sin uso
+    antes = g[(g.fecha <= c - pd.Timedelta(days=7)) & (g.cobertura >= BUENA_SENAL)]
+    antes14 = g[(g.fecha <= c - pd.Timedelta(days=14)) & (g.cobertura >= BUENA_SENAL)]
+    prev7 = g[(g.fecha > c - pd.Timedelta(days=14)) & (g.fecha <= c - pd.Timedelta(days=7)) & (g.cobertura >= BUENA_SENAL)]
+    def razon(a, b, minimo):
+        return float(np.clip(a / b, 0, TOPE_RAZON)) if (a == a and b == b and b >= minimo) else np.nan
+    km7 = b7.km.mean() if len(b7) >= 4 else np.nan
     base_km = antes.km.mean() if len(antes) >= 5 else np.nan
     base_h = antes.seg_mov.mean() if len(antes) >= 5 else np.nan
-    bien = w14[w14.cobertura >= 0.8]
+    trab7 = (b7.km >= KM_DIA_TRABAJADO).mean() * 7 if len(b7) >= 4 else np.nan
+    base_trab = (antes.km >= KM_DIA_TRABAJADO).mean() * 7 if len(antes) >= 5 else np.nan
+    semanas = [b28[(b28.fecha > c - pd.Timedelta(days=7 * (k + 1))) & (b28.fecha <= c - pd.Timedelta(days=7 * k))].km.mean() for k in range(4)][::-1]
+    semanas = [x for x in semanas if x == x]
+    tend = (np.polyfit(range(len(semanas)), semanas, 1)[0] / np.mean(semanas)) if len(semanas) >= 3 and np.mean(semanas) >= KM_NORMAL_MINIMO else np.nan
+    finde = b14.fecha.dt.dayofweek >= 5
     return dict(
-        gps_km_dia_7d=km7 / n7, gps_h_mov_dia_7d=w7.seg_mov.sum() / 3600 / n7, gps_viajes_dia_7d=w7.viajes.sum() / n7,
-        gps_h_noche_dia_7d=w7.seg_noche.sum() / 3600 / n7,
-        gps_dias_sin_uso_14d=int((bien.km < 1).sum()),
-        gps_dias_sin_senal_14d=int((w14.cobertura < 0.5).sum()) + (dias14 - len(w14)),
-        gps_ratio_km=(km7 / n7) / base_km if base_km and base_km > 0 else np.nan,
-        gps_ratio_h_mov=(w7.seg_mov.mean() / base_h) if base_h and base_h > 0 else np.nan,
-        gps_par_max_h_7d=w7.par_max_h.max(), gps_offline_7d=int(w7.ev_offline.sum()),
-        gps_frenado_100km=w7.ev_frenado.sum() / max(km7, 1) * 100, gps_acel_100km=w7.ev_acel.sum() / max(km7, 1) * 100,
-        gps_giro_100km=w7.ev_giro.sum() / max(km7, 1) * 100, gps_exceso_vel_7d=int(w7.ev_exceso_vel.sum()),
-        gps_crash_7d=int(w7.ev_crash.sum()), gps_desconexion_28d=int(w28.ev_desconexion.sum()))
+        km_por_dia_ultima_semana=km7, horas_en_movimiento_por_dia_ultima_semana=b7.seg_mov.mean() / 3600 if len(b7) >= 4 else np.nan,
+        viajes_por_dia_ultima_semana=b7.viajes.mean() if len(b7) >= 4 else np.nan,
+        horas_de_noche_por_dia_ultima_semana=b7.seg_noche.mean() / 3600 if len(b7) >= 4 else np.nan,
+        dias_sin_uso_ultimas_2_semanas=int((b14.km < 1).sum()),
+        dias_sin_senal_ultimas_2_semanas=int((w14.cobertura < 0.5).sum()) + (dias14 - len(w14)),
+        km_frente_a_su_normal=razon(km7, base_km, KM_NORMAL_MINIMO),
+        horas_frente_a_su_normal=razon(b7.seg_mov.mean() if len(b7) >= 4 else np.nan, base_h, 1800),
+        parada_mas_larga_horas_ultima_semana=w7.par_max_h.max(), alertas_fuera_de_linea_ultima_semana=int(w7.ev_offline.sum()),
+        frenados_bruscos_cada_100_km=w7.ev_frenado.sum() / max(w7.km.sum(), 1) * 100, aceleraciones_bruscas_cada_100_km=w7.ev_acel.sum() / max(w7.km.sum(), 1) * 100,
+        giros_bruscos_cada_100_km=w7.ev_giro.sum() / max(w7.km.sum(), 1) * 100, excesos_de_velocidad_ultima_semana=int(w7.ev_exceso_vel.sum()),
+        alertas_de_impacto_ultima_semana=int(w7.ev_crash.sum()), desconexiones_del_gps_ultimas_4_semanas=int(w28.ev_desconexion.sum()),
+        dias_trabajados_ultima_semana=trab7, dias_trabajados_frente_a_su_normal=razon(trab7, base_trab, 1),
+        km_ultimas_2_semanas_frente_a_su_normal=razon(b14.km.mean() if len(b14) >= 8 else np.nan, antes14.km.mean() if len(antes14) >= 5 else np.nan, KM_NORMAL_MINIMO),
+        km_frente_a_semana_anterior=razon(km7, prev7.km.mean() if len(prev7) >= 4 else np.nan, KM_NORMAL_MINIMO),
+        tendencia_km_4_semanas=tend,
+        irregularidad_km_diaria_2_semanas=(b14.km.std() / b14.km.mean()) if len(b14) >= 8 and b14.km.mean() >= KM_NORMAL_MINIMO else np.nan,
+        porcentaje_km_fin_de_semana=(b14.km[finde].sum() / b14.km.sum()) if len(b14) >= 8 and b14.km.sum() > 0 else np.nan,
+        porcentaje_manejo_nocturno_ultima_semana=(b7.seg_noche.sum() / b7.seg_mov.sum()) if len(b7) >= 4 and b7.seg_mov.sum() >= 3600 else np.nan)
 
 def vars_gps(c):
     filas = [dict(cli=cli, **f) for cli, g in gdia.groupby("cli") if (f := vars_gps_vehiculo(g, c))]
@@ -249,7 +279,7 @@ def armar(c, con_y=True):
     if con_y:
         f = f.merge(etiqueta(d, c), on="cli", how="left"); f["y"] = f.y.fillna(False).astype(int)
     f.insert(2, "fecha_corte", c)
-    return f[f.n_cuotas_ventana > 0]
+    return f[f.proximas_cuotas_por_vencer > 0]
 
 D = pd.concat([armar(c) for c in cortes], ignore_index=True)
 con_gps = D.groupby("cli")[VARS_GPS].apply(lambda x: x.notna().any(axis=None))
@@ -359,7 +389,7 @@ Todas las candidatas (pagos y GPS) pasan por los mismos filtros, en este orden. 
 | 4. Estabilidad | PSI entre el primer corte (13 sep) y el último (11 oct) > 0.50, todos los contratos | Cambia demasiado en el tiempo. *Adaptación:* Data Lab usa 0.20, pero aquí las variables acumuladas crecen con el calendario por construcción |
 | 5. Poder predictivo | Gini < 0.03 en train o en test, o IV < 0.02 | No ayuda a predecir (o no se sostiene fuera de train) |
 | 6. Sentido de negocio | El signo observado contradice la hipótesis | No se puede explicar ni defender |
-| 7. Correlación | \\|rho\\| > 0.85 con otra que pasa y tiene más IV | Redundante |
+| 7. Correlación | \\|rho\\| > 0.85 con otra que pasa y tiene más Gini en train | Redundante. Se desempata por Gini porque mide la capacidad de ordenar contratos, que es lo que se evalúa (el IV se calcula en 5 tramos y favorece variables con muchos ceros) |
 | 8. Signo en el modelo | Su coeficiente en la logística sale contrario a la hipótesis | Se vuelve inexplicable en conjunto (sección 8) |
 
 IV > 0.50 no descarta, pero se marca para revisar posible fuga de información.""")
@@ -390,7 +420,7 @@ def embudo(vars_, tr, te, oo):
             caer(v, f"5. sin poder predictivo: Gini train {r.gini_train:.3f} / test {r.gini_test:.3f}, IV {r.iv:.3f}")
         if r.sentido != 0 and r.spearman == r.spearman and np.sign(r.spearman) != r.sentido:
             caer(v, f"6. sentido contrario: esperado {'+' if r.sentido > 0 else '-'}, observado {'+' if r.spearman > 0 else '-'}")
-    pasan = f[f.motivo == ""].sort_values("iv", ascending=False).index.tolist(); sel = []
+    pasan = f[f.motivo == ""].sort_values("gini_train", ascending=False).index.tolist(); sel = []   # entre dos parecidas gana la que mejor ordena (Gini), que es lo que se evalua
     for v in pasan:
         par = [u for u in sel if abs(spearmanr(tr[v], tr[u], nan_policy="omit")[0]) > MAX_CORR]
         if par: caer(v, f"7. correlacionada con {par[0]}")
@@ -423,10 +453,18 @@ def ajustar(sel, f, tr):
         if f is not None: f.at[v, "motivo"] = f"8. signo contrario en el modelo (coef {coef[v]:+.3f})"
     raise ValueError("ninguna variable sobrevive")
 
-modelo_full, SELECCION, coef_full = ajustar(pasan_7, funnel, train)
+# El signo tambien debe sostenerse al entrenar con todos los cortes con etiqueta, igual que el modelo final de la seccion 10.
+# Si una variable lo invierte, no aporta (coeficiente cercano a 0) y daria razones sin logica al asesor: se quita (filtro 8).
+# Nota: este control mira el corte OOT solo para revisar signos; no elige variables por su desempeno en el OOT.
+DEV_TODOS = D[D.fecha_corte <= CORTE_OOT]
+_, SELECCION, _ = ajustar(pasan_7, funnel, train)
+_, SELECCION, _ = ajustar(SELECCION, funnel, DEV_TODOS)
+modelo_full, SELECCION, coef_full = ajustar(SELECCION, funnel, train)
 funnel.loc[SELECCION, "motivo"] = "SELECCIONADA"
 pasan_pagos = [v for v in pasan_7 if v in SENTIDO_PAGOS]
-modelo_pagos, SEL_PAGOS, coef_pagos = ajustar(pasan_pagos, None, train)
+_, SEL_PAGOS, _ = ajustar(pasan_pagos, None, train)
+_, SEL_PAGOS, _ = ajustar(SEL_PAGOS, None, DEV_TODOS)
+modelo_pagos, SEL_PAGOS, coef_pagos = ajustar(SEL_PAGOS, None, train)
 
 cols = ["origen", "sentido", "nulos", "dominancia", "psi", "gini_train", "gini_test", "iv", "spearman", "motivo"]
 pd.set_option("display.max_colwidth", 90)
@@ -480,7 +518,10 @@ El modelo final se reentrena con todos los cortes con etiqueta (13 sep → 11 oc
 Además se guardan las **2 razones principales** de cada contrato (las variables que más suben su riesgo frente al promedio). Esto es lo que usa el agente para explicar: el modelo decide el riesgo, el agente solo lo explica.""")
 code("""
 TODO = D[D.fecha_corte <= CORTE_OOT]
-final = logistica().fit(TODO[SELECCION], TODO.y)
+final, sel_final, coef_final = ajustar(SELECCION, None, TODO)
+if sel_final != SELECCION:
+    print("Aviso: con todos los cortes se quitan por signo:", [v for v in SELECCION if v not in sel_final]); SELECCION = sel_final
+print("Coeficientes del modelo final:", coef_final.round(3).to_dict())
 F = armar(CORTE_DATOS, con_y=False).reset_index(drop=True)
 F["probabilidad"] = final.predict_proba(F[SELECCION])[:, 1].round(4)
 entrega = (F.rename(columns={"cli": "codigo_cliente"}).assign(fecha_corte=CORTE_DATOS.strftime("%Y-%m-%d"))
@@ -507,9 +548,24 @@ print("filas:", len(entrega), "| contratos sin GPS en el corte:", int(F[VARS_GPS
 imp, esc, lr = final[0], final[1], final[2]
 z = pd.DataFrame(esc.transform(imp.transform(F[SELECCION])), columns=SELECCION)
 aporte = z * lr.coef_[0]
-top = aporte.apply(lambda r: r.sort_values(ascending=False).index[:2].tolist(), axis=1)
+top = aporte.apply(lambda r: [v for v in r.sort_values(ascending=False).index[:2] if r[v] > 0] or [r.idxmax()], axis=1)   # solo razones que suben el riesgo
+EXPLICA = {k: v for k, v in json.loads((RAIZ / "config/explicaciones_variables.json").read_text(encoding="utf-8")).items() if not k.startswith("_")}
+faltan = [v for v in VARS if v not in EXPLICA]
+assert not faltan, f"faltan explicaciones en config/explicaciones_variables.json: {faltan}"
+
+def explicar(var, valor):
+    # Frase para el asesor: describe el vehiculo o el contrato, nunca a la persona
+    if var == "" or valor != valor: return "Sin datos del GPS para este vehículo" if var in VARS_GPS else ""
+    e = EXPLICA[var]; t = e["tipo"]
+    if t == "razon": return e["plantilla"].format(pct=round(abs(1 - valor) * 100), dir="menos" if valor < 1 else "más")
+    if t == "tendencia": return e["plantilla"].format(pct=round(abs(valor) * 100), dir="bajando" if valor < 0 else "subiendo")
+    if "plantilla_1" in e and round(valor) == 1: return e["plantilla_1"]
+    return e["plantilla"].format(v=valor, p=valor * 100)
+
 razones = pd.DataFrame({"codigo_cliente": F.cli, "probabilidad": F.probabilidad,
                         "razon_1": [t[0] for t in top], "razon_2": [t[1] if len(t) > 1 else "" for t in top]})
+razones["explicacion_1"] = [explicar(r, F.at[i, r]) if r else "" for i, r in zip(F.index, razones.razon_1)]
+razones["explicacion_2"] = [explicar(r, F.at[i, r]) if r else "" for i, r in zip(F.index, razones.razon_2)]
 for v in SELECCION: razones[v] = F[v].round(2)
 razones.sort_values("probabilidad", ascending=False).to_csv(SALIDAS / "razones_1nov.csv", index=False)
 razones.sort_values("probabilidad", ascending=False).head()

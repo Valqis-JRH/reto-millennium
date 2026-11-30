@@ -1,0 +1,464 @@
+{
+  "codigo": "DP-036",
+  "casos": [
+    "CP-36",
+    "CP-42"
+  ],
+  "descripcion": "Cuotas, GPS diario y salidas del modelo sintéticos (CLI997xx) para probar src/generar_archivos_app.py. Nunca se copian datos reales.",
+  "fecha_corte": "2026-11-01",
+  "horizonte_dias": 14,
+  "dias_hasta_conocer_refinanciada": 7,
+  "niveles": {
+    "alto": 0.2,
+    "medio": 0.5
+  },
+  "cuotas": [
+    {
+      "cli": "CLI99701",
+      "unid": "U99701",
+      "n": 10,
+      "esp": "2026-10-14",
+      "npag": 1,
+      "f1": "2026-10-14",
+      "fc": "2026-10-14",
+      "com": "",
+      "refi": false
+    },
+    {
+      "cli": "CLI99701",
+      "unid": "U99701",
+      "n": 11,
+      "esp": "2026-10-21",
+      "npag": 1,
+      "f1": null,
+      "fc": null,
+      "com": "",
+      "refi": false
+    },
+    {
+      "cli": "CLI99701",
+      "unid": "U99701",
+      "n": 12,
+      "esp": "2026-10-28",
+      "npag": 1,
+      "f1": "2026-10-29",
+      "fc": null,
+      "com": "Fraccionada",
+      "refi": false
+    },
+    {
+      "cli": "CLI99701",
+      "unid": "U99701",
+      "n": 13,
+      "esp": "2026-11-04",
+      "npag": 1,
+      "f1": null,
+      "fc": null,
+      "com": "",
+      "refi": false
+    },
+    {
+      "cli": "CLI99701",
+      "unid": "U99701",
+      "n": 14,
+      "esp": "2026-11-11",
+      "npag": 1,
+      "f1": null,
+      "fc": null,
+      "com": "",
+      "refi": false
+    },
+    {
+      "cli": "CLI99701",
+      "unid": "U99701",
+      "n": 15,
+      "esp": "2026-11-18",
+      "npag": 1,
+      "f1": null,
+      "fc": null,
+      "com": "",
+      "refi": false
+    },
+    {
+      "cli": "CLI99702",
+      "unid": "U99702",
+      "n": 5,
+      "esp": "2026-10-07",
+      "npag": 1,
+      "f1": "2026-10-16",
+      "fc": "2026-10-16",
+      "com": "",
+      "refi": false
+    },
+    {
+      "cli": "CLI99702",
+      "unid": "U99702",
+      "n": 6,
+      "esp": "2026-10-14",
+      "npag": 1,
+      "f1": null,
+      "fc": null,
+      "com": "Refinanciada",
+      "refi": true
+    },
+    {
+      "cli": "CLI99702",
+      "unid": "U99702",
+      "n": 7,
+      "esp": "2026-10-27",
+      "npag": 1,
+      "f1": null,
+      "fc": null,
+      "com": "Refinanciada",
+      "refi": true
+    },
+    {
+      "cli": "CLI99702",
+      "unid": "U99702",
+      "n": 8,
+      "esp": "2026-11-05",
+      "npag": 1,
+      "f1": "2026-10-30",
+      "fc": "2026-10-30",
+      "com": "",
+      "refi": false
+    },
+    {
+      "cli": "CLI99703",
+      "unid": "U99703",
+      "n": 3,
+      "esp": "2026-10-20",
+      "npag": 1,
+      "f1": "2026-10-20",
+      "fc": "2026-10-20",
+      "com": "",
+      "refi": false
+    },
+    {
+      "cli": "CLI99704",
+      "unid": "U99704",
+      "n": 1,
+      "esp": "2026-10-19",
+      "npag": 1,
+      "f1": "2026-10-20",
+      "fc": null,
+      "com": "Fraccionada",
+      "refi": false
+    },
+    {
+      "cli": "CLI99704",
+      "unid": "U99704",
+      "n": 2,
+      "esp": "2026-10-26",
+      "npag": 1,
+      "f1": "2026-10-27",
+      "fc": null,
+      "com": "Fraccionada",
+      "refi": false
+    }
+  ],
+  "gps_diario": [
+    {
+      "vehiculo": "U99701",
+      "fecha": "2026-10-19",
+      "seg_mov": 3600,
+      "km": 50,
+      "viajes": 4,
+      "cobertura": 0.9
+    },
+    {
+      "vehiculo": "U99701",
+      "fecha": "2026-10-20",
+      "seg_mov": 3600,
+      "km": 50,
+      "viajes": 4,
+      "cobertura": 0.9
+    },
+    {
+      "vehiculo": "U99701",
+      "fecha": "2026-10-21",
+      "seg_mov": 3600,
+      "km": 50,
+      "viajes": 4,
+      "cobertura": 0.9
+    },
+    {
+      "vehiculo": "U99701",
+      "fecha": "2026-10-22",
+      "seg_mov": 3600,
+      "km": 50,
+      "viajes": 4,
+      "cobertura": 0.9
+    },
+    {
+      "vehiculo": "U99701",
+      "fecha": "2026-10-23",
+      "seg_mov": 3600,
+      "km": 50,
+      "viajes": 4,
+      "cobertura": 0.9
+    },
+    {
+      "vehiculo": "U99701",
+      "fecha": "2026-10-24",
+      "seg_mov": 3600,
+      "km": 999,
+      "viajes": 4,
+      "cobertura": 0.2
+    },
+    {
+      "vehiculo": "U99701",
+      "fecha": "2026-10-25",
+      "seg_mov": 3600,
+      "km": 999,
+      "viajes": 4,
+      "cobertura": 0.2
+    },
+    {
+      "vehiculo": "U99701",
+      "fecha": "2026-10-26",
+      "seg_mov": 3600,
+      "km": 50,
+      "viajes": 4,
+      "cobertura": 0.9
+    },
+    {
+      "vehiculo": "U99701",
+      "fecha": "2026-10-27",
+      "seg_mov": 3600,
+      "km": 50,
+      "viajes": 4,
+      "cobertura": 0.9
+    },
+    {
+      "vehiculo": "U99701",
+      "fecha": "2026-10-28",
+      "seg_mov": 3600,
+      "km": 50,
+      "viajes": 4,
+      "cobertura": 0.9
+    },
+    {
+      "vehiculo": "U99702",
+      "fecha": "2026-10-19",
+      "seg_mov": 3600,
+      "km": 50,
+      "viajes": 4,
+      "cobertura": 0.8
+    },
+    {
+      "vehiculo": "U99702",
+      "fecha": "2026-10-20",
+      "seg_mov": 3600,
+      "km": 50,
+      "viajes": 4,
+      "cobertura": 0.8
+    },
+    {
+      "vehiculo": "U99702",
+      "fecha": "2026-10-21",
+      "seg_mov": 3600,
+      "km": 50,
+      "viajes": 4,
+      "cobertura": 0.8
+    },
+    {
+      "vehiculo": "U99702",
+      "fecha": "2026-10-22",
+      "seg_mov": 3600,
+      "km": 50,
+      "viajes": 4,
+      "cobertura": 0.8
+    },
+    {
+      "vehiculo": "U99702",
+      "fecha": "2026-10-12",
+      "seg_mov": 3600,
+      "km": 50,
+      "viajes": 4,
+      "cobertura": 0.8
+    },
+    {
+      "vehiculo": "U99702",
+      "fecha": "2026-10-13",
+      "seg_mov": 3600,
+      "km": 50,
+      "viajes": 4,
+      "cobertura": 0.8
+    },
+    {
+      "vehiculo": "U99702",
+      "fecha": "2026-10-14",
+      "seg_mov": 3600,
+      "km": 50,
+      "viajes": 4,
+      "cobertura": 0.8
+    }
+  ],
+  "prediccion": [
+    {
+      "codigo_cliente": "CLI99701",
+      "fecha_corte": "2026-11-01",
+      "probabilidad": 0.9
+    },
+    {
+      "codigo_cliente": "CLI99702",
+      "fecha_corte": "2026-11-01",
+      "probabilidad": 0.6
+    },
+    {
+      "codigo_cliente": "CLI99703",
+      "fecha_corte": "2026-11-01",
+      "probabilidad": 0.1
+    },
+    {
+      "codigo_cliente": "CLI99704",
+      "fecha_corte": "2026-11-01",
+      "probabilidad": 0.05
+    }
+  ],
+  "razones": [
+    {
+      "codigo_cliente": "CLI99701",
+      "probabilidad": 0.9,
+      "razon_1": "cuotas_vencidas_sin_pagar",
+      "razon_2": "km_frente_a_semana_anterior",
+      "explicacion_1": "Tiene 1 cuota vencida sin pagar",
+      "explicacion_2": "El vehículo recorrió 20 % menos km que la semana anterior"
+    },
+    {
+      "codigo_cliente": "CLI99702",
+      "probabilidad": 0.6,
+      "razon_1": "atraso_promedio",
+      "razon_2": null,
+      "explicacion_1": "En promedio pagó sus cuotas con 9.0 días de atraso",
+      "explicacion_2": null
+    },
+    {
+      "codigo_cliente": "CLI99703",
+      "probabilidad": 0.1,
+      "razon_1": "km_frente_a_semana_anterior",
+      "razon_2": null,
+      "explicacion_1": "El vehículo recorrió 8 % menos km que la semana anterior",
+      "explicacion_2": null
+    },
+    {
+      "codigo_cliente": "CLI99704",
+      "probabilidad": 0.05,
+      "razon_1": "cuotas_vencidas_sin_pagar",
+      "razon_2": null,
+      "explicacion_1": "Tiene 2 cuotas vencidas sin pagar",
+      "explicacion_2": null
+    }
+  ],
+  "esperado": {
+    "contratos": {
+      "CLI99701": {
+        "ranking": 1,
+        "nivel": "alto",
+        "ya_en_atraso": true,
+        "max_dias_vencida": 11,
+        "cuotas_horizonte": 2,
+        "semanas_sin_senal": 8,
+        "fuente_principal": "Pagos"
+      },
+      "CLI99702": {
+        "ranking": 2,
+        "nivel": "medio",
+        "ya_en_atraso": true,
+        "max_dias_vencida": 5,
+        "cuotas_horizonte": 1,
+        "semanas_sin_senal": 8,
+        "fuente_principal": "Pagos"
+      },
+      "CLI99703": {
+        "ranking": 3,
+        "nivel": "bajo",
+        "ya_en_atraso": false,
+        "max_dias_vencida": 0,
+        "cuotas_horizonte": 0,
+        "semanas_sin_senal": 9,
+        "fuente_principal": "Vehículo"
+      },
+      "CLI99704": {
+        "ranking": 4,
+        "nivel": "bajo",
+        "ya_en_atraso": true,
+        "max_dias_vencida": 13,
+        "cuotas_horizonte": 0,
+        "semanas_sin_senal": 9,
+        "fuente_principal": "Pagos"
+      }
+    },
+    "estados": {
+      "CLI99701": {
+        "10": [
+          "pagada",
+          0
+        ],
+        "11": [
+          "vencida_impaga",
+          null
+        ],
+        "12": [
+          "fraccionada_en_curso",
+          null
+        ],
+        "13": [
+          "por_vencer",
+          null
+        ],
+        "14": [
+          "por_vencer",
+          null
+        ]
+      },
+      "CLI99702": {
+        "5": [
+          "pagada",
+          9
+        ],
+        "6": [
+          "refinanciada",
+          null
+        ],
+        "7": [
+          "vencida_impaga",
+          null
+        ],
+        "8": [
+          "pagada",
+          -6
+        ]
+      }
+    },
+    "cuota_fuera_del_horizonte": {
+      "cli": "CLI99701",
+      "n": 15
+    },
+    "uso": {
+      "CLI99701": {
+        "2026-10-19": {
+          "sin_senal": false,
+          "horas_movimiento": 5.0,
+          "km": 250,
+          "viajes": 20
+        },
+        "2026-10-26": {
+          "sin_senal": true
+        }
+      },
+      "CLI99702": {
+        "2026-10-19": {
+          "sin_senal": false,
+          "horas_movimiento": 4.0,
+          "km": 200,
+          "viajes": 16
+        },
+        "2026-10-12": {
+          "sin_senal": true
+        }
+      }
+    }
+  }
+}

@@ -18,6 +18,8 @@ ubicaciones y con aprobación humana de cada acción.
 | Acceso por usuario y rol, con autor en cada decisión (ampliación del 29 nov) | Inicio de sesión corporativo (SSO) y cambio de clave desde la pantalla |
 | Lista de contratos de 10 en 10 y aviso de carga (ampliación del 29 nov) | |
 | Transparencia del asistente: insignia de origen y modo efectivo (ampliación del 30 nov, hallazgo del evaluador) | |
+| Modelo real en la app con las frases del modelo; «por qué» solo en los priorizados (30 nov) | |
+| Filtro de la lista por situación de pago: Ya deben / Al día (30 nov) | |
 | Pulido de UX y accesibilidad de las 3 pantallas (ampliación del 30 nov, evaluación de UX/UI) | Filtro por estado y contador de avance; vista previa del impacto antes de guardar; deshacer decisiones |
 
 ## 2. Actores y reglas del negocio
@@ -48,16 +50,18 @@ ubicaciones y con aprobación humana de cada acción.
 | RF-01 | Calcular la probabilidad de atraso de cada contrato al corte del 1 nov | RN-01..04 | CA-01: dado el historial al corte, cuando corre el modelo, entonces cada uno de los 492 contratos tiene una probabilidad entre 0 y 1 |
 | RF-02 | Generar el CSV de entrega en formato oficial | RN-01 | CA-02: 492 filas; columnas codigo_cliente, fecha_corte (2026-11-01), probabilidad |
 | RF-03 | Mostrar los contratos por atender ordenados por riesgo con línea de fin del priorizado (10/20/30 %) | RN-07 | CA-03: dado 20 %, cuando abro la lista, entonces los de mayor riesgo están arriba y la línea en el puesto correcto |
-| RF-04 | Marcar «Ya en atraso» a contratos con cuota vencida al corte | RN-03, RN-04 | CA-04: cuota vencida sin pago (no refinanciada) muestra la etiqueta |
+| RF-04 | Marcar «Ya en atraso» a contratos con cuota vencida al corte | RN-03, RN-04 | CA-04: cuota vencida sin pago o pagada solo en parte (fraccionada en curso), no refinanciada, muestra la etiqueta (corregido el 30 nov, REQ-010) |
 | RF-05 | Mostrar detalle con señales que suben o bajan el riesgo y gráficos de atraso y uso | RN-05, RN-06 | CA-05: días sin señal GPS rayados; ninguna ubicación visible |
 | RF-06 | Explicar el riesgo en lenguaje simple y sugerir una acción del catálogo | RN-08 | CA-06: solo cita razones del modelo; la acción pertenece al catálogo activo |
 | RF-07 | Registrar aprobación o cambio de la acción por el gestor | RN-08 | CA-07: la acción queda «Pendiente» hasta que el gestor la aprueba |
-| RF-08 | Cambiar umbral, horizonte y % priorizado y recalcular | RN-07 | CA-08: al pasar de 20 % a 30 %, la línea se mueve sin tocar código |
+| RF-08 | Cambiar umbral, horizonte y % priorizado y recalcular | RN-07 | CA-08: al pasar de 20 % a 30 %, la línea se mueve sin tocar código; al cambiar atraso u horizonte, «Aplicar y recalcular» vuelve a correr el modelo real desde la pantalla (REQ-011) |
 | RF-09 | Activar o desactivar acciones del catálogo | RN-08 | CA-09: una acción desactivada deja de sugerirse |
 | RF-10 | Iniciar sesión con usuario y rol; solo el jefe cambia reglas; cada decisión y cambio queda con su autor | RN-10 | CA-10..CA-14 (HU-004): sin sesión no se ve nada; el asesor recibe 403 al cambiar reglas; el historial dice quién |
 | RF-11 | Mostrar la lista de contratos de 10 en 10 y avisar mientras el asistente prepara la explicación | — | CA-15..CA-17 (HU-005): páginas de 10 con contador; la explicación no cambia de texto sin aviso |
 | RF-12 | Decir con claridad si la explicación viene del asistente de IA o del respaldo, mostrar el modo efectivo del asistente y no reutilizar mensajes guardados cuando cambian las reglas que los afectan | RN-08 | CA-18..CA-20 (HU-006): insignia visible; `/api/asistente/estado` dice el modo; un cambio de reglas de contacto vuelve a generar el mensaje |
 | RF-13 | Navegar con teclado y lector de pantalla, ver el estado del sistema y textos correctos en las 3 pantallas; aviso claro si faltan las pantallas compiladas | RNF-03 | CA-21..CA-27 (HU-007): título y foco por pantalla; errores visibles con «Reintentar»; un enlace por fila; «del 2 al 15»; «20 %»; aprobar dice que no se envía nada; límites visibles en Reglas |
+| RF-14 | Mostrar en la app las salidas del modelo real con sus frases para el asesor tal cual, y el «por qué» solo en los contratos priorizados | RN-06, RN-08 | CA-28..CA-32 (HU-008): archivos de la app desde salidas reales; frases sin reescribir; aviso de riesgo bajo; acciones con los nombres nuevos de variables |
+| RF-15 | Filtrar la lista de contratos por situación de pago: «Ya deben» (cuota vencida sin pagar: toca cobrar) y «Al día» (sin deuda vencida: toca prevenir) | RN-03, RN-04 | CA-33 (HU-009): cada opción muestra su cantidad; el filtro se combina con la búsqueda y la paginación |
 
 ## 4. Requisitos no funcionales
 | Código | Tipo | Requisito |

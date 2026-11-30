@@ -85,10 +85,11 @@ def test_dado_un_contrato_cuando_el_gestor_descarta_entonces_queda_sin_accion(cl
 
 
 def test_dado_una_cuota_vencida_cuando_abro_el_detalle_entonces_la_linea_de_tiempo_empieza_por_ella(cliente):
+    # CP-43 (desde REQ-010 la línea muestra todas las vencidas y luego 2 por vencer)
     linea = cliente.get("/api/contratos/CLI99017").json()["linea_de_tiempo"]
-    assert len(linea) == 3
-    assert linea[0]["estado"] == "vencida" and linea[0]["dias"] > 0
-    assert [p["estado"] for p in linea[1:]] == ["por_vencer", "por_vencer"]
+    vencidas = [p for p in linea if p["estado"] == "vencida"]
+    assert linea[0]["estado"] == "vencida" and linea[0]["dias"] > 0 and len(vencidas) >= 1
+    assert [p["estado"] for p in linea[len(vencidas):]] == ["por_vencer", "por_vencer"]
 
 
 def test_dado_el_detalle_cuando_lo_leo_entonces_los_textos_no_usan_separadores_de_punto_medio(cliente):
