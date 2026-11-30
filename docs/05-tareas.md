@@ -7,8 +7,8 @@ Una tarea = un requisito = un commit con sus pruebas pasando. `[P]` = se puede h
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | ✅ T-00 | Inicializar Git, LICENSE MIT, comprobar que `data/`, `.env` y `*.xlsx` no se suben | RNF-02, RNF-04 | — | — | Base | A | |
 | T-01 | Centralizar umbral, horizonte y % en `config/reglas.json` y leerlos desde `src/` | RF-08 | CP-03 | T-00 | Modelo | A | |
-| T-02 | Pruebas del modelo con datos sintéticos: sin fuga, refinanciada, cuota no vencida | RF-01, RNF-05 | CP-01, CP-04, CP-05 | T-01 | Modelo | A | |
-| T-03 | Validar el CSV de entrega (492 filas, columnas, rango, sin duplicados) | RF-02 | CP-02 | T-01 | Modelo | A | |
+| ✅ T-02 | Pruebas del modelo con datos sintéticos: sin fuga, refinanciada, cuota no vencida | RF-01, RNF-05 | CP-01, CP-04, CP-05 | T-01 | Modelo | A | |
+| ✅ T-03 | Validar el CSV de entrega (492 filas, columnas, rango, sin duplicados) | RF-02 | CP-02 | T-01 | Modelo | A | |
 | T-04 | Generar desde el modelo real los 5 archivos de `docs/04-plan.md` sección 4, con las mismas columnas que `data_sintetica/` | RF-04, RF-05 | CP-06, CP-08 | T-02 | Modelo | A | |
 | T-05 | ✅ Hecho: `data_sintetica/` (30 contratos). Pendiente en el backend: usar `salidas/` si existe y, si no, `data_sintetica/` | RNF-04 | CP-08 | T-04 | Modelo | A | |
 | ✅ T-06 [P] | Esqueleto FastAPI: carga de salidas y config, servir `frontend/dist` | — | — | T-05 | Backend | A | |

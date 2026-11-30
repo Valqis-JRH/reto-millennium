@@ -1,0 +1,177 @@
+{
+  "codigo": "DP-001",
+  "casos": [
+    "CP-01",
+    "CP-04",
+    "CP-05"
+  ],
+  "descripcion": "Cuotas sintéticas (CLI999xx) con las columnas de data/procesado/cuotas.csv. Nunca se copian filas del Excel real.",
+  "fecha_corte_datos": "2026-11-01",
+  "umbral_dias": 7,
+  "horizonte_dias": 14,
+  "dias_hasta_conocer_refinanciada": 7,
+  "cuotas": [
+    {
+      "cli": "CLI99901",
+      "unid": "U99901",
+      "n": 1,
+      "esp": "2026-10-01",
+      "f1": "2026-10-03",
+      "fc": "2026-10-03",
+      "com": ""
+    },
+    {
+      "cli": "CLI99901",
+      "unid": "U99901",
+      "n": 2,
+      "esp": "2026-10-08",
+      "f1": "2026-10-14",
+      "fc": "2026-10-20",
+      "com": ""
+    },
+    {
+      "cli": "CLI99901",
+      "unid": "U99901",
+      "n": 3,
+      "esp": "2026-10-15",
+      "f1": "2026-10-15",
+      "fc": "2026-10-15",
+      "com": ""
+    },
+    {
+      "cli": "CLI99902",
+      "unid": "U99902",
+      "n": 1,
+      "esp": "2026-10-01",
+      "f1": "2026-10-01",
+      "fc": "2026-10-01",
+      "com": ""
+    },
+    {
+      "cli": "CLI99902",
+      "unid": "U99902",
+      "n": 2,
+      "esp": "2026-10-08",
+      "f1": null,
+      "fc": null,
+      "com": "Refinanciada"
+    },
+    {
+      "cli": "CLI99903",
+      "unid": "U99903",
+      "n": 1,
+      "esp": "2026-10-05",
+      "f1": "2026-10-09",
+      "fc": null,
+      "com": "Fraccionada"
+    },
+    {
+      "cli": "CLI99904",
+      "unid": "U99904",
+      "n": 1,
+      "esp": "2026-10-30",
+      "f1": null,
+      "fc": null,
+      "com": "No completada al 1 nov"
+    },
+    {
+      "cli": "CLI99905",
+      "unid": "U99905",
+      "n": 1,
+      "esp": "2026-10-20",
+      "f1": null,
+      "fc": null,
+      "com": ""
+    },
+    {
+      "cli": "CLI99906",
+      "unid": "U99906",
+      "n": 1,
+      "esp": "2026-10-20",
+      "f1": "2026-10-27",
+      "fc": "2026-10-27",
+      "com": ""
+    },
+    {
+      "cli": "CLI99907",
+      "unid": "U99907",
+      "n": 1,
+      "esp": "2026-10-20",
+      "f1": "2026-10-26",
+      "fc": "2026-10-26",
+      "com": ""
+    }
+  ],
+  "esperado": {
+    "fuga": {
+      "cortes": [
+        "2026-10-04",
+        "2026-10-11",
+        "2026-10-18"
+      ],
+      "comentario": "Las variables al corte deben ser iguales con todos los datos y con los datos recortados al corte."
+    },
+    "refinanciada": [
+      {
+        "corte": "2026-10-11",
+        "n_open": 1,
+        "n_refi": 0,
+        "comentario": "vence el 8 oct; se conoce el 15 oct: hasta entonces cuenta como impaga"
+      },
+      {
+        "corte": "2026-10-15",
+        "n_open": 0,
+        "n_refi": 1,
+        "comentario": "día exacto en que se conoce"
+      },
+      {
+        "corte": "2026-10-18",
+        "n_open": 0,
+        "n_refi": 1,
+        "comentario": "ya conocida: no es impaga"
+      }
+    ],
+    "fraccionada": [
+      {
+        "corte": "2026-10-08",
+        "n_frac": 0
+      },
+      {
+        "corte": "2026-10-09",
+        "n_frac": 1
+      }
+    ],
+    "etiqueta": [
+      {
+        "corte": "2026-10-18",
+        "cli": "CLI99904",
+        "y": false,
+        "comentario": "vence el 30 oct: al 1 nov lleva 2 días, aún no es impaga"
+      },
+      {
+        "corte": "2026-10-18",
+        "cli": "CLI99905",
+        "y": true,
+        "comentario": "impaga y vencida hace 12 días al 1 nov"
+      },
+      {
+        "corte": "2026-10-18",
+        "cli": "CLI99906",
+        "y": true,
+        "comentario": "pagada con 7 días de atraso"
+      },
+      {
+        "corte": "2026-10-18",
+        "cli": "CLI99907",
+        "y": false,
+        "comentario": "pagada con 6 días de atraso"
+      }
+    ],
+    "no_vencida_en_variables": {
+      "corte": "2026-10-25",
+      "cli": "CLI99904",
+      "n_open": 0,
+      "comentario": "vence después del corte: no cuenta como cuota abierta"
+    }
+  }
+}

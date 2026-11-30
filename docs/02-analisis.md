@@ -33,7 +33,7 @@ ubicaciones y con aprobación humana de cada acción.
 | --- | --- |
 | RN-01 | Un contrato es positivo si alguna cuota que vence en las 2 semanas siguientes al corte termina con 7+ días de atraso, o no se paga. |
 | RN-02 | Solo se usa información anterior a la fecha de corte (1 nov 2026). |
-| RN-03 | Refinanciada no es impaga; se conoce desde 7 días después de su fecha esperada. Fraccionada se conoce desde la fecha del primer pago. |
+| RN-03 | Para las variables, una refinanciada cuenta como impaga hasta 7 días después de su fecha esperada, cuando se conoce la refinanciación; una fraccionada se conoce desde la fecha del primer pago. Para la etiqueta, refinanciadas y fraccionadas cuentan igual que las demás (respuesta de Millennium del 29 nov; `config/reglas.json`). |
 | RN-04 | Una cuota que vence después del corte y dice «No completada al 1 nov» aún no vence: no es impaga. |
 | RN-05 | Sin señal GPS no equivale a inactividad ni a cero km. |
 | RN-06 | No se usan ni muestran coordenadas, direcciones ni recorridos (Ley 29733). El perfil es del vehículo. |
