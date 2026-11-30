@@ -1,0 +1,125 @@
+{
+  "codigo": "DP-027",
+  "casos": [
+    "CP-27",
+    "CP-28",
+    "CP-30",
+    "CP-31",
+    "CP-32",
+    "CP-33"
+  ],
+  "descripcion": "Valores sintéticos para probar rutas, títulos y textos de las pantallas.",
+  "rutas": [
+    {
+      "hash": "",
+      "vista": "contratos",
+      "titulo": "Contratos por atender"
+    },
+    {
+      "hash": "#/",
+      "vista": "contratos",
+      "titulo": "Contratos por atender"
+    },
+    {
+      "hash": "#/reglas",
+      "vista": "reglas",
+      "titulo": "Reglas de negocio"
+    },
+    {
+      "hash": "#/contrato/CLI99001",
+      "vista": "detalle",
+      "codigo": "CLI99001",
+      "titulo": "Contrato CLI99001"
+    },
+    {
+      "hash": "#/contrato/",
+      "vista": "no_encontrada",
+      "titulo": "Página no encontrada"
+    },
+    {
+      "hash": "#/contrato/<script>",
+      "vista": "no_encontrada",
+      "titulo": "Página no encontrada"
+    },
+    {
+      "hash": "#/reglaz",
+      "vista": "no_encontrada",
+      "titulo": "Página no encontrada"
+    }
+  ],
+  "porcentajes": [
+    {
+      "valor": 0.2,
+      "texto": "20 %"
+    },
+    {
+      "valor": 0.1,
+      "texto": "10 %"
+    },
+    {
+      "valor": 0.055,
+      "texto": "6 %"
+    }
+  ],
+  "periodos": [
+    {
+      "corte": "2026-11-01",
+      "horizonte": 14,
+      "largo": "2 al 15 de noviembre",
+      "frase": "Cada contrato tiene cuotas que vencen del 2 al 15 de noviembre."
+    },
+    {
+      "corte": "2026-11-27",
+      "horizonte": 14,
+      "largo": "28 de noviembre al 11 de diciembre",
+      "frase": "Cada contrato tiene cuotas que vencen del 28 de noviembre al 11 de diciembre."
+    }
+  ],
+  "decision": {
+    "fecha": "2026-11-30T10:32:05",
+    "aprobada": "El 30 nov a las 10:32. Aprobar no envía nada al titular: el mensaje se envía por el canal habitual de cobranzas.",
+    "descartada": "El 30 nov a las 10:32."
+  },
+  "insignias": {
+    "datos": [
+      {
+        "origen": "sintetico",
+        "texto": "Datos: demostración"
+      },
+      {
+        "origen": "modelo",
+        "texto": "Datos: modelo"
+      }
+    ],
+    "asistente": [
+      {
+        "modo": "agente",
+        "texto": "Asistente: IA"
+      },
+      {
+        "modo": "respaldo",
+        "texto": "Asistente: respaldo, sin IA"
+      }
+    ]
+  },
+  "limites": [
+    {
+      "campo": "umbral_dias_atraso",
+      "limites": [
+        1,
+        30,
+        1
+      ],
+      "texto": "Permitido: de 1 a 30 días"
+    },
+    {
+      "campo": "pct_priorizado",
+      "limites": [
+        0.05,
+        0.5,
+        0.05
+      ],
+      "texto": "Permitido: de 5 % a 50 %"
+    }
+  ]
+}

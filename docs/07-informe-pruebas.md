@@ -1,6 +1,6 @@
 # 07 · Informe de pruebas
 
-**Fecha de ejecución:** lunes 30 nov 2026, 00:40 (hora de Lima) · **Versión evaluada:** commit `043ab23` más los cambios de la noche del 29 nov aún sin commit (acceso por rol, lista de 10 en 10, aviso de carga, pruebas y documentos) ·
+**Fecha de ejecución:** lunes 30 nov 2026, 00:50 (hora de Lima) · **Versión evaluada:** commit `043ab23` más los cambios de la noche del 29 nov aún sin commit (acceso por rol, lista de 10 en 10, aviso de carga, pruebas y documentos) ·
 **Alcance:** aplicación (backend FastAPI y utilidades del frontend) con datos sintéticos `CLI99xxx`. No incluye el modelo real ni el CSV de entrega (T-02, T-03, T-04 pendientes).
 
 ## Ambiente y comandos
@@ -11,9 +11,9 @@ Python 3.10.12, pytest 9.2.0, Node con Vitest 2.1.9. Datos de demostración (`da
 ## Resultado
 | | Total | Aprobadas | Fallidas | Omitidas | % aprobación |
 | --- | --- | --- | --- | --- | --- |
-| pytest (backend) | 109 | 109 | 0 | 0 | 100 % |
-| Vitest (paginación DP-018 y origen DP-023) | 14 | 14 | 0 | 0 | 100 % |
-| **Total** | **123** | **123** | **0** | **0** | **100 %** |
+| pytest (backend) | 113 | 113 | 0 | 0 | 100 % |
+| Vitest (paginación DP-018, origen DP-023, rutas y textos DP-027) | 35 | 35 | 0 | 0 | 100 % |
+| **Total** | **148** | **148** | **0** | **0** | **100 %** |
 
 ## Resultado por CP (pruebas que lo citan)
 | CP | Pruebas | Aprobadas | Archivos |
@@ -34,21 +34,25 @@ Python 3.10.12, pytest 9.2.0, Node con Vitest 2.1.9. Datos de demostración (`da
 | CP-23 | 3 | 3 | frontend/src/origen.test.ts (Vitest) |
 | CP-24, CP-25 | 7 | 7 | test_t21_transparencia.py |
 | CP-26 | 2 | 2 | test_t22_datos_reales_ignorados.py |
+| CP-27 | 8 | 8 | frontend/src/rutas.test.ts (Vitest) |
+| CP-28, CP-30, CP-31, CP-32 | 13 | 13 | frontend/src/texto.test.ts (Vitest) |
+| CP-33 | 4 | 4 | test_t23_pantallas_sin_compilar.py |
 
-Sin prueba automática: **CP-21** (aviso de carga, manual con captura del 29 nov), **CP-22** (la cuenta es automática; el texto «Sin resultados» se verificó a mano) y **CP-01, CP-02, CP-04, CP-05** (modelo y CSV, T-02 y T-03 pendientes). CP-07 agrupa las pruebas del agente, las sugerencias y las decisiones, porque su descripción citada cubre esos archivos.
+Verificados a mano con Playwright y capturas (30 nov): foco al título, «Saltar al contenido», aviso de error con «Reintentar», un enlace por fila, la lista recuerda 30 % y página 2 al volver, «Copiar mensaje» (CP-27, CP-28, CP-29, CP-31). Sin prueba automática: **CP-29** (memoria de la lista), **CP-21** (aviso de carga, manual con captura del 29 nov), **CP-22** (la cuenta es automática; el texto «Sin resultados» se verificó a mano) y **CP-01, CP-02, CP-04, CP-05** (modelo y CSV, T-02 y T-03 pendientes). CP-07 agrupa las pruebas del agente, las sugerencias y las decisiones, porque su descripción citada cubre esos archivos.
 
 ## Defectos y hallazgos
 1. **Numeración repetida (corregido):** mi archivo de acceso se había llamado `test_t15_acceso.py`, pero T-15 es la pantalla de reglas. Pasó a `test_t19_acceso.py` y se agregaron T-19 y T-20 a `docs/05-tareas.md`.
 2. **Pruebas sin su CP-xx (corregido):** las 21 pruebas de acceso no llevaban el comentario; ya lo llevan.
 3. **Hallazgo del evaluador sobre el asistente (30 nov):** en su mayor parte ya estaba resuelto (tiempo máximo de 25 s, un reintento, caché y último error). Se agregó lo que faltaba (RF-12, T-21): insignia de origen, modo efectivo en `/api/asistente/estado` y huella de reglas en la caché.
-4. **Sin defectos de código** encontrados en esta ejecución.
+4. **Evaluación de UX/UI (7,4 / 10) y sus hallazgos (30 nov):** se corrigió todo lo que era cierto (RF-13, T-23). Eran falsos: «`frontend/dist` no está en el repositorio» (sí está, 11 archivos) y «Poppins se pide a Google» (ya resuelto el 29 nov).
+5. **Sin defectos de código** encontrados en esta ejecución.
 
 ## Evidencia
 ```
 platform linux -- Python 3.10.12, pytest-9.2.0, pluggy-1.7.0 -- /usr/bin/python3
 rootdir: /sessions/rcw-01r4gyqzcqxgmrj97yxztya3/mnt/Reto-Millennium
 ============================= 100 passed in 13.39s =============================
-frontend: Test Files 2 passed (2) · Tests 14 passed (14)
+frontend: Test Files 4 passed (4) · Tests 35 passed (35)
 ```
 
 ## Métrica del modelo (leída de `salidas/`, sin recalcular)
@@ -75,5 +79,6 @@ La aplicación pasa todo lo que hoy está automatizado. **Se recomienda liberarl
 | RF-10 | REQ-004 | HU-004 | CA-10..CA-14 | CP-10..CP-17 | DP-010 | test_t19_acceso.py | Sí |
 | RF-11 | REQ-005 | HU-005 | CA-15..CA-17 | CP-18..CP-22 | DP-018 | paginacion.test.ts (+ manual CP-21, CP-22) | Sí (parcial) |
 | RF-12 | REQ-006 | HU-006 | CA-18..CA-20 | CP-23..CP-25 | DP-023 | test_t21_transparencia.py, origen.test.ts (+ captura de la insignia) | Sí |
+| RF-13 | REQ-007 | HU-007 | CA-21..CA-27 | CP-27..CP-33 | DP-027 | rutas.test.ts, texto.test.ts, test_t23_pantallas_sin_compilar.py (+ capturas) | Sí (CP-29 manual) |
 
-**Huecos conocidos:** REQ-001 a REQ-003 no tienen historia de usuario (`docs/historias/` solo tiene HU-004 y HU-005); solo RF-10, RF-11 y RF-12 tienen datos DP propios; hay pruebas sin CP (`test_t06_servidor.py`, `test_explicacion_respaldo.py`).
+**Huecos conocidos:** REQ-001 a REQ-003 no tienen historia de usuario (`docs/historias/` solo tiene HU-004 y HU-005); solo RF-10 a RF-13 tienen datos DP propios; hay pruebas sin CP (`test_t06_servidor.py`, `test_explicacion_respaldo.py`).

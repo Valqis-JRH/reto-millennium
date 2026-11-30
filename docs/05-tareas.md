@@ -27,6 +27,8 @@ Una tarea = un requisito = un commit con sus pruebas pasando. `[P]` = se puede h
 | ✅ T-19 | Acceso por usuario y rol: `/api/sesion`, permisos por rol, autor en decisiones y cambios, escritura segura, pantalla de ingreso | RF-10 | CP-10..CP-17 | T-14, T-15 | Backend y Frontend | A | |
 | ✅ T-20 | Lista de 10 en 10 y aviso de carga de la explicación | RF-11 | CP-18..CP-22 | T-12, T-13 | Frontend | B | |
 | ✅ T-21 | Transparencia del asistente: insignia «Asistente de IA» / «Respaldo, sin IA», modo efectivo en `/api/asistente/estado`, caché con huella de reglas | RF-12 | CP-23..CP-25 | T-10, T-13 | Backend y Frontend | B | |
+| ✅ T-22 | Ignorar en Git los archivos del modelo real con datos de contratos (`contratos_1nov.csv`, `razones_1nov.csv`) | RN-09, RNF-02 | CP-26 | T-04 | Calidad | A | |
+| ✅ T-23 | Pulido de UX y accesibilidad: título y foco por pantalla, «Saltar al contenido», ruta inexistente, errores visibles, insignias en la cabecera, un enlace por fila, la lista recuerda capacidad y página, textos y porcentajes, confirmación honesta y «Copiar mensaje», límites en Reglas, aviso sin pantallas compiladas | RF-13 | CP-27..CP-33 | T-12, T-13, T-15 | Frontend y Backend | A | |
 
 ## Ruta crítica para la demo
 T-00 → T-06 (sobre datos sintéticos) → T-08 / T-09 → T-10 → T-11 → T-12 / T-13 → T-16 → T-17.

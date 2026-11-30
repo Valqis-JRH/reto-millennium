@@ -51,6 +51,7 @@ export interface Decision {
   gestor?: string | null; gestor_nombre?: string | null;
 }
 export type Rol = "asesor" | "jefe";
+export type OrigenDatos = "sintetico" | "modelo";
 export interface Sesion { usuario: string; nombre: string; rol: Rol }
 export interface Asistente { accion_id: string; explicacion: string; mensaje: string; herramientas: string[]; origen: "agente" | "respaldo" }
 
@@ -111,6 +112,8 @@ export const api = {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo),
     }),
   reglas: () => pedir<Reglas>("/api/reglas"),
+  estado: () => pedir<{ origen_datos: OrigenDatos; contratos: number }>("/api/estado"),
+  estadoAsistente: () => pedir<{ modo: "agente" | "respaldo"; motivo_respaldo: string | null }>("/api/asistente/estado"),
   guardarReglas: (cambios: Partial<Record<CampoRegla, number>>) =>
     pedir<{ reglas: Reglas; requiere_recalculo: boolean }>("/api/reglas", {
       method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cambios),
@@ -138,6 +141,8 @@ export const diaMes = (iso: string) => { const f = fecha(iso); return `${f.getDa
 export const diaSemanaMes = (iso: string) => { const f = fecha(iso); return `${DIAS_LARGOS[f.getDay()]} ${f.getDate()} ${MESES[f.getMonth()]}`; };
 export const hora = (iso: string) => { const h = iso.slice(11, 16); return h.startsWith("0") ? h.slice(1) : h; };
 export const sumarDias = (iso: string, dias: number) => { const f = fecha(iso); f.setDate(f.getDate() + dias); return f; };
-export const pct = (x: number) => `${Math.round(x * 100)}%`;
+// Porcentaje para leer: con espacio de no separación antes de «%» (RAE, CLAUDE.md). Para estilos CSS usar pctCss.
+export const pct = (x: number) => `${Math.round(x * 100)}\u00A0%`;
+export const pctCss = (x: number) => `${Math.round(x * 100)}%`;
 export const dias = (n: number) => `${n} ${Math.abs(n) === 1 ? "día" : "días"}`;
 export const decimal = (x: number) => x.toFixed(1).replace(".", ",");

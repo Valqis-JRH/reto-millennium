@@ -2,7 +2,7 @@
 from datetime import datetime, timedelta
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -310,10 +310,27 @@ def cambiar_acciones(cuerpo: list[CambioAccion], usuario: dict = Depends(solo_je
 
 
 # Pantallas ya compiladas (frontend/dist). Cualquier ruta que no sea /api devuelve la app.
+SIN_PANTALLAS = """<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Faltan las pantallas</title>
+<meta name="viewport" content="width=device-width, initial-scale=1"></head>
+<body style="font-family: system-ui, sans-serif; max-width: 640px; margin: 64px auto; padding: 0 24px; color: #111C46">
+<h1>Faltan las pantallas compiladas</h1>
+<p>El servidor funciona, pero no encuentra la carpeta <code>frontend/dist</code>. Para crearla:</p>
+<pre style="background: #F4F6F9; padding: 12px; border-radius: 8px">cd frontend
+npm install
+npm run build</pre>
+<p>Luego recarga esta página. La API sigue disponible en <code>/api</code>.</p>
+</body></html>"""
+
 if FRONTEND_DIST.exists():
     app.mount("/assets", StaticFiles(directory=FRONTEND_DIST / "assets"), name="assets")
 
-    @app.get("/{ruta:path}", include_in_schema=False)
-    def app_web(ruta: str):
-        archivo = FRONTEND_DIST / ruta
-        return FileResponse(archivo if ruta and archivo.is_file() else FRONTEND_DIST / "index.html")
+
+@app.get("/{ruta:path}", include_in_schema=False)
+def app_web(ruta: str):
+    """Entrega la app. Si faltan las pantallas, explica cómo compilarlas. Nunca entrega archivos fuera de frontend/dist."""
+    dist = FRONTEND_DIST.resolve()
+    if not (dist / "index.html").is_file():
+        return HTMLResponse(SIN_PANTALLAS, status_code=503)
+    archivo = (dist / ruta).resolve()
+    dentro = archivo == dist or dist in archivo.parents
+    return FileResponse(archivo if ruta and dentro and archivo.is_file() else dist / "index.html")

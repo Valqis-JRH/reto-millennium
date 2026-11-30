@@ -18,6 +18,7 @@ ubicaciones y con aprobación humana de cada acción.
 | Acceso por usuario y rol, con autor en cada decisión (ampliación del 29 nov) | Inicio de sesión corporativo (SSO) y cambio de clave desde la pantalla |
 | Lista de contratos de 10 en 10 y aviso de carga (ampliación del 29 nov) | |
 | Transparencia del asistente: insignia de origen y modo efectivo (ampliación del 30 nov, hallazgo del evaluador) | |
+| Pulido de UX y accesibilidad de las 3 pantallas (ampliación del 30 nov, evaluación de UX/UI) | Filtro por estado y contador de avance; vista previa del impacto antes de guardar; deshacer decisiones |
 
 ## 2. Actores y reglas del negocio
 | Actor | Externo o interno | Qué quiere lograr |
@@ -56,6 +57,7 @@ ubicaciones y con aprobación humana de cada acción.
 | RF-10 | Iniciar sesión con usuario y rol; solo el jefe cambia reglas; cada decisión y cambio queda con su autor | RN-10 | CA-10..CA-14 (HU-004): sin sesión no se ve nada; el asesor recibe 403 al cambiar reglas; el historial dice quién |
 | RF-11 | Mostrar la lista de contratos de 10 en 10 y avisar mientras el asistente prepara la explicación | — | CA-15..CA-17 (HU-005): páginas de 10 con contador; la explicación no cambia de texto sin aviso |
 | RF-12 | Decir con claridad si la explicación viene del asistente de IA o del respaldo, mostrar el modo efectivo del asistente y no reutilizar mensajes guardados cuando cambian las reglas que los afectan | RN-08 | CA-18..CA-20 (HU-006): insignia visible; `/api/asistente/estado` dice el modo; un cambio de reglas de contacto vuelve a generar el mensaje |
+| RF-13 | Navegar con teclado y lector de pantalla, ver el estado del sistema y textos correctos en las 3 pantallas; aviso claro si faltan las pantallas compiladas | RNF-03 | CA-21..CA-27 (HU-007): título y foco por pantalla; errores visibles con «Reintentar»; un enlace por fila; «del 2 al 15»; «20 %»; aprobar dice que no se envía nada; límites visibles en Reglas |
 
 ## 4. Requisitos no funcionales
 | Código | Tipo | Requisito |

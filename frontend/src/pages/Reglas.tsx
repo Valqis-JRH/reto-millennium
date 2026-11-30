@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { AccionCatalogo, api, CampoRegla, pct, Reglas } from "../api";
+import { rangoTexto } from "../texto";
 
 const PARAMETROS: { campo: CampoRegla; titulo: string; desc: string }[] = [
   { campo: "umbral_dias_atraso", titulo: "Atraso que cuenta como mora", desc: "Días de atraso desde los que una cuota se considera mala." },
@@ -71,8 +72,10 @@ export default function ReglasPagina({ puedeEditar }: { puedeEditar: boolean }) 
       <div>
         <h1>Reglas de negocio</h1>
         <p className="subtitulo ancho-lectura">
-          Si cambia la definición de atraso, el horizonte o la capacidad del equipo, se ajusta aquí y el modelo recalcula las
-          probabilidades. No hace falta rehacer la aplicación.
+          Si cambia la definición de atraso, el horizonte o la capacidad del equipo, se ajusta aquí sin tocar el código. El
+          porcentaje a priorizar se aplica de inmediato. Un cambio de atraso u horizonte cambia lo que el modelo predice: con los
+          datos de demostración se recalcula aquí mismo; con el modelo real hay que volver a ejecutar el notebook, y la pantalla
+          lo avisa.
         </p>
       </div>
 
@@ -82,24 +85,27 @@ export default function ReglasPagina({ puedeEditar }: { puedeEditar: boolean }) 
         </div>
       )}
 
-      {aviso && <div role="status" className={aviso.tipo === "ok" ? "confirmacion" : "aviso-error"}>{aviso.texto}</div>}
+      {aviso && <div role={aviso.tipo === "ok" ? "status" : "alert"} className={aviso.tipo === "ok" ? "confirmacion" : "aviso-error"}>{aviso.texto}</div>}
 
-      <section className="parametros">
+      <fieldset className="parametros" disabled={ocupado || !puedeEditar}>
+        <legend className="solo-lectores">Valores de la regla de negocio</legend>
         {PARAMETROS.map(({ campo, titulo, desc }) => (
-          <div className="tarjeta parametro" key={campo}>
+          <div className="tarjeta parametro" key={campo} role="group" aria-labelledby={`titulo-${campo}`} aria-describedby={`rango-${campo}`}>
             <div>
-              <h2 className="titulo-parametro">{titulo}</h2>
+              <h2 className="titulo-parametro" id={`titulo-${campo}`}>{titulo}</h2>
               <p className="tenue pequeno">{desc}</p>
             </div>
             <div className="control-parametro">
-              <button className="boton-paso" aria-label={`Bajar ${titulo.toLowerCase()}`} onClick={() => cambiar(campo, -1)} disabled={ocupado || !puedeEditar}>−</button>
-              <span className="valor-parametro numero">{mostrar(campo, borrador[campo])}</span>
-              <button className="boton-paso" aria-label={`Subir ${titulo.toLowerCase()}`} onClick={() => cambiar(campo, 1)} disabled={ocupado || !puedeEditar}>+</button>
-              <span className="tenue pequeno">Regla del reto: {mostrar(campo, reglas.regla_del_reto[campo])}</span>
+              <button className="boton-paso" aria-label={`Bajar ${titulo.toLowerCase()}`} aria-describedby={`rango-${campo}`}
+                onClick={() => cambiar(campo, -1)} disabled={borrador[campo] <= reglas.limites[campo][0] + 1e-9}>−</button>
+              <span className="valor-parametro numero" aria-live="polite">{mostrar(campo, borrador[campo])}</span>
+              <button className="boton-paso" aria-label={`Subir ${titulo.toLowerCase()}`} aria-describedby={`rango-${campo}`}
+                onClick={() => cambiar(campo, 1)} disabled={borrador[campo] >= reglas.limites[campo][1] - 1e-9}>+</button>
+              <span className="tenue pequeno" id={`rango-${campo}`}>{rangoTexto(campo, reglas.limites[campo])}. Regla del reto: {mostrar(campo, reglas.regla_del_reto[campo])}</span>
             </div>
           </div>
         ))}
-      </section>
+      </fieldset>
 
       {puedeEditar && <div className="botones-reglas">
         <button className="boton-principal ancho-auto" onClick={() => aplicar(borrador)} disabled={ocupado || sinCambios}>
@@ -108,6 +114,7 @@ export default function ReglasPagina({ puedeEditar }: { puedeEditar: boolean }) 
         <button className="boton-terciario ancho-auto" onClick={() => aplicar(reglas.regla_del_reto)} disabled={ocupado || esDelReto}>
           Restaurar regla del reto
         </button>
+        {!sinCambios && !ocupado && <span className="aviso-pendiente" role="status">Tienes cambios sin aplicar.</span>}
         <span className="tenue pequeno">Cada cambio queda registrado con su fecha y quién lo hizo.</span>
       </div>}
 

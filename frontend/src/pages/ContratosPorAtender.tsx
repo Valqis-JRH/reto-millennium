@@ -1,36 +1,41 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
-import { api, ContratoFila, diaMes, dias, ListaContratos, MESES_LARGOS, pct, sumarDias } from "../api";
+import { api, ContratoFila, diaMes, dias, ListaContratos, pct, pctCss } from "../api";
+import { frasePeriodo, periodo } from "../texto";
 import { ir } from "../App";
 import { Chip, EstadoAccionChip, FuenteChip, NivelChip } from "../ui";
 import { paginar, POR_PAGINA } from "../paginacion";
 
 const OPCIONES = [0.1, 0.2, 0.3];
 
-function periodo(corte: string, horizonte: number, largo: boolean) {
-  const desde = sumarDias(corte, 1), hasta = sumarDias(corte, horizonte);
-  const mes = (f: Date) => (largo ? MESES_LARGOS : ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"])[f.getMonth()];
-  const unir = largo ? " de " : " ";
-  return desde.getMonth() === hasta.getMonth()
-    ? `${desde.getDate()} al ${hasta.getDate()}${unir}${mes(hasta)}`
-    : `${desde.getDate()}${unir}${mes(desde)} al ${hasta.getDate()}${unir}${mes(hasta)}`;
-}
+// La lista recuerda capacidad, página y búsqueda mientras la app está abierta (al volver del detalle).
+const memoria: { pct: number | null; pctRegla: number | null; pagina: number; busqueda: string } = { pct: null, pctRegla: null, pagina: 1, busqueda: "" };
 
 export default function ContratosPorAtender() {
-  const [pctSel, setPctSel] = useState<number | null>(null);
-  const [pctRegla, setPctRegla] = useState<number | null>(null);
+  const [pctSel, setPctSel] = useState<number | null>(memoria.pct);
+  const [pctRegla, setPctRegla] = useState<number | null>(memoria.pctRegla);
   const [datos, setDatos] = useState<ListaContratos | null>(null);
   const [error, setError] = useState("");
-  const [busqueda, setBusqueda] = useState("");
-  const [pagina, setPagina] = useState(1);
+  const [busqueda, setBusqueda] = useState(memoria.busqueda);
+  const [pagina, setPagina] = useState(memoria.pagina);
 
   useEffect(() => {
-    if (pctSel === null) {
-      api.reglas().then((r) => { setPctSel(r.pct_priorizado); setPctRegla(r.pct_priorizado); }).catch(() => setPctSel(0.2));
-      return;
-    }
+    api.reglas().then((r) => {
+      const cambio = memoria.pctRegla !== null && Math.abs(memoria.pctRegla - r.pct_priorizado) > 1e-9;
+      memoria.pctRegla = r.pct_priorizado;
+      setPctRegla(r.pct_priorizado);
+      if (cambio) { setPctSel(r.pct_priorizado); setPagina(1); }   // el jefe cambió la regla: manda la nueva
+      else setPctSel((p) => p ?? r.pct_priorizado);
+    }).catch(() => setPctSel((p) => p ?? 0.2));
+  }, []);
+
+  useEffect(() => {
+    if (pctSel === null) return;
+    memoria.pct = pctSel;
     setError("");
     api.contratos(pctSel).then(setDatos).catch((e: Error) => setError(e.message));
   }, [pctSel]);
+
+  useEffect(() => { memoria.pagina = pagina; memoria.busqueda = busqueda; }, [pagina, busqueda]);
 
   const filtrados = useMemo(() => {
     if (!datos) return [];
@@ -48,6 +53,7 @@ export default function ContratosPorAtender() {
   const opciones = pctRegla !== null && !OPCIONES.some((o) => Math.abs(o - pctRegla) < 1e-9)
     ? [...OPCIONES, pctRegla].sort((a, b) => a - b) : OPCIONES;
   const largo = periodo(datos.fecha_corte, datos.horizonte_dias, true);
+  const anuncio = `${datos.priorizados} contratos a atender primero (${pct(datos.pct_priorizado)}). ${filtrados.length === 0 ? "Sin resultados" : `Mostrando ${desde} a ${hasta} de ${filtrados.length}, página ${paginaActual} de ${totalPaginas}`}.`;
   const corto = periodo(datos.fecha_corte, datos.horizonte_dias, false);
 
   return (
@@ -60,7 +66,7 @@ export default function ContratosPorAtender() {
           <p className="sobretitulo">Cuotas del {largo}</p>
           <h1>¿A quién atiendo primero?</h1>
           <p className="subtitulo">
-            Cada contrato tiene 2 cuotas entre el {largo}. Están ordenados de mayor a menor probabilidad de que alguna
+            {frasePeriodo(datos.fecha_corte, datos.horizonte_dias)} Están ordenados de mayor a menor probabilidad de que alguna
             se pague con {datos.umbral_dias_atraso} días o más de atraso, o no se pague.
           </p>
         </div>
@@ -85,10 +91,11 @@ export default function ContratosPorAtender() {
         <div className="tarjeta">
           <p className="etiqueta">Uso del vehículo (GPS)</p>
           <p className="cifra">{datos.resumen.caida_uso_mayor_30} <small>vehículos</small></p>
-          <p className="etiqueta sin-margen">trabajan 30% menos de lo normal</p>
+          <p className="etiqueta sin-margen">trabajan 30&nbsp;% menos de lo normal</p>
         </div>
       </section>
 
+      <p className="solo-lectores" aria-live="polite">{anuncio}</p>
       <section className="panel" aria-label="Contratos por riesgo">
         <div className="panel-cabecera">
           <h2>Contratos por riesgo</h2>
@@ -140,13 +147,13 @@ function Fila({ c }: { c: ContratoFila }) {
     <div className={`tabla-fila${c.priorizado ? "" : " no-priorizada"}`} role="row">
       <span className="tenue numero">{c.ranking}</span>
       <span>
-        <a href={destino} className="codigo">{c.codigo_cliente}</a>
+        <span className="codigo">{c.codigo_cliente}</span>
         {c.proxima_cuota && <span className="bloque pequeno tenue">Cuota {c.proxima_cuota.n_cuota} vence el {diaMes(c.proxima_cuota.fecha_esperada)}</span>}
         {c.ya_en_atraso && <span className="bloque margen-chip"><Chip tipo="alto">{dias(c.max_dias_vencida)} de atraso</Chip></span>}
       </span>
       <span className="probabilidad">
         <strong className="numero">{pct(c.probabilidad)}</strong>
-        <span className={`barra-prob ${c.nivel}`}><span style={{ width: pct(c.probabilidad) }} /></span>
+        <span className={`barra-prob ${c.nivel}`}><span style={{ width: pctCss(c.probabilidad) }} /></span>
         <NivelChip nivel={c.nivel} />
       </span>
       <span className="senal"><FuenteChip fuente={c.fuente_principal} /><span>{c.senal_principal}</span></span>

@@ -30,6 +30,8 @@ pip install -r requirements.txt
 python -m uvicorn backend.main:app --port 8000
 ```
 
+Pruebas: `python -m pytest -q` (backend) y, con Node.js, `cd frontend && npm install && npm test` (funciones de las pantallas).
+
 Abrir **http://localhost:8000**.
 
 - **Usuarios (obligatorio):** crear `.env` a partir de `.env.example` y poner en `USUARIOS` al menos un asesor y un jefe (`usuario:clave:rol:Nombre`, separados por «;»). Sin esa variable nadie puede entrar. Solo el rol `jefe` cambia las reglas.

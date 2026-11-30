@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { etiquetaOrigen } from "../origen";
-import { AccionAplica, api, Asistente, Cuota, decimal, Detalle, diaMes, dias, diaSemanaMes, fecha, hora, PuntoLinea, pct, SemanaUso } from "../api";
+import { textoRegistro } from "../texto";
+import { AccionAplica, api, Asistente, Cuota, decimal, Detalle, diaMes, dias, diaSemanaMes, fecha, hora, PuntoLinea, pct, pctCss, SemanaUso } from "../api";
 import { EfectoChip, Flecha, FuenteChip, NOMBRE_NIVEL } from "../ui";
 
 const COLOR_NIVEL = { alto: "#B42318", medio: "#8A5A00", bajo: "#6B7A8C" } as const;
@@ -8,11 +9,12 @@ const COLOR_NIVEL = { alto: "#B42318", medio: "#8A5A00", bajo: "#6B7A8C" } as co
 export default function DetallePagina({ codigo }: { codigo: string }) {
   const [d, setD] = useState<Detalle | null>(null);
   const [error, setError] = useState("");
+  const [intento, setIntento] = useState(0);
 
   useEffect(() => {
     setD(null); setError("");
     api.detalle(codigo).then(setD).catch((e: Error) => setError(e.message));
-  }, [codigo]);
+  }, [codigo, intento]);
 
   return (
     <div className="pagina">
@@ -20,8 +22,14 @@ export default function DetallePagina({ codigo }: { codigo: string }) {
         <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 L5 8 L10 13" fill="none" stroke="currentColor" strokeWidth="2" /></svg>
         Volver a contratos por atender
       </a>
-      {error && <div className="estado-mensaje error sin-margen">No se pudo cargar el contrato {codigo}. {error}</div>}
-      {!d && !error && <div className="estado-mensaje sin-margen">Cargando contrato…</div>}
+      {error && (
+        <div className="aviso-error" role="alert">
+          <h1 className="titulo-error">No se pudo cargar el contrato {codigo}</h1>
+          <p>{error}</p>
+          <button className="boton-secundario" onClick={() => setIntento((n) => n + 1)}>Reintentar</button>
+        </div>
+      )}
+      {!d && !error && <div className="estado-mensaje sin-margen" role="status">Cargando contrato…</div>}
       {d && <Contenido d={d} alCambiar={setD} />}
     </div>
   );
@@ -56,7 +64,7 @@ function Contenido({ d, alCambiar }: { d: Detalle; alCambiar: (d: Detalle) => vo
           <LineaDeTiempo puntos={d.linea_de_tiempo} />
         </div>
         <div className="riesgo">
-          <div className="anillo" style={{ background: `conic-gradient(${COLOR_NIVEL[c.nivel]} 0 ${pct(c.probabilidad)}, #EDF1F6 ${pct(c.probabilidad)} 100%)` }}>
+          <div className="anillo" style={{ background: `conic-gradient(${COLOR_NIVEL[c.nivel]} 0 ${pctCss(c.probabilidad)}, #EDF1F6 ${pctCss(c.probabilidad)} 100%)` }}>
             <div className="anillo-centro">{pct(c.probabilidad)}</div>
           </div>
           <div>
@@ -229,16 +237,21 @@ function QueHacer({ d, alCambiar, sel, setSel, asist, cargando }: PropsQueHacer)
           {cargando && !asist
             ? <div className="mensaje-cargando">El asistente está revisando el contrato…</div>
             : <textarea rows={5} value={mensaje} onChange={(e) => setMensaje(e.target.value)} aria-label="Texto de la acción" />}
-          <span className="pequeno">Revísalo y ajústalo antes de aprobar. Se guarda tal como quede.</span>
+          <span className="fila-ayuda">
+            <span className="pequeno">Revísalo y ajústalo antes de aprobar. Se guarda tal como quede.</span>
+            {mensaje && <CopiarMensaje texto={mensaje} />}
+          </span>
         </div>
       )}
 
       {d.decision ? (
-        <div className="confirmacion">
+        <div className="confirmacion" role="status">
           {d.decision.decision === "aprobada"
             ? <>Aprobada: <strong>{aplican.find((a) => a.id === d.decision?.accion_id)?.nombre ?? accion.nombre}</strong>. Queda registrada{d.decision.gestor_nombre ? <> a nombre de <strong>{d.decision.gestor_nombre}</strong></> : null}.</>
             : <>Descartada{d.decision.gestor_nombre ? <> por <strong>{d.decision.gestor_nombre}</strong></> : null}: no se hará nada con este contrato por ahora.</>}
+          <span className="bloque pequeno">{textoRegistro(d.decision)}</span>
           {d.decision.mensaje && <span className="bloque pequeno mensaje-aprobado">{d.decision.mensaje}</span>}
+          {d.decision.mensaje && <CopiarMensaje texto={d.decision.mensaje} />}
           {d.decision.nota && <span className="bloque pequeno">Nota: {d.decision.nota}</span>}
         </div>
       ) : (
@@ -331,5 +344,23 @@ function UsoVehiculo({ semanas }: { semanas: SemanaUso[] }) {
         <span><i className="muestra barra-sin-senal" />Sin señal GPS (no significa parado)</span>
       </div>
     </section>
+  );
+}
+
+function CopiarMensaje({ texto }: { texto: string }) {
+  const [estado, setEstado] = useState<"listo" | "copiado" | "error">("listo");
+  const copiar = async () => {
+    try {
+      await navigator.clipboard.writeText(texto);
+      setEstado("copiado");
+    } catch {
+      setEstado("error");
+    }
+    window.setTimeout(() => setEstado("listo"), 2500);
+  };
+  return (
+    <button type="button" className="boton-secundario boton-copiar" onClick={copiar} aria-live="polite">
+      {estado === "copiado" ? "Copiado" : estado === "error" ? "No se pudo copiar, selecciona el texto" : "Copiar mensaje"}
+    </button>
   );
 }
