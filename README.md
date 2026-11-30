@@ -65,6 +65,11 @@ respuesta trae ubicaciones), explicación de respaldo y agente (con un Claude si
   fallar, o no hay conexión o saldo, se usa un texto de respaldo que siempre cumple las reglas.
 - **Datos enviados:** solo códigos anonimizados y señales agregadas. Nunca el archivo de pagos, coordenadas ni direcciones.
 - **Costo estimado:** menos de USD 0,002 por contrato. Cada contrato y acción se consulta una sola vez.
+- **Quién decide:** el asesor. El agente sugiere una acción del catálogo, no la ejecuta, y cualquier medida sobre el vehículo
+  la decide Millennium.
+
+El proyecto usa dos agentes con roles distintos, el que ayudó a construirlo y este, que va dentro de la aplicación.
+El detalle de cada uno está en [`docs/08-uso-de-agentes-ia.md`](docs/08-uso-de-agentes-ia.md).
 
 ## Modelo y resultados
 
@@ -103,7 +108,7 @@ Los datos de Millennium son **confidenciales** (Ley 29733) y no están en este r
 | `salidas/` | Predicción y resultados del modelo |
 | `data_sintetica/` | Datos ficticios para la demostración y las pruebas |
 | `tests/` | Pruebas automáticas |
-| `docs/` | Problema, análisis, diseño, plan técnico, tareas y metodología |
+| `docs/` | Problema, análisis, diseño, plan técnico, tareas, metodología y uso de agentes de IA |
 | `prototipo/` | Capturas y código del prototipo de pantallas |
 
 ## Privacidad y reglas de negocio
@@ -133,7 +138,8 @@ npm run build   # actualiza frontend/dist
 ```
 
 La metodología de trabajo (desarrollo guiado por especificaciones, trazabilidad de requisitos a pruebas) está en
-`docs/00-metodo-sdd.md`.
+`docs/00-metodo-sdd.md`. El uso de agentes de IA, tanto en la construcción como dentro del producto, está en
+`docs/08-uso-de-agentes-ia.md`.
 
 ## Licencia
 
