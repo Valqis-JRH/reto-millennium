@@ -3,7 +3,10 @@ export type Ruta =
   | { vista: "contratos" }
   | { vista: "detalle"; codigo: string }
   | { vista: "reglas" }
-  | { vista: "no_encontrada" };
+  | { vista: "no_encontrada" }
+  | { vista: "sin_permiso" };
+
+export type RolPantalla = "asesor" | "jefe";
 
 const CODIGO_VALIDO = /^[A-Za-z0-9-]{1,20}$/;
 
@@ -23,8 +26,21 @@ export function tituloDe(r: Ruta): string {
     case "contratos": return "Contratos por atender";
     case "reglas": return "Reglas de negocio";
     case "detalle": return `Contrato ${r.codigo}`;
+    case "sin_permiso": return "Solo para el jefe de cobranzas";
     default: return "Página no encontrada";
   }
 }
 
 export const tituloPestana = (r: Ruta) => `${tituloDe(r)} | Millennium, prioridad de cobranza`;
+
+/** La pantalla de Reglas es solo para el jefe (REQ-004, CA-13). El resto lo ven todos. */
+export function rutaSegunRol(r: Ruta, rol: RolPantalla): Ruta {
+  return r.vista === "reglas" && rol !== "jefe" ? { vista: "sin_permiso" } : r;
+}
+
+export const MENU: { href: string; texto: string; soloJefe: boolean }[] = [
+  { href: "#/", texto: "Contratos por atender", soloJefe: false },
+  { href: "#/reglas", texto: "Reglas de negocio", soloJefe: true },
+];
+
+export const menuPara = (rol: RolPantalla) => MENU.filter((m) => !m.soloJefe || rol === "jefe");

@@ -1,0 +1,38 @@
+{
+  "codigo": "DP-047",
+  "casos": [
+    "CP-47"
+  ],
+  "descripcion": "Qué pantallas ve cada rol.",
+  "casos_ruta": [
+    {
+      "rol": "asesor",
+      "hash": "#/reglas",
+      "vista": "sin_permiso"
+    },
+    {
+      "rol": "jefe",
+      "hash": "#/reglas",
+      "vista": "reglas"
+    },
+    {
+      "rol": "asesor",
+      "hash": "#/",
+      "vista": "contratos"
+    },
+    {
+      "rol": "asesor",
+      "hash": "#/contrato/CLI99001",
+      "vista": "detalle"
+    }
+  ],
+  "menu": {
+    "asesor": [
+      "Contratos por atender"
+    ],
+    "jefe": [
+      "Contratos por atender",
+      "Reglas de negocio"
+    ]
+  }
+}

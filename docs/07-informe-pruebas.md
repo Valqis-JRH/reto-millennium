@@ -12,8 +12,8 @@ Python 3.10.12, pytest 9.2.0, Node con Vitest 2.1.9. Datos de demostración (`da
 | | Total | Aprobadas | Fallidas | Omitidas | % aprobación |
 | --- | --- | --- | --- | --- | --- |
 | pytest (modelo, CSV, generador y backend) | 172 | 172 | 0 | 0 | 100 % |
-| Vitest (paginación, origen, rutas, textos y filtro) | 42 | 42 | 0 | 0 | 100 % |
-| **Total** | **214** | **214** | **0** | **0** | **100 %** |
+| Vitest (paginación, origen, rutas, roles, textos y filtro) | 48 | 48 | 0 | 0 | 100 % |
+| **Total** | **220** | **220** | **0** | **0** | **100 %** |
 
 ## Resultado por CP (pruebas que lo citan)
 | CP | Pruebas | Aprobadas | Archivos |
@@ -48,6 +48,7 @@ Python 3.10.12, pytest 9.2.0, Node con Vitest 2.1.9. Datos de demostración (`da
 | CP-18, CP-19, CP-20, CP-22 (parte) | 11 | 11 | frontend/src/paginacion.test.ts |
 | CP-23 | 3 | 3 | frontend/src/origen.test.ts |
 | CP-27 | 8 | 8 | frontend/src/rutas.test.ts |
+| CP-47 | 6 | 6 | frontend/src/rutas.test.ts |
 | CP-28, CP-30, CP-31, CP-32 | 13 | 13 | frontend/src/texto.test.ts |
 | CP-41 | 7 | 7 | frontend/src/filtros.test.ts |
 
@@ -68,7 +69,7 @@ Python 3.10.12, pytest 9.2.0, Node con Vitest 2.1.9. Datos de demostración (`da
 ## Evidencia
 ```
 pytest: 172 passed
-frontend: Test Files 5 passed (5) · Tests 42 passed (42)
+frontend: Test Files 5 passed (5) · Tests 48 passed (48)
 ```
 
 ## Métrica del modelo (leída de `salidas/`, sin recalcular)
@@ -91,7 +92,7 @@ Todo lo automatizado pasa y la cadena de trazabilidad está completa para RF-01 
 | RF-05 | REQ-002 | HU-002 | CA-05 | CP-06, CP-08 | `data_sintetica/` | test_t09_detalle.py | Sí |
 | RF-06, RF-07 | REQ-002 | HU-002 | CA-06, CA-07 | CP-07, CP-34 | `data_sintetica/` | test_acciones_aplicables.py, test_sugerencias.py, test_t10_agente.py, test_explicacion_respaldo.py | Sí |
 | RF-08, RF-09 | REQ-003, REQ-011 | HU-003 | CA-08, CA-09 | CP-03, CP-07, CP-46 | `data_sintetica/` | test_t14_reglas.py, test_t27_recalculo.py | Sí |
-| RF-10 | REQ-004 | HU-004 | CA-10..CA-14 | CP-10..CP-17 | DP-010 | test_t19_acceso.py | Sí |
+| RF-10 | REQ-004 | HU-004 | CA-10..CA-14 | CP-10..CP-17, CP-47 | DP-010, DP-047 | test_t19_acceso.py, rutas.test.ts | Sí |
 | RF-11 | REQ-005 | HU-005 | CA-15..CA-17 | CP-18..CP-22 | DP-018 | paginacion.test.ts (+ manual CP-21, CP-22) | Sí |
 | RF-12 | REQ-006 | HU-006 | CA-18..CA-20 | CP-23..CP-25 | DP-023 | test_t21_transparencia.py, origen.test.ts | Sí |
 | RF-13 | REQ-007 | HU-007 | CA-21..CA-27 | CP-27..CP-33 | DP-027 | rutas.test.ts, texto.test.ts, test_t23_pantallas_sin_compilar.py (+ manual CP-29) | Sí |

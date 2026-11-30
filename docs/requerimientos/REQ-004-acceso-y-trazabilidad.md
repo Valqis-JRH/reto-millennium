@@ -49,3 +49,6 @@ Inicio de sesión corporativo (SSO), cambio de clave desde la pantalla, varios p
 
 ## Criterios generales de aceptación
 CA-10 a CA-14 en `docs/historias/HU-004.md`; casos CP-10 a CP-17 en `docs/pruebas/casos-prueba.md`; pruebas en `tests/test_t19_acceso.py`; datos en `tests/datos/DP-010-acceso.json`.
+
+## Actualización (30 nov, 7 p. m., pedido de Joseph)
+El asesor **no ve** la pantalla de Reglas: el menú solo muestra «Reglas de negocio» al jefe, y si un asesor abre esa dirección ve «Esta pantalla es solo para el jefe de cobranzas». El servidor sigue sin dejarle cambiar reglas, catálogo ni recalcular (403). La lectura de reglas por la API se mantiene, porque la lista de contratos usa la fecha de corte y el porcentaje vigente.

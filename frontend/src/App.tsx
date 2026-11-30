@@ -4,7 +4,7 @@ import ContratosPorAtender from "./pages/ContratosPorAtender";
 import DetallePagina from "./pages/Detalle";
 import Login from "./pages/Login";
 import ReglasPagina from "./pages/Reglas";
-import { leerRuta, Ruta, tituloPestana } from "./rutas";
+import { leerRuta, menuPara, Ruta, rutaSegunRol, tituloPestana } from "./rutas";
 import { insigniaAsistente, insigniaDatos } from "./texto";
 
 export const ir = (destino: string) => { window.location.hash = destino; };
@@ -44,10 +44,10 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    document.title = tituloPestana(ruta);
+    document.title = tituloPestana(sesion ? rutaSegunRol(ruta, sesion.rol) : ruta);
     if (primeraCarga.current) { primeraCarga.current = false; return; }
     enfocarTitulo();
-  }, [ruta]);
+  }, [ruta, sesion]);
 
   const cargarCabecera = useCallback(() => {
     setErrorCabecera("");
@@ -70,8 +70,8 @@ export default function App() {
   if (sesion === undefined) return <div className="estado-mensaje" role="status">Cargando…</div>;
   if (sesion === null) return <Login alIngresar={setSesion} />;
 
-  const enReglas = ruta.vista === "reglas";
-  const enContratos = ruta.vista === "contratos" || ruta.vista === "detalle";
+  const vista = rutaSegunRol(ruta, sesion.rol);   // Reglas solo para el jefe (REQ-004)
+  const activa = (href: string) => (href === "#/reglas" ? ruta.vista === "reglas" : ruta.vista === "contratos" || ruta.vista === "detalle");
   return (
     <>
       <a href="#contenido" className="saltar" onClick={saltar}>Saltar al contenido</a>
@@ -82,8 +82,9 @@ export default function App() {
             <span className="producto">Prioridad de cobranza</span>
           </div>
           <nav aria-label="Secciones">
-            <a href="#/" className={enContratos ? "activo" : ""} aria-current={enContratos ? "page" : undefined}>Contratos por atender</a>
-            <a href="#/reglas" className={enReglas ? "activo" : ""} aria-current={enReglas ? "page" : undefined}>Reglas de negocio</a>
+            {menuPara(sesion.rol).map((m) => (
+              <a key={m.href} href={m.href} className={activa(m.href) ? "activo" : ""} aria-current={activa(m.href) ? "page" : undefined}>{m.texto}</a>
+            ))}
           </nav>
           {cabecera && <div className="corte">Datos hasta el <strong>{fechaLarga(cabecera.corte)}</strong></div>}
           <div className="usuario-barra">
@@ -101,10 +102,11 @@ export default function App() {
         )}
       </header>
       <main id="contenido" tabIndex={-1}>
-        {ruta.vista === "contratos" && <ContratosPorAtender />}
-        {ruta.vista === "detalle" && <DetallePagina codigo={ruta.codigo} />}
-        {ruta.vista === "reglas" && <ReglasPagina puedeEditar={sesion.rol === "jefe"} />}
-        {ruta.vista === "no_encontrada" && <NoEncontrada />}
+        {vista.vista === "contratos" && <ContratosPorAtender />}
+        {vista.vista === "detalle" && <DetallePagina codigo={vista.codigo} />}
+        {vista.vista === "reglas" && <ReglasPagina puedeEditar />}
+        {vista.vista === "no_encontrada" && <NoEncontrada />}
+        {vista.vista === "sin_permiso" && <SinPermiso />}
       </main>
     </>
   );
@@ -115,6 +117,16 @@ function NoEncontrada() {
     <div className="pagina">
       <h1>No encontramos esa página</h1>
       <p className="subtitulo">La dirección no corresponde a ninguna pantalla o el código de contrato está mal escrito.</p>
+      <p><a href="#/" className="enlace">Volver a contratos por atender</a></p>
+    </div>
+  );
+}
+
+function SinPermiso() {
+  return (
+    <div className="pagina">
+      <h1>Esta pantalla es solo para el jefe de cobranzas</h1>
+      <p className="subtitulo">Las reglas de negocio las ajusta el jefe. Tú puedes ver los contratos y aprobar acciones.</p>
       <p><a href="#/" className="enlace">Volver a contratos por atender</a></p>
     </div>
   );

@@ -42,7 +42,7 @@ ubicaciones y con aprobación humana de cada acción.
 | RN-07 | Umbral (7 días), horizonte (14 días) y % priorizado (20 %) son configurables. |
 | RN-08 | El agente solo sugiere acciones activas del catálogo y no inventa datos; el gestor aprueba antes de ejecutar. |
 | RN-09 | El Excel y el token son confidenciales: no van al repositorio, capturas ni chats. |
-| RN-10 | Solo el jefe de cobranzas cambia reglas, catálogo y recálculo; el asesor consulta y aprueba. Cada decisión y cada cambio queda con el nombre de quien lo hizo y no se borra. |
+| RN-10 | Solo el jefe de cobranzas ve la pantalla de Reglas y cambia reglas, catálogo y recálculo; el asesor ve los contratos y aprueba acciones. Cada decisión y cada cambio queda con el nombre de quien lo hizo y no se borra. |
 
 ## 3. Requisitos funcionales
 | Código | Requisito | Regla | Criterio de aceptación |
