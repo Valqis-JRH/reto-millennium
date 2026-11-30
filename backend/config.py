@@ -50,4 +50,5 @@ def leer_json(nombre: str):
 
 
 def escribir_json(nombre: str, datos) -> None:
-    (carpeta_config() / nombre).write_text(json.dumps(datos, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    from .archivos import escribir_json as guardar_seguro
+    guardar_seguro(carpeta_config() / nombre, datos, salto_final=True)

@@ -1,0 +1,48 @@
+{
+  "codigo": "DP-010",
+  "casos": [
+    "CP-10",
+    "CP-11",
+    "CP-12",
+    "CP-13",
+    "CP-14",
+    "CP-15",
+    "CP-16",
+    "CP-17"
+  ],
+  "descripcion": "Usuarios ficticios para probar el acceso por rol. Ninguna clave es real.",
+  "fecha_corte": "2026-11-01",
+  "contrato": "CLI99017",
+  "usuarios": [
+    {
+      "usuario": "asesora1",
+      "clave": "clave-asesora",
+      "rol": "asesor",
+      "nombre": "Asesora Uno"
+    },
+    {
+      "usuario": "asesor2",
+      "clave": "clave-asesor2",
+      "rol": "asesor",
+      "nombre": "Asesor Dos"
+    },
+    {
+      "usuario": "jefa1",
+      "clave": "clave-jefa",
+      "rol": "jefe",
+      "nombre": "Jefa de Cobranzas"
+    }
+  ],
+  "resultado_esperado": {
+    "asesor": {
+      "ver_contratos": true,
+      "aprobar_accion": true,
+      "cambiar_reglas": false
+    },
+    "jefe": {
+      "ver_contratos": true,
+      "aprobar_accion": true,
+      "cambiar_reglas": true
+    }
+  }
+}

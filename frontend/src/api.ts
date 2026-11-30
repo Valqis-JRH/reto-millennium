@@ -46,7 +46,12 @@ export interface AccionBase {
 export interface AccionAplica extends AccionBase { sugerida: boolean; por_que: string }
 export interface AccionNoAplica extends AccionBase { motivo: string }
 
-export interface Decision { decision: "aprobada" | "descartada"; accion_id: string | null; sugerida: string | null; nota: string; mensaje?: string; fecha: string }
+export interface Decision {
+  decision: "aprobada" | "descartada"; accion_id: string | null; sugerida: string | null; nota: string; mensaje?: string; fecha: string;
+  gestor?: string | null; gestor_nombre?: string | null;
+}
+export type Rol = "asesor" | "jefe";
+export interface Sesion { usuario: string; nombre: string; rol: Rol }
 export interface Asistente { accion_id: string; explicacion: string; mensaje: string; herramientas: string[]; origen: "agente" | "respaldo" }
 
 export interface Detalle {
@@ -75,8 +80,11 @@ export interface Reglas {
 export interface AccionCatalogo { id: string; nombre: string; cuando: string; canal: string; origen: "base" | "propuesta"; activa: boolean }
 export interface Recalculo { estado: "recalculado" | "requiere_modelo"; mensaje: string; fecha?: string }
 
-async function pedir<T>(ruta: string, opciones?: RequestInit): Promise<T> {
+export const SESION_VENCIDA = "sesion-vencida";
+
+async function pedir<T>(ruta: string, opciones?: RequestInit, avisarSiVence = true): Promise<T> {
   const r = await fetch(ruta, opciones);
+  if (r.status === 401 && avisarSiVence) window.dispatchEvent(new Event(SESION_VENCIDA));
   if (!r.ok) {
     let detalle = `Error ${r.status}`;
     try { detalle = (await r.json()).detail ?? detalle; } catch { /* sin cuerpo */ }
@@ -86,6 +94,12 @@ async function pedir<T>(ruta: string, opciones?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  sesion: () => pedir<Sesion>("/api/sesion", undefined, false),
+  ingresar: (usuario: string, clave: string) =>
+    pedir<Sesion>("/api/sesion", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ usuario, clave }),
+    }, false),
+  salir: () => pedir<{ estado: string }>("/api/sesion", { method: "DELETE" }, false),
   contratos: (pct: number) => pedir<ListaContratos>(`/api/contratos?pct=${pct}`),
   detalle: (codigo: string) => pedir<Detalle>(`/api/contratos/${encodeURIComponent(codigo)}`),
   asistente: (codigo: string, accion_id: string) =>

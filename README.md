@@ -32,6 +32,7 @@ python -m uvicorn backend.main:app --port 8000
 
 Abrir **http://localhost:8000**.
 
+- **Usuarios (obligatorio):** crear `.env` a partir de `.env.example` y poner en `USUARIOS` al menos un asesor y un jefe (`usuario:clave:rol:Nombre`, separados por «;»). Sin esa variable nadie puede entrar. Solo el rol `jefe` cambia las reglas.
 - Sin datos reales, la aplicación usa **datos de demostración** (`data_sintetica/`, 30 contratos ficticios con la misma
   estructura que los reales) y lo indica en pantalla.
 - **Asistente (opcional):** para que el agente redacte con Claude, crear un archivo `.env` a partir de `.env.example` con
@@ -126,7 +127,7 @@ Los datos de Millennium son **confidenciales** (Ley 29733) y no están en este r
   o en el horizonte requiere volver a ejecutar el notebook.
 - El uso del vehículo se muestra por semana.
 - Las decisiones de los gestores se guardan en archivos locales (`estado/`), no en una base de datos.
-- No hay inicio de sesión de usuarios.
+- El acceso es por usuario y rol definidos en `.env` (`USUARIOS`); no hay cambio de clave desde la pantalla ni conexión a un directorio de la empresa. Ver `docs/requerimientos/REQ-004-acceso-y-trazabilidad.md`.
 
 ## Desarrollo de las pantallas
 

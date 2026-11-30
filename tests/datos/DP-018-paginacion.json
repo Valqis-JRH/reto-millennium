@@ -1,0 +1,112 @@
+{
+  "codigo": "DP-018",
+  "casos": [
+    "CP-18",
+    "CP-19",
+    "CP-20",
+    "CP-22"
+  ],
+  "descripcion": "Cantidades sintéticas de contratos (códigos CLI99xxx) para probar la paginación de 10 en 10.",
+  "por_pagina": 10,
+  "escenarios": [
+    {
+      "nombre": "30 contratos",
+      "total": 30,
+      "pagina": 1,
+      "esperado": {
+        "paginas": 3,
+        "desde": 1,
+        "hasta": 10,
+        "cantidad": 10
+      }
+    },
+    {
+      "nombre": "30 contratos, última página",
+      "total": 30,
+      "pagina": 3,
+      "esperado": {
+        "paginas": 3,
+        "desde": 21,
+        "hasta": 30,
+        "cantidad": 10
+      }
+    },
+    {
+      "nombre": "25 contratos, última página parcial",
+      "total": 25,
+      "pagina": 3,
+      "esperado": {
+        "paginas": 3,
+        "desde": 21,
+        "hasta": 25,
+        "cantidad": 5
+      }
+    },
+    {
+      "nombre": "10 contratos exactos: una sola página",
+      "total": 10,
+      "pagina": 1,
+      "esperado": {
+        "paginas": 1,
+        "desde": 1,
+        "hasta": 10,
+        "cantidad": 10
+      }
+    },
+    {
+      "nombre": "11 contratos: segunda página con uno",
+      "total": 11,
+      "pagina": 2,
+      "esperado": {
+        "paginas": 2,
+        "desde": 11,
+        "hasta": 11,
+        "cantidad": 1
+      }
+    },
+    {
+      "nombre": "492 contratos (reales), última página",
+      "total": 492,
+      "pagina": 50,
+      "esperado": {
+        "paginas": 50,
+        "desde": 491,
+        "hasta": 492,
+        "cantidad": 2
+      }
+    },
+    {
+      "nombre": "sin resultados de búsqueda",
+      "total": 0,
+      "pagina": 1,
+      "esperado": {
+        "paginas": 1,
+        "desde": 0,
+        "hasta": 0,
+        "cantidad": 0
+      }
+    },
+    {
+      "nombre": "página pedida mayor que la última (tras filtrar) se ajusta",
+      "total": 12,
+      "pagina": 5,
+      "esperado": {
+        "paginas": 2,
+        "desde": 11,
+        "hasta": 12,
+        "cantidad": 2
+      }
+    },
+    {
+      "nombre": "página pedida menor que 1 se ajusta",
+      "total": 30,
+      "pagina": 0,
+      "esperado": {
+        "paginas": 3,
+        "desde": 1,
+        "hasta": 10,
+        "cantidad": 10
+      }
+    }
+  ]
+}

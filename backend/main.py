@@ -1,13 +1,13 @@
 """Servidor de la mesa de priorización de cobranzas."""
 from datetime import datetime, timedelta
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from . import datos as D
-from . import agente, decisiones
+from . import agente, auth, decisiones
 from . import reglas as R
 from .config import FRONTEND_DIST, leer_json
 from .explicacion import explicar
@@ -15,6 +15,60 @@ from .priorizacion import priorizar
 from .sugerencias import evaluar_acciones, proximo_contacto, sugerir, umbrales
 
 app = FastAPI(title="Millennium: contratos por atender")
+
+COOKIE = "sesion"
+
+
+def sesion_actual(request: Request) -> dict:
+    """Usuario con sesión iniciada. Si no hay sesión válida, la ruta responde 401."""
+    usuario = auth.leer_token(request.cookies.get(COOKIE))
+    if not usuario:
+        raise HTTPException(status_code=401, detail="Inicia sesión para continuar")
+    return usuario
+
+
+def solo_jefe(usuario: dict = Depends(sesion_actual)) -> dict:
+    if usuario["rol"] != "jefe":
+        raise HTTPException(status_code=403, detail="Solo el jefe de cobranzas puede cambiar las reglas de negocio")
+    return usuario
+
+
+class Credenciales(BaseModel):
+    usuario: str = Field(max_length=60)
+    clave: str = Field(max_length=200)
+
+
+def _origen(request: Request) -> str:
+    return request.client.host if request.client else "desconocido"
+
+
+@app.post("/api/sesion")
+def iniciar_sesion(cuerpo: Credenciales, request: Request, response: Response):
+    if not auth.usuarios():
+        raise HTTPException(status_code=503, detail="No hay usuarios configurados. Define USUARIOS en el archivo .env")
+    espera = auth.segundos_de_bloqueo(_origen(request), cuerpo.usuario)
+    if espera:
+        raise HTTPException(status_code=429, detail=f"Demasiados intentos. Vuelve a intentar en {-(-espera // 60)} minuto(s)")
+    usuario = auth.verificar(cuerpo.usuario, cuerpo.clave)
+    if not usuario:
+        auth.registrar_fallo(_origen(request), cuerpo.usuario)
+        raise HTTPException(status_code=401, detail="Usuario o clave incorrectos")
+    auth.limpiar_fallos(_origen(request), cuerpo.usuario)
+    segura = request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https"
+    response.set_cookie(COOKIE, auth.crear_token(usuario), max_age=auth.DURACION_SESION, httponly=True,
+                        samesite="lax", secure=segura, path="/")
+    return {"usuario": usuario["usuario"], "nombre": usuario["nombre"], "rol": usuario["rol"]}
+
+
+@app.get("/api/sesion")
+def ver_sesion(usuario: dict = Depends(sesion_actual)):
+    return {"usuario": usuario["usuario"], "nombre": usuario["nombre"], "rol": usuario["rol"]}
+
+
+@app.delete("/api/sesion")
+def cerrar_sesion(response: Response):
+    response.delete_cookie(COOKIE, path="/")
+    return {"estado": "sesion_cerrada"}
 
 COLUMNAS_TABLA = ["codigo_cliente", "probabilidad", "ranking", "nivel", "ya_en_atraso", "max_dias_vencida",
                   "semanas_sin_senal", "senal_principal", "fuente_principal", "priorizado"]
@@ -76,13 +130,13 @@ def _enriquecer(contrato: dict, cuotas: list[dict], corte: str) -> dict:
     return {**contrato, **_contexto_cuotas(cuotas, corte)}
 
 
-@app.get("/api/estado")
+@app.get("/api/estado", dependencies=[Depends(sesion_actual)])
 def estado():
     d = _datos()
     return {"origen_datos": d.origen, "contratos": len(d.contratos), "reglas": leer_json("reglas.json")}
 
 
-@app.get("/api/contratos")
+@app.get("/api/contratos", dependencies=[Depends(sesion_actual)])
 def listar_contratos(pct: float | None = Query(None, gt=0, le=1)):
     reglas = leer_json("reglas.json")
     corte = reglas["fecha_corte"]
@@ -129,7 +183,7 @@ def listar_contratos(pct: float | None = Query(None, gt=0, le=1)):
     }
 
 
-@app.get("/api/contratos/{codigo}")
+@app.get("/api/contratos/{codigo}", dependencies=[Depends(sesion_actual)])
 def detalle_contrato(codigo: str):
     reglas = leer_json("reglas.json")
     corte = reglas["fecha_corte"]
@@ -166,7 +220,7 @@ def detalle_contrato(codigo: str):
     }
 
 
-@app.get("/api/asistente/estado")
+@app.get("/api/asistente/estado", dependencies=[Depends(sesion_actual)])
 def estado_asistente():
     return agente.estado()
 
@@ -175,7 +229,7 @@ class PedidoAsistente(BaseModel):
     accion_id: str | None = None
 
 
-@app.post("/api/contratos/{codigo}/asistente")
+@app.post("/api/contratos/{codigo}/asistente", dependencies=[Depends(sesion_actual)])
 def asistente(codigo: str, cuerpo: PedidoAsistente):
     """Explicación del caso y mensaje (o nota interna) para la acción elegida, redactados por el agente."""
     detalle = detalle_contrato(codigo)
@@ -193,8 +247,8 @@ class Decision(BaseModel):
     mensaje: str = ""        # texto final revisado por el gestor
 
 
-@app.post("/api/contratos/{codigo}/accion")
-def decidir(codigo: str, cuerpo: Decision):
+@app.post("/api/contratos/{codigo}/accion", dependencies=[Depends(sesion_actual)])
+def decidir(codigo: str, cuerpo: Decision, usuario: dict = Depends(sesion_actual)):
     detalle = detalle_contrato(codigo)
     acciones = detalle["acciones"]
     if cuerpo.decision not in ("aprobada", "descartada"):
@@ -206,11 +260,11 @@ def decidir(codigo: str, cuerpo: Decision):
         if cuerpo.accion_id not in {a["id"] for a in acciones["aplican"]}:
             raise HTTPException(status_code=422, detail="La acción no existe o está desactivada en el catálogo")
     registro = decisiones.guardar(codigo, cuerpo.decision, cuerpo.accion_id if cuerpo.decision == "aprobada" else None,
-                                  acciones["sugerida"], cuerpo.nota, cuerpo.mensaje)
+                                  acciones["sugerida"], cuerpo.nota, cuerpo.mensaje, usuario)
     return {"decision": registro, "estado_accion": decisiones.estado(registro, acciones["sugerida"])}
 
 
-@app.get("/api/reglas")
+@app.get("/api/reglas", dependencies=[Depends(sesion_actual)])
 def ver_reglas():
     return leer_json("reglas.json")
 
@@ -221,15 +275,15 @@ class CambioReglas(BaseModel):
     pct_priorizado: float | None = None
 
 
-@app.put("/api/reglas")
-def cambiar_reglas(cuerpo: CambioReglas):
+@app.put("/api/reglas", dependencies=[Depends(solo_jefe)])
+def cambiar_reglas(cuerpo: CambioReglas, usuario: dict = Depends(solo_jefe)):
     try:
-        return R.guardar({k: v for k, v in cuerpo.model_dump().items() if v is not None})
+        return R.guardar({k: v for k, v in cuerpo.model_dump().items() if v is not None}, usuario)
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e))
 
 
-@app.post("/api/recalcular")
+@app.post("/api/recalcular", dependencies=[Depends(solo_jefe)])
 def recalcular():
     try:
         return R.recalcular()
@@ -237,7 +291,7 @@ def recalcular():
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@app.get("/api/acciones")
+@app.get("/api/acciones", dependencies=[Depends(sesion_actual)])
 def ver_acciones():
     return leer_json("acciones.json")
 
@@ -247,10 +301,10 @@ class CambioAccion(BaseModel):
     activa: bool
 
 
-@app.put("/api/acciones")
-def cambiar_acciones(cuerpo: list[CambioAccion]):
+@app.put("/api/acciones", dependencies=[Depends(solo_jefe)])
+def cambiar_acciones(cuerpo: list[CambioAccion], usuario: dict = Depends(solo_jefe)):
     try:
-        return R.cambiar_acciones([c.model_dump() for c in cuerpo])
+        return R.cambiar_acciones([c.model_dump() for c in cuerpo], usuario)
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e))
 

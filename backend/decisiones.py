@@ -1,23 +1,28 @@
 """Registro de lo que decide el gestor sobre cada contrato (RF-07). Toda acción queda pendiente hasta su aprobación."""
-import json
 from datetime import datetime
 
+from . import archivos
 from .config import carpeta_estado
 
-ARCHIVO = "decisiones.json"
+ARCHIVO = "decisiones.json"             # la decisión vigente de cada contrato
+HISTORIAL = "decisiones_historial.jsonl"  # todas las decisiones, una tras otra; nunca se borra ni se modifica
 
 
 def leer() -> dict:
-    ruta = carpeta_estado() / ARCHIVO
-    return json.loads(ruta.read_text(encoding="utf-8")) if ruta.exists() else {}
+    return archivos.leer_json(carpeta_estado() / ARCHIVO, {})
 
 
-def guardar(codigo: str, decision: str, accion_id: str | None, sugerida: str | None, nota: str, mensaje: str = "") -> dict:
-    datos = leer()
+def guardar(codigo: str, decision: str, accion_id: str | None, sugerida: str | None, nota: str, mensaje: str = "",
+            gestor: dict | None = None) -> dict:
+    """Guarda la decisión vigente y la anota, con quién la tomó, en el historial."""
     registro = {"decision": decision, "accion_id": accion_id, "sugerida": sugerida, "nota": nota.strip(), "mensaje": mensaje.strip(),
-                "fecha": datetime.now().isoformat(timespec="seconds")}
-    datos[codigo] = registro
-    (carpeta_estado() / ARCHIVO).write_text(json.dumps(datos, ensure_ascii=False, indent=2), encoding="utf-8")
+                "fecha": datetime.now().isoformat(timespec="seconds"),
+                "gestor": (gestor or {}).get("usuario"), "gestor_nombre": (gestor or {}).get("nombre")}
+    with archivos.BLOQUEO:
+        datos = leer()
+        datos[codigo] = registro
+        archivos.escribir_json(carpeta_estado() / ARCHIVO, datos)
+        archivos.agregar_linea(carpeta_estado() / HISTORIAL, {"codigo_cliente": codigo, **registro})
     return registro
 
 

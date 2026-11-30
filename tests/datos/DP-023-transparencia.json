@@ -1,0 +1,70 @@
+{
+  "codigo": "DP-023",
+  "casos": [
+    "CP-23",
+    "CP-24",
+    "CP-25"
+  ],
+  "descripcion": "Situaciones sintéticas del asistente. Ninguna clave es real.",
+  "contrato": "CLI99013",
+  "modos": [
+    {
+      "nombre": "apagado",
+      "apagado": true,
+      "clave": "sk-ant-falsa",
+      "libreria": true,
+      "esperado": {
+        "modo": "respaldo",
+        "motivo": "apagado"
+      }
+    },
+    {
+      "nombre": "sin clave",
+      "apagado": false,
+      "clave": "",
+      "libreria": true,
+      "esperado": {
+        "modo": "respaldo",
+        "motivo": "sin_clave"
+      }
+    },
+    {
+      "nombre": "sin librería",
+      "apagado": false,
+      "clave": "sk-ant-falsa",
+      "libreria": false,
+      "esperado": {
+        "modo": "respaldo",
+        "motivo": "sin_libreria"
+      }
+    },
+    {
+      "nombre": "todo en orden",
+      "apagado": false,
+      "clave": "sk-ant-falsa",
+      "libreria": true,
+      "esperado": {
+        "modo": "agente",
+        "motivo": null
+      }
+    }
+  ],
+  "origenes": [
+    {
+      "origen": "agente",
+      "esperado": "Asistente de IA"
+    },
+    {
+      "origen": "respaldo",
+      "esperado": "Respaldo, sin IA"
+    }
+  ],
+  "cambio_de_contacto": {
+    "clave": "solo_titular",
+    "valor_nuevo": false
+  },
+  "cambio_de_porcentaje": {
+    "clave": "pct_priorizado",
+    "valor_nuevo": 0.3
+  }
+}

@@ -2,6 +2,7 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import { api, ContratoFila, diaMes, dias, ListaContratos, MESES_LARGOS, pct, sumarDias } from "../api";
 import { ir } from "../App";
 import { Chip, EstadoAccionChip, FuenteChip, NivelChip } from "../ui";
+import { paginar, POR_PAGINA } from "../paginacion";
 
 const OPCIONES = [0.1, 0.2, 0.3];
 
@@ -20,6 +21,7 @@ export default function ContratosPorAtender() {
   const [datos, setDatos] = useState<ListaContratos | null>(null);
   const [error, setError] = useState("");
   const [busqueda, setBusqueda] = useState("");
+  const [pagina, setPagina] = useState(1);
 
   useEffect(() => {
     if (pctSel === null) {
@@ -39,6 +41,8 @@ export default function ContratosPorAtender() {
   if (error) return <div className="estado-mensaje error">No se pudo cargar la lista de contratos. {error}</div>;
   if (!datos || pctSel === null) return <div className="estado-mensaje">Cargando contratos…</div>;
 
+  const { items: visibles, pagina: paginaActual, paginas: totalPaginas, desde, hasta } = paginar(filtrados, pagina);
+  const inicio = desde > 0 ? desde - 1 : 0;
   const ultimoPriorizado = datos.contratos.filter((c) => c.priorizado).length;
   // Si la regla vigente no es 10, 20 o 30 %, se agrega como opción para que siempre se vea marcada.
   const opciones = pctRegla !== null && !OPCIONES.some((o) => Math.abs(o - pctRegla) < 1e-9)
@@ -64,7 +68,7 @@ export default function ContratosPorAtender() {
       <div className="selector" role="group" aria-label="Porcentaje a atender primero">
         <span>Priorizar<br />(capacidad del equipo)</span>
         {opciones.map((o) => (
-          <button key={o} aria-pressed={Math.abs(o - pctSel) < 1e-9} className={Math.abs(o - pctSel) < 1e-9 ? "activo" : ""} onClick={() => setPctSel(o)}>
+          <button key={o} aria-pressed={Math.abs(o - pctSel) < 1e-9} className={Math.abs(o - pctSel) < 1e-9 ? "activo" : ""} onClick={() => { setPctSel(o); setPagina(1); }}>
             {pct(o)}
           </button>
         ))}
@@ -88,10 +92,10 @@ export default function ContratosPorAtender() {
       <section className="panel" aria-label="Contratos por riesgo">
         <div className="panel-cabecera">
           <h2>Contratos por riesgo</h2>
-          <span className="tenue pequeno">Mostrando {filtrados.length} de {datos.total}</span>
+          <span className="tenue pequeno">{filtrados.length === 0 ? "Sin resultados" : `Mostrando ${desde} a ${hasta} de ${filtrados.length}`}</span>
           <span className="leyenda"><Chip tipo="alto">días de atraso</Chip>marca a los contratos con una cuota vencida sin pagar. Con ellos toca cobrar, no prevenir.</span>
           <label className="buscar">Buscar
-            <input type="search" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Código de cliente" />
+            <input type="search" value={busqueda} onChange={(e) => { setBusqueda(e.target.value); setPagina(1); }} placeholder="Código de cliente" />
           </label>
         </div>
         <div className="tabla-scroll">
@@ -99,7 +103,7 @@ export default function ContratosPorAtender() {
             <div className="tabla-fila tabla-encabezado" role="row">
               <span>#</span><span>Contrato</span><span>Prob. de atraso</span><span>Motivo principal</span><span>Acción sugerida</span><span>Estado</span><span />
             </div>
-            {filtrados.map((c, i) => (
+            {visibles.map((c, k) => { const i = inicio + k; return (
               <Fragment key={c.codigo_cliente}>
                 <Fila c={c} />
                 {!busqueda && i === ultimoPriorizado - 1 && i < filtrados.length - 1 && (
@@ -108,10 +112,17 @@ export default function ContratosPorAtender() {
                   </div>
                 )}
               </Fragment>
-            ))}
+            ); })}
             {filtrados.length === 0 && <div className="vacio">No hay contratos con ese código.</div>}
           </div>
         </div>
+        {filtrados.length > POR_PAGINA && (
+          <nav className="paginacion" aria-label="Paginación de contratos">
+            <button className="boton-secundario" disabled={paginaActual === 1} onClick={() => setPagina(paginaActual - 1)}>Anterior</button>
+            <span aria-live="polite">Página {paginaActual} de {totalPaginas}</span>
+            <button className="boton-secundario" disabled={paginaActual === totalPaginas} onClick={() => setPagina(paginaActual + 1)}>Siguiente</button>
+          </nav>
+        )}
       </section>
 
       <p className="nota">

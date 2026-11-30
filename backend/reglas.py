@@ -9,6 +9,7 @@ import subprocess
 import sys
 from datetime import datetime
 
+from . import archivos
 from .config import RAIZ, carpeta_datos, carpeta_estado, escribir_json, leer_json
 
 CAMPOS = ("umbral_dias_atraso", "horizonte_dias", "pct_priorizado")
@@ -30,22 +31,30 @@ def validar(nuevas: dict, reglas: dict) -> dict:
     return limpias
 
 
-def registrar(antes: dict, despues: dict) -> None:
+def _anotar(entrada: dict, gestor: dict | None) -> None:
+    """Agrega un cambio al historial, con quién lo hizo. Lo anterior no se borra."""
     ruta = carpeta_estado() / HISTORIAL
-    historial = json.loads(ruta.read_text(encoding="utf-8")) if ruta.exists() else []
-    historial.append({"fecha": datetime.now().isoformat(timespec="seconds"),
-                      "antes": {c: antes[c] for c in CAMPOS}, "despues": {c: despues[c] for c in CAMPOS}})
-    ruta.write_text(json.dumps(historial, ensure_ascii=False, indent=2), encoding="utf-8")
+    entrada = {"fecha": datetime.now().isoformat(timespec="seconds"), **entrada,
+               "gestor": (gestor or {}).get("usuario"), "gestor_nombre": (gestor or {}).get("nombre")}
+    with archivos.BLOQUEO:
+        historial = archivos.leer_json(ruta, [])
+        historial.append(entrada)
+        archivos.escribir_json(ruta, historial)
 
 
-def guardar(nuevas: dict) -> dict:
-    reglas = leer_json("reglas.json")
-    cambios = validar(nuevas, reglas)
-    antes = dict(reglas)
-    reglas.update(cambios)
-    if any(reglas[c] != antes[c] for c in CAMPOS):
-        escribir_json("reglas.json", reglas)
-        registrar(antes, reglas)
+def registrar(antes: dict, despues: dict, gestor: dict | None = None) -> None:
+    _anotar({"tipo": "reglas", "antes": {c: antes[c] for c in CAMPOS}, "despues": {c: despues[c] for c in CAMPOS}}, gestor)
+
+
+def guardar(nuevas: dict, gestor: dict | None = None) -> dict:
+    with archivos.BLOQUEO:
+        reglas = leer_json("reglas.json")
+        cambios = validar(nuevas, reglas)
+        antes = dict(reglas)
+        reglas.update(cambios)
+        if any(reglas[c] != antes[c] for c in CAMPOS):
+            escribir_json("reglas.json", reglas)
+            registrar(antes, reglas, gestor)
     requiere = any(reglas[c] != antes[c] for c in ("umbral_dias_atraso", "horizonte_dias"))
     return {"reglas": reglas, "requiere_recalculo": requiere}
 
@@ -64,14 +73,16 @@ def recalcular() -> dict:
             "mensaje": "Se regeneraron los datos de demostración con la regla vigente."}
 
 
-def cambiar_acciones(cambios: list[dict]) -> list[dict]:
-    catalogo = leer_json("acciones.json")
-    por_id = {a["id"]: a for a in catalogo}
-    for c in cambios:
-        if c.get("id") not in por_id or not isinstance(c.get("activa"), bool):
-            raise ValueError("Cada cambio necesita un id del catálogo y activa en true o false")
-        por_id[c["id"]]["activa"] = c["activa"]
-    if not any(a["activa"] for a in catalogo):
-        raise ValueError("Debe quedar al menos una acción activa")
-    escribir_json("acciones.json", catalogo)
+def cambiar_acciones(cambios: list[dict], gestor: dict | None = None) -> list[dict]:
+    with archivos.BLOQUEO:
+        catalogo = leer_json("acciones.json")
+        por_id = {a["id"]: a for a in catalogo}
+        for c in cambios:
+            if c.get("id") not in por_id or not isinstance(c.get("activa"), bool):
+                raise ValueError("Cada cambio necesita un id del catálogo y activa en true o false")
+            por_id[c["id"]]["activa"] = c["activa"]
+        if not any(a["activa"] for a in catalogo):
+            raise ValueError("Debe quedar al menos una acción activa")
+        escribir_json("acciones.json", catalogo)
+        _anotar({"tipo": "acciones", "cambios": [{"id": c["id"], "activa": c["activa"]} for c in cambios]}, gestor)
     return catalogo

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { etiquetaOrigen } from "../origen";
 import { AccionAplica, api, Asistente, Cuota, decimal, Detalle, diaMes, dias, diaSemanaMes, fecha, hora, PuntoLinea, pct, SemanaUso } from "../api";
 import { EfectoChip, Flecha, FuenteChip, NOMBRE_NIVEL } from "../ui";
 
@@ -30,7 +31,7 @@ function Contenido({ d, alCambiar }: { d: Detalle; alCambiar: (d: Detalle) => vo
   const c = d.contrato;
   const [sel, setSel] = useState(d.decision?.accion_id ?? d.acciones.sugerida ?? d.acciones.aplican[0]?.id ?? "");
   const [asist, setAsist] = useState<Asistente | null>(null);
-  const [cargando, setCargando] = useState(false);
+  const [cargando, setCargando] = useState(Boolean(sel));
 
   useEffect(() => {
     if (!sel) return;
@@ -67,7 +68,7 @@ function Contenido({ d, alCambiar }: { d: Detalle; alCambiar: (d: Detalle) => vo
 
       <div className="columnas-detalle">
         <div className="columna-principal">
-          <Porque d={d} asist={asist} />
+          <Porque d={d} asist={asist?.accion_id === sel ? asist : null} cargando={cargando && asist?.accion_id !== sel} />
           <HistorialPagos cuotas={d.historial_atraso} umbral={d.umbral_dias_atraso} corte={d.fecha_corte} />
           <UsoVehiculo semanas={d.uso_vehiculo} />
         </div>
@@ -103,18 +104,25 @@ function LineaDeTiempo({ puntos }: { puntos: PuntoLinea[] }) {
 
 const enLista = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} y ${xs[xs.length - 1]}` : xs[0] ?? "");
 
-function Porque({ d, asist }: { d: Detalle; asist: Asistente | null }) {
+function Porque({ d, asist, cargando }: { d: Detalle; asist: Asistente | null; cargando: boolean }) {
   const delAgente = asist?.origen === "agente";
   const consultadas = [...new Set(asist?.herramientas ?? [])].map((h) => h.toLowerCase());
   return (
     <section className="panel relleno">
-      <h2>¿Por qué aparece como riesgoso?</h2>
+      <div className="titulo-con-insignia">
+        <h2>¿Por qué aparece como riesgoso?</h2>
+        {!cargando && (() => { const e = etiquetaOrigen(delAgente ? "agente" : "respaldo"); return <span className={e.clase} data-origen={delAgente ? "agente" : "respaldo"}>{e.texto}</span>; })()}
+      </div>
       <div className="explicacion">
-        <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="#111C46" /><path d="M9 15 L12.5 18.5 L19 10" fill="none" stroke="#FFFFFF" strokeWidth="2.4" /></svg>
-        <p>{delAgente ? asist!.explicacion : d.explicacion.texto}</p>
+        {cargando ? <span className="girando" aria-hidden="true" /> : <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="#111C46" /><path d="M9 15 L12.5 18.5 L19 10" fill="none" stroke="#FFFFFF" strokeWidth="2.4" /></svg>}
+        {cargando
+          ? <p className="tenue" role="status">El asistente está revisando el contrato…</p>
+          : <p>{delAgente ? asist!.explicacion : d.explicacion.texto}</p>}
       </div>
       <p className="aclaracion">
-        {delAgente
+        {cargando
+          ? "El asistente revisa los pagos y el uso del vehículo para explicar el caso."
+          : delAgente
           ? `Explicación del asistente. Para escribirla revisó: ${enLista(consultadas)}.`
           : "Explicación armada con las señales del modelo."}
         {" "}El asistente no calcula el riesgo y describe el vehículo y el contrato, nunca a la persona.
@@ -228,8 +236,8 @@ function QueHacer({ d, alCambiar, sel, setSel, asist, cargando }: PropsQueHacer)
       {d.decision ? (
         <div className="confirmacion">
           {d.decision.decision === "aprobada"
-            ? <>Aprobada: <strong>{aplican.find((a) => a.id === d.decision?.accion_id)?.nombre ?? accion.nombre}</strong>. Queda registrada para el gestor del caso.</>
-            : <>Descartada: no se hará nada con este contrato por ahora.</>}
+            ? <>Aprobada: <strong>{aplican.find((a) => a.id === d.decision?.accion_id)?.nombre ?? accion.nombre}</strong>. Queda registrada{d.decision.gestor_nombre ? <> a nombre de <strong>{d.decision.gestor_nombre}</strong></> : null}.</>
+            : <>Descartada{d.decision.gestor_nombre ? <> por <strong>{d.decision.gestor_nombre}</strong></> : null}: no se hará nada con este contrato por ahora.</>}
           {d.decision.mensaje && <span className="bloque pequeno mensaje-aprobado">{d.decision.mensaje}</span>}
           {d.decision.nota && <span className="bloque pequeno">Nota: {d.decision.nota}</span>}
         </div>

@@ -63,3 +63,4 @@ Actualiza docs/06-relevo.md.
 
 ## Lecciones aprendidas
 (Cada vez que Claude falle en algo, anota aquí la regla. Máximo 200 líneas en todo el archivo.)
+- Todo cambio, aunque sea pequeño (pantalla, texto, acceso), pasa por el método: primero RF y REQ en docs/, luego HU, CA, CP y DP, y recién después código y prueba con su CP-xx. No se cambia el producto sin dejar la cadena escrita. (29 nov: login, lista paginada y aviso de carga se hicieron primero y se documentaron después.)

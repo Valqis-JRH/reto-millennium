@@ -108,6 +108,8 @@ generados con `python src/generar_datos_sinteticos.py`) tienen exactamente las m
 `config/acciones.json` (catálogo: `id`, `nombre`, `activa`).
 
 ## 5. Contrato entre pantallas y servidor
+Todas las rutas `/api/*` piden sesión (401). `PUT /api/reglas`, `POST /api/recalcular` y `PUT /api/acciones` solo las usa el rol `jefe` (403). Sesión: `POST /api/sesion` (usuario y clave), `GET /api/sesion`, `DELETE /api/sesion`. Ver REQ-004.
+
 | Método y ruta | Pantalla | Entrada | Respuesta |
 | --- | --- | --- | --- |
 | `GET /api/contratos?pct=0.2` | Contratos por atender | % priorizado (opcional; por defecto el de `reglas.json`) | Lista ordenada: `codigo_cliente`, `probabilidad`, `nivel`, `priorizado`, `ya_en_atraso`, `max_dias_vencida`, `senal_principal`, `fuente_principal`, `proxima_cuota`, `accion_sugerida` {id, nombre, nombre_corto}, `estado_accion` (pendiente, aprobada, cambiada, sin_accion) y `resumen` para las tarjetas |

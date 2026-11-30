@@ -15,6 +15,9 @@ ubicaciones y con aprobación humana de cada acción.
 | Detalle con explicación del agente y acción sugerida | Envío real de recordatorios o llamadas |
 | Reglas configurables y recálculo | Sensores del GPS (batería, señal, odómetro) |
 | CSV de entrega en formato oficial | Catálogo de acciones oficial de Millennium |
+| Acceso por usuario y rol, con autor en cada decisión (ampliación del 29 nov) | Inicio de sesión corporativo (SSO) y cambio de clave desde la pantalla |
+| Lista de contratos de 10 en 10 y aviso de carga (ampliación del 29 nov) | |
+| Transparencia del asistente: insignia de origen y modo efectivo (ampliación del 30 nov, hallazgo del evaluador) | |
 
 ## 2. Actores y reglas del negocio
 | Actor | Externo o interno | Qué quiere lograr |
@@ -36,6 +39,7 @@ ubicaciones y con aprobación humana de cada acción.
 | RN-07 | Umbral (7 días), horizonte (14 días) y % priorizado (20 %) son configurables. |
 | RN-08 | El agente solo sugiere acciones activas del catálogo y no inventa datos; el gestor aprueba antes de ejecutar. |
 | RN-09 | El Excel y el token son confidenciales: no van al repositorio, capturas ni chats. |
+| RN-10 | Solo el jefe de cobranzas cambia reglas, catálogo y recálculo; el asesor consulta y aprueba. Cada decisión y cada cambio queda con el nombre de quien lo hizo y no se borra. |
 
 ## 3. Requisitos funcionales
 | Código | Requisito | Regla | Criterio de aceptación |
@@ -49,6 +53,9 @@ ubicaciones y con aprobación humana de cada acción.
 | RF-07 | Registrar aprobación o cambio de la acción por el gestor | RN-08 | CA-07: la acción queda «Pendiente» hasta que el gestor la aprueba |
 | RF-08 | Cambiar umbral, horizonte y % priorizado y recalcular | RN-07 | CA-08: al pasar de 20 % a 30 %, la línea se mueve sin tocar código |
 | RF-09 | Activar o desactivar acciones del catálogo | RN-08 | CA-09: una acción desactivada deja de sugerirse |
+| RF-10 | Iniciar sesión con usuario y rol; solo el jefe cambia reglas; cada decisión y cambio queda con su autor | RN-10 | CA-10..CA-14 (HU-004): sin sesión no se ve nada; el asesor recibe 403 al cambiar reglas; el historial dice quién |
+| RF-11 | Mostrar la lista de contratos de 10 en 10 y avisar mientras el asistente prepara la explicación | — | CA-15..CA-17 (HU-005): páginas de 10 con contador; la explicación no cambia de texto sin aviso |
+| RF-12 | Decir con claridad si la explicación viene del asistente de IA o del respaldo, mostrar el modo efectivo del asistente y no reutilizar mensajes guardados cuando cambian las reglas que los afectan | RN-08 | CA-18..CA-20 (HU-006): insignia visible; `/api/asistente/estado` dice el modo; un cambio de reglas de contacto vuelve a generar el mensaje |
 
 ## 4. Requisitos no funcionales
 | Código | Tipo | Requisito |

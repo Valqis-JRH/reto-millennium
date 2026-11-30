@@ -22,8 +22,11 @@ Una tarea = un requisito = un commit con sus pruebas pasando. `[P]` = se puede h
 | ✅ T-14 | `GET/PUT /api/reglas`, `POST /api/recalcular`, `GET/PUT /api/acciones` | RF-08, RF-09 | CP-03, CP-07 | T-01, T-06 | Backend | A | |
 | ✅ T-15 | Pantalla 3 · Reglas (parámetros, «Aplicar y recalcular», catálogo) | RF-08, RF-09 | CP-03 | T-12, T-14 | Frontend | B | |
 | ✅ T-16 | README (instalar, correr, probar), guion de demo precargado | RNF-04 | — | T-13 | Calidad | A | |
-| T-17 | `/revisar-trazabilidad` e `/informe-pruebas` → `docs/07-informe-pruebas.md` | Todos | Todos | T-16 | Calidad | A | |
+| T-17 | ✅ (29 nov, a repetir al cerrar el modelo real) `/revisar-trazabilidad` e `/informe-pruebas` → `docs/07-informe-pruebas.md` | Todos | Todos | T-16 | Calidad | A | |
 | T-18 | Validación del flujo con Playwright (`/validar-demo`) | — | — | T-15 | Calidad | B | |
+| ✅ T-19 | Acceso por usuario y rol: `/api/sesion`, permisos por rol, autor en decisiones y cambios, escritura segura, pantalla de ingreso | RF-10 | CP-10..CP-17 | T-14, T-15 | Backend y Frontend | A | |
+| ✅ T-20 | Lista de 10 en 10 y aviso de carga de la explicación | RF-11 | CP-18..CP-22 | T-12, T-13 | Frontend | B | |
+| ✅ T-21 | Transparencia del asistente: insignia «Asistente de IA» / «Respaldo, sin IA», modo efectivo en `/api/asistente/estado`, caché con huella de reglas | RF-12 | CP-23..CP-25 | T-10, T-13 | Backend y Frontend | B | |
 
 ## Ruta crítica para la demo
 T-00 → T-06 (sobre datos sintéticos) → T-08 / T-09 → T-10 → T-11 → T-12 / T-13 → T-16 → T-17.

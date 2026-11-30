@@ -8,11 +8,13 @@ No calcula el riesgo ni elige la acción: eso lo hacen el modelo y las reglas, y
 Es un agente porque decide qué consultar (pagos, uso del vehículo, reglas) antes de escribir, con un máximo de pasos.
 Si no hay clave, la API falla o la respuesta no pasa los controles, se usa un texto de respaldo.
 """
+import hashlib
 import json
 import re
 from datetime import datetime
 
-from .config import carpeta_estado, variable
+from . import archivos
+from .config import carpeta_estado, leer_json, variable
 
 import sys
 
@@ -192,14 +194,14 @@ def _consultar(cliente, detalle: dict, accion: dict) -> dict | None:
 
 
 def _leer_cache() -> dict:
-    ruta = carpeta_estado() / CACHE
-    return json.loads(ruta.read_text(encoding="utf-8")) if ruta.exists() else {}
+    return archivos.leer_json(carpeta_estado() / CACHE, {})
 
 
 def _guardar_cache(clave: str, valor: dict) -> None:
-    datos = _leer_cache()
-    datos[clave] = valor
-    (carpeta_estado() / CACHE).write_text(json.dumps(datos, ensure_ascii=False, indent=2), encoding="utf-8")
+    with archivos.BLOQUEO:
+        datos = _leer_cache()
+        datos[clave] = valor
+        archivos.escribir_json(carpeta_estado() / CACHE, datos)
 
 
 def _anotar(error: str) -> None:
@@ -208,22 +210,48 @@ def _anotar(error: str) -> None:
     print(f"[asistente] {error}", file=sys.stderr)
 
 
-def estado() -> dict:
-    """Diagnóstico sin datos sensibles: si hay clave, qué modelo y el último error."""
+def _libreria_disponible() -> bool:
     try:
         import anthropic  # noqa: F401
-        libreria = True
+        return True
     except ImportError:
-        libreria = False
+        return False
+
+
+def modo_efectivo() -> tuple[str, str | None]:
+    """«agente» solo si hay clave, librería y no está apagado; si no, «respaldo» con el motivo."""
+    if variable("ASISTENTE_APAGADO") == "1":
+        return "respaldo", "apagado"
+    if not variable("ANTHROPIC_API_KEY"):
+        return "respaldo", "sin_clave"
+    if not _libreria_disponible():
+        return "respaldo", "sin_libreria"
+    return "agente", None
+
+
+def estado() -> dict:
+    """Diagnóstico sin datos sensibles: modo efectivo, si hay clave, qué modelo y el último error."""
     clave = variable("ANTHROPIC_API_KEY")
-    return {"clave_configurada": bool(clave), "clave_formato_correcto": clave.startswith("sk-ant-"),
-            "libreria_anthropic": libreria, "modelo": variable("ANTHROPIC_MODEL", MODELO_POR_DEFECTO),
+    modo, motivo = modo_efectivo()
+    return {"modo": modo, "motivo_respaldo": motivo,
+            "clave_configurada": bool(clave), "clave_formato_correcto": clave.startswith("sk-ant-"),
+            "libreria_anthropic": _libreria_disponible(), "modelo": variable("ANTHROPIC_MODEL", MODELO_POR_DEFECTO),
             "apagado": variable("ASISTENTE_APAGADO") == "1", "ultimo_error": ULTIMO_ERROR}
+
+
+def huella_reglas(accion: dict) -> str:
+    """Resumen corto de lo que cambia lo que dice un mensaje: reglas de contacto, umbrales, y los datos de la acción.
+    El porcentaje priorizado no cuenta: no cambia el texto."""
+    reglas = leer_json("reglas.json")
+    claves = ("contacto", "umbrales_acciones", "reglas_de_toda_accion", "umbral_dias_atraso", "horizonte_dias")
+    base = {k: reglas.get(k) for k in claves}
+    base["accion"] = {k: accion.get(k) for k in ("id", "nombre", "canal", "contacta_cliente")}
+    return hashlib.sha1(json.dumps(base, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()[:10]
 
 
 def asistir(detalle: dict, accion: dict, explicacion_base: str, cliente=None) -> dict:
     """Explicación y mensaje para un contrato y una acción. Cada combinación se consulta una sola vez."""
-    clave = f'{VERSION_INSTRUCCIONES}|{detalle["contrato"]["codigo_cliente"]}|{accion["id"]}|{detalle["contrato"]["probabilidad"]}'
+    clave = f'{VERSION_INSTRUCCIONES}|{detalle["contrato"]["codigo_cliente"]}|{accion["id"]}|{detalle["contrato"]["probabilidad"]}|{huella_reglas(accion)}'
     if clave in (cache := _leer_cache()):
         return cache[clave]
     apagado = variable("ASISTENTE_APAGADO") == "1" or not variable("ANTHROPIC_API_KEY")

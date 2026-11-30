@@ -9,7 +9,7 @@ const PARAMETROS: { campo: CampoRegla; titulo: string; desc: string }[] = [
 
 const mostrar = (campo: CampoRegla, v: number) => (campo === "pct_priorizado" ? pct(v) : `${v} días`);
 
-export default function ReglasPagina() {
+export default function ReglasPagina({ puedeEditar }: { puedeEditar: boolean }) {
   const [reglas, setReglas] = useState<Reglas | null>(null);
   const [borrador, setBorrador] = useState<Record<CampoRegla, number> | null>(null);
   const [catalogo, setCatalogo] = useState<AccionCatalogo[]>([]);
@@ -76,6 +76,12 @@ export default function ReglasPagina() {
         </p>
       </div>
 
+      {!puedeEditar && (
+        <div role="note" className="aviso-demo">
+          Estas son las reglas vigentes. Solo el jefe de cobranzas puede cambiarlas; tú puedes consultarlas.
+        </div>
+      )}
+
       {aviso && <div role="status" className={aviso.tipo === "ok" ? "confirmacion" : "aviso-error"}>{aviso.texto}</div>}
 
       <section className="parametros">
@@ -86,24 +92,24 @@ export default function ReglasPagina() {
               <p className="tenue pequeno">{desc}</p>
             </div>
             <div className="control-parametro">
-              <button className="boton-paso" aria-label={`Bajar ${titulo.toLowerCase()}`} onClick={() => cambiar(campo, -1)} disabled={ocupado}>−</button>
+              <button className="boton-paso" aria-label={`Bajar ${titulo.toLowerCase()}`} onClick={() => cambiar(campo, -1)} disabled={ocupado || !puedeEditar}>−</button>
               <span className="valor-parametro numero">{mostrar(campo, borrador[campo])}</span>
-              <button className="boton-paso" aria-label={`Subir ${titulo.toLowerCase()}`} onClick={() => cambiar(campo, 1)} disabled={ocupado}>+</button>
+              <button className="boton-paso" aria-label={`Subir ${titulo.toLowerCase()}`} onClick={() => cambiar(campo, 1)} disabled={ocupado || !puedeEditar}>+</button>
               <span className="tenue pequeno">Regla del reto: {mostrar(campo, reglas.regla_del_reto[campo])}</span>
             </div>
           </div>
         ))}
       </section>
 
-      <div className="botones-reglas">
+      {puedeEditar && <div className="botones-reglas">
         <button className="boton-principal ancho-auto" onClick={() => aplicar(borrador)} disabled={ocupado || sinCambios}>
           {ocupado ? "Recalculando…" : "Aplicar y recalcular"}
         </button>
         <button className="boton-terciario ancho-auto" onClick={() => aplicar(reglas.regla_del_reto)} disabled={ocupado || esDelReto}>
           Restaurar regla del reto
         </button>
-        <span className="tenue pequeno">Cada cambio queda registrado con su fecha.</span>
-      </div>
+        <span className="tenue pequeno">Cada cambio queda registrado con su fecha y quién lo hizo.</span>
+      </div>}
 
       <section className="panel">
         <div className="panel-cabecera columna">
@@ -125,7 +131,7 @@ export default function ReglasPagina() {
                 <span>{a.canal}</span>
                 <span>{a.origen === "base" ? <span className="chip chip-gris-oscuro">Millennium</span> : <span className="chip chip-por-aprobar">Propuesta</span>}</span>
                 <button className={`interruptor${a.activa ? " encendido" : ""}`} role="switch" aria-checked={a.activa}
-                  aria-label={`${a.activa ? "Desactivar" : "Activar"} ${a.nombre}`} onClick={() => alternar(a)}>
+                  aria-label={`${a.activa ? "Desactivar" : "Activar"} ${a.nombre}`} disabled={!puedeEditar} onClick={() => alternar(a)}>
                   <span />
                 </button>
               </div>
