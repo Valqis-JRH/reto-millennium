@@ -6,30 +6,20 @@ import { ir } from "../App";
 import { Chip, EstadoAccionChip, FuenteChip, NivelChip } from "../ui";
 import { paginar, POR_PAGINA } from "../paginacion";
 
-const OPCIONES = [0.1, 0.2, 0.3];
-// La lista recuerda capacidad, página y búsqueda mientras la app está abierta (al volver del detalle).
-const memoria: { pct: number | null; pagina: number; busqueda: string } = { pct: null, pagina: 1, busqueda: "" };
+// La lista recuerda página y búsqueda mientras la app está abierta (al volver del detalle).
+const memoria: { pagina: number; busqueda: string } = { pagina: 1, busqueda: "" };
 
-// El jefe puede mover la capacidad para ver otros cortes; el asesor siempre ve la regla vigente.
+// La capacidad del equipo es una sola, la regla vigente que fija el jefe en «Reglas de negocio».
+// El jefe ve la lista completa con la línea de corte; el asesor ve solo las cuotas priorizadas.
 export default function CuotasPorVencer({ esJefe }: { esJefe: boolean }) {
-  const [pctSel, setPctSel] = useState<number | null>(esJefe ? memoria.pct : null);
-  const [pctRegla, setPctRegla] = useState<number | null>(null);
   const [datos, setDatos] = useState<ListaCuotas | null>(null);
   const [error, setError] = useState("");
   const [busqueda, setBusqueda] = useState(memoria.busqueda);
   const [pagina, setPagina] = useState(memoria.pagina);
 
   useEffect(() => {
-    api.reglas().then((r) => { setPctRegla(r.pct_priorizado); setPctSel((p) => (esJefe ? p ?? r.pct_priorizado : r.pct_priorizado)); })
-      .catch(() => setPctSel((p) => p ?? 0.2));
-  }, [esJefe]);
-
-  useEffect(() => {
-    if (pctSel === null) return;
-    memoria.pct = pctSel;
-    setError("");
-    api.cuotas(pctSel).then(setDatos).catch((e: Error) => setError(e.message));
-  }, [pctSel]);
+    api.reglas().then((r) => api.cuotas(r.pct_priorizado)).then(setDatos).catch((e: Error) => setError(e.message));
+  }, []);
 
   useEffect(() => { memoria.pagina = pagina; memoria.busqueda = busqueda; }, [pagina, busqueda]);
 
@@ -41,7 +31,7 @@ export default function CuotasPorVencer({ esJefe }: { esJefe: boolean }) {
   }, [datos, busqueda, esJefe]);
 
   if (error) return <div className="estado-mensaje error">No se pudo cargar la lista de cuotas. {error}</div>;
-  if (!datos || pctSel === null) return <div className="estado-mensaje">Cargando cuotas…</div>;
+  if (!datos) return <div className="estado-mensaje">Cargando cuotas…</div>;
   if (!datos.disponible) {
     return (
       <div className="pagina">
@@ -53,8 +43,6 @@ export default function CuotasPorVencer({ esJefe }: { esJefe: boolean }) {
 
   const { items: visibles, pagina: paginaActual, paginas: totalPaginas, desde, hasta } = paginar(filtradas, pagina);
   const inicio = desde > 0 ? desde - 1 : 0;
-  const opciones = pctRegla !== null && !OPCIONES.some((o) => Math.abs(o - pctRegla) < 1e-9)
-    ? [...OPCIONES, pctRegla].sort((a, b) => a - b) : OPCIONES;
   const largo = periodo(datos.fecha_corte, datos.horizonte_dias, true);
   const anuncio = `${datos.priorizadas} cuotas a atender primero (${pct(datos.pct_priorizado)}). ${filtradas.length === 0 ? "Sin resultados" : `Mostrando ${desde} a ${hasta} de ${filtradas.length}, página ${paginaActual} de ${totalPaginas}`}.`;
 
@@ -73,16 +61,6 @@ export default function CuotasPorVencer({ esJefe }: { esJefe: boolean }) {
           </p>
         </div>
       </div>
-      {esJefe && (
-        <div className="selector" role="group" aria-label="Porcentaje a atender primero">
-          <span>Priorizar<br />(capacidad del equipo)</span>
-          {opciones.map((o) => (
-            <button key={o} aria-pressed={Math.abs(o - pctSel) < 1e-9} className={Math.abs(o - pctSel) < 1e-9 ? "activo" : ""} onClick={() => { setPctSel(o); setPagina(1); }}>
-              {pct(o)}
-            </button>
-          ))}
-        </div>
-      )}
 
       <section className="tarjetas" aria-label="Resumen">
         <div className="tarjeta"><p className="etiqueta">Cuotas por vencer</p><p className="cifra">{datos.total} <small>de {datos.contratos} contratos al día</small></p></div>

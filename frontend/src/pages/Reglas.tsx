@@ -5,7 +5,7 @@ import { rangoTexto } from "../texto";
 const PARAMETROS: { campo: CampoRegla; titulo: string; desc: string }[] = [
   { campo: "umbral_dias_atraso", titulo: "Atraso que cuenta como mora", desc: "Días de atraso desde los que una cuota se considera mala." },
   { campo: "horizonte_dias", titulo: "Horizonte de predicción", desc: "Días hacia adelante que mira el modelo desde la fecha de los datos." },
-  { campo: "pct_priorizado", titulo: "Contratos a priorizar", desc: "Capacidad del equipo: porcentaje de contratos que se atiende primero." },
+  { campo: "pct_priorizado", titulo: "Cuotas a priorizar", desc: "Capacidad del equipo: porcentaje de cuotas por vencer que se atiende primero." },
 ];
 
 const mostrar = (campo: CampoRegla, v: number) => (campo === "pct_priorizado" ? pct(v) : `${v} días`);
