@@ -43,6 +43,7 @@ ubicaciones y con aprobación humana de cada acción.
 | RN-08 | El agente solo sugiere acciones activas del catálogo y no inventa datos; el gestor aprueba antes de ejecutar. |
 | RN-09 | El Excel y el token son confidenciales: no van al repositorio, capturas ni chats. |
 | RN-10 | Solo el jefe de cobranzas ve la pantalla de Reglas y cambia reglas, catálogo y recálculo; el asesor ve los contratos y aprueba acciones. Cada decisión y cada cambio queda con el nombre de quien lo hizo y no se borra. |
+| RN-11 | Predicción por cuota (regla del 30 nov): se predice cada cuota que vence del 2 al 15 nov solo de los contratos al día. Un contrato está en mora, y por eso «ya en gestión», si al 1 nov tenía alguna cuota con fecha esperada hasta el 25 oct sin completar, incluidas las refinanciadas. Una cuota ya pagada al corte lleva probabilidad 0,001. El plazo para actuar es el último momento permitido de contacto antes del vencimiento (lunes a viernes, 7:00 a 20:00, sin feriados). |
 
 ## 3. Requisitos funcionales
 | Código | Requisito | Regla | Criterio de aceptación |
@@ -62,6 +63,7 @@ ubicaciones y con aprobación humana de cada acción.
 | RF-13 | Navegar con teclado y lector de pantalla, ver el estado del sistema y textos correctos en las 3 pantallas; aviso claro si faltan las pantallas compiladas | RNF-03 | CA-21..CA-27 (HU-007): título y foco por pantalla; errores visibles con «Reintentar»; un enlace por fila; «del 2 al 15»; «20 %»; aprobar dice que no se envía nada; límites visibles en Reglas |
 | RF-14 | Mostrar en la app las salidas del modelo real con sus frases para el asesor tal cual, y el «por qué» solo en los contratos priorizados | RN-06, RN-08 | CA-28..CA-32 (HU-008): archivos de la app desde salidas reales; frases sin reescribir; aviso de riesgo bajo; acciones con los nombres nuevos de variables |
 | RF-15 | Filtrar la lista de contratos por situación de pago: «Ya deben» (cuota vencida sin pagar: toca cobrar) y «Al día» (sin deuda vencida: toca prevenir) | RN-03, RN-04 | CA-33 (HU-009): cada opción muestra su cantidad; el filtro se combina con la búsqueda y la paginación |
+| RF-16 | Ver las cuotas por vencer de los contratos al día, ordenadas por riesgo, con su fecha, motivo, acción con plazo y detalle por cuota (motivo del agente a la izquierda, mensaje para el titular a la derecha); marcar «Ya en gestión» a los contratos en mora en «Contratos por atender» | RN-08, RN-11 | CA-34..CA-38 (HU-010): 702 cuotas con fecha y el 20 % resaltado; «Ya en gestión»; detalle con motivo y mensaje; plazo antes del vencimiento; ningún texto habla de la persona ni menciona el GPS al titular |
 
 ## 4. Requisitos no funcionales
 | Código | Tipo | Requisito |

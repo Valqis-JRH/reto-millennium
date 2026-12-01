@@ -34,6 +34,8 @@ Una tarea = un requisito = un commit con sus pruebas pasando. `[P]` = se puede h
 | ✅ T-26 | Cuotas pagadas en parte como deuda («Ya deben», días de atraso) y línea de tiempo con todas las cuotas vencidas | RF-04, RF-05 | CP-42, CP-43 | T-04, T-13 | Backend y Frontend | A | |
 | ✅ T-27 | «Aplicar y recalcular» ejecuta el notebook y genera los archivos de la app en segundo plano, con avance en pantalla | RF-08 | CP-46 | T-04, T-14, T-15 | Backend y Frontend | A | |
 | ✅ T-28 | La pantalla de Reglas solo para el jefe: sin enlace en el menú del asesor y aviso si abre la dirección | RF-10 | CP-47 | T-19 | Frontend | A | |
+| ✅ T-29 | Predicción por cuota en el servidor: `/api/cuotas`, detalle, asistente y decisión por cuota, plazo de contacto, «Ya en gestión» y datos de demostración por cuota | RF-16 | CP-48..CP-52 | T-04, T-10, T-11 | Backend | A | |
+| ✅ T-30 | Pantallas: «Cuotas por vencer» como primera pestaña, detalle de cuota (motivo a la izquierda, mensaje a la derecha) y etiqueta «Ya en gestión» | RF-16 | CP-53 | T-29 | Frontend | A | |
 
 ## Ruta crítica para la demo
 T-00 → T-06 (sobre datos sintéticos) → T-08 / T-09 → T-10 → T-11 → T-12 / T-13 → T-16 → T-17.
@@ -52,4 +54,5 @@ disponible por API en T-14.
 | RF-07 | T-11, T-13 |
 | RF-08 | T-01, T-14, T-15 |
 | RF-09 | T-14, T-15 |
+| RF-16 | T-29, T-30 |
 | RNF-01 a RNF-05 | T-00, T-02, T-04, T-05, T-16 |

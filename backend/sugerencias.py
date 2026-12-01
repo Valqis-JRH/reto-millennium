@@ -17,6 +17,8 @@ UMBRALES_POR_DEFECTO = {"caida_uso": 0.30, "dias_atraso_escalar": 14, "semanas_s
 def caida_uso(variables: dict) -> float:
     """Cuánto menos trabaja el vehículo que lo normal: 1 − km de las últimas 2 semanas frente a su normal (0 si no hay dato)."""
     ratio = variables.get("km_ultimas_2_semanas_frente_a_su_normal")
+    if not (isinstance(ratio, (int, float)) and ratio == ratio):   # modelo por cuota: la semana nueva (REQ-012)
+        ratio = variables.get("km_semana_siguiente_frente_a_su_normal")
     return max(0.0, 1 - float(ratio)) if isinstance(ratio, (int, float)) and ratio == ratio else 0.0
 
 
@@ -166,3 +168,36 @@ def proximo_contacto(desde: datetime, reglas_contacto: dict) -> datetime:
             return t
         t = datetime.combine(t.date() + timedelta(days=1), time(0, 0))
     raise ValueError("No hay día hábil en los próximos 30 días")
+
+
+DIAS_LARGOS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
+MESES_CORTOS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
+
+
+def dia_texto(d: date) -> str:
+    """«miércoles 4 nov»."""
+    return f"{DIAS_LARGOS[d.weekday()]} {d.day} {MESES_CORTOS[d.month - 1]}"
+
+
+def plazo_contacto(vence: date, desde: datetime, reglas_contacto: dict) -> dict:
+    """Plazo para actuar sobre una cuota (RN-11, CA-37): el último día permitido de contacto antes del vencimiento,
+    hasta la hora de cierre. Si no queda ninguno, el mismo día del vencimiento (si es hábil y no pasó)."""
+    fin = time.fromisoformat(reglas_contacto.get("hora_fin", "20:00"))
+    dias = set(reglas_contacto.get("dias_habiles", [0, 1, 2, 3, 4]))
+    feriados = {date.fromisoformat(f) for f in reglas_contacto.get("feriados", [])}
+    habil = lambda d: d.weekday() in dias and d not in feriados
+    hora_fin = f"{fin.hour}:{fin.minute:02d}"
+    d = vence - timedelta(days=1)
+    while d >= desde.date():
+        if habil(d):
+            return {"desde": desde.isoformat(timespec="minutes"), "hasta": datetime.combine(d, fin).isoformat(timespec="minutes"),
+                    "mismo_dia": False, "texto": f"Antes del {dia_texto(vence)}: hasta el {dia_texto(d)}, {hora_fin}",
+                    "corto": f"Antes del {dia_texto(vence)}"}
+        d -= timedelta(days=1)
+    if habil(vence) and vence >= desde.date():
+        return {"desde": desde.isoformat(timespec="minutes"), "hasta": datetime.combine(vence, fin).isoformat(timespec="minutes"),
+                "mismo_dia": True, "texto": f"El mismo día del vencimiento: {dia_texto(vence)}, hasta las {hora_fin}",
+                "corto": f"El mismo {dia_texto(vence)}"}
+    return {"desde": desde.isoformat(timespec="minutes"), "hasta": None, "mismo_dia": False,
+            "texto": f"Ya no hay horario permitido antes del vencimiento ({dia_texto(vence)}): contactar el {dia_texto(desde.date())}",
+            "corto": f"Desde el {dia_texto(desde.date())}"}

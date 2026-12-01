@@ -177,9 +177,14 @@ def _cliente():
     return anthropic.Anthropic(api_key=variable("ANTHROPIC_API_KEY"), timeout=25, max_retries=1)
 
 
-def _consultar(cliente, detalle: dict, accion: dict, fija: str | None = None) -> dict | None:
-    datos = _datos_herramientas(detalle)
-    pedido = (f'Contrato {detalle["contrato"]["codigo_cliente"]}. Acción elegida: {accion["nombre"]} '
+def _consultar(cliente, detalle: dict, accion: dict, fija: str | None = None, *, sistema: str = SISTEMA,
+               herramientas: list | None = None, datos: dict | None = None, pedido: str | None = None,
+               revisor=None) -> dict | None:
+    """Conversación con herramientas. Por defecto, la del contrato; la de una cuota pasa sus propias instrucciones,
+    herramientas, datos y controles (REQ-012)."""
+    herramientas = herramientas or HERRAMIENTAS
+    datos = datos or _datos_herramientas(detalle)
+    pedido = pedido or (f'Contrato {detalle["contrato"]["codigo_cliente"]}. Acción elegida: {accion["nombre"]} '
               f'(canal: {accion.get("canal")}, contacta al titular: {"sí" if accion.get("contacta_cliente") else "no"}). '
               f'Por qué se eligió: {accion.get("por_que", "")}')
     mensajes = [{"role": "user", "content": pedido}]
@@ -189,7 +194,7 @@ def _consultar(cliente, detalle: dict, accion: dict, fija: str | None = None) ->
     while (paso := paso + 1) < MAX_PASOS + (1 if corregido else 0):   # la corrección suma un paso extra
         extra = {"tool_choice": {"type": "none"}} if paso >= MAX_PASOS - 1 or corregido else {}   # responder ya
         r = cliente.messages.create(model=variable("ANTHROPIC_MODEL", MODELO_POR_DEFECTO), max_tokens=1200,
-                                    system=SISTEMA, tools=HERRAMIENTAS, messages=mensajes, **extra)
+                                    system=sistema, tools=herramientas, messages=mensajes, **extra)
         llamadas = [b for b in r.content if getattr(b, "type", "") == "tool_use"]
         if not llamadas:
             texto = "".join(getattr(b, "text", "") for b in r.content)
@@ -197,7 +202,8 @@ def _consultar(cliente, detalle: dict, accion: dict, fija: str | None = None) ->
             if isinstance(respuesta, dict) and fija:
                 respuesta["explicacion"] = fija   # riesgo bajo sin atraso: el aviso no lo cambia el asistente (REQ-008)
             motivos = [] if fija else detalle.get("explicacion", {}).get("frases", [])
-            final, motivo = revisar(respuesta, [f["texto"] for f in motivos], None if fija else [f["fuente"] for f in motivos])
+            controles = revisor or revisar
+            final, motivo = controles(respuesta, [f["texto"] for f in motivos], None if fija else [f["fuente"] for f in motivos])
             if final:
                 return {**final, "herramientas": usadas, "origen": "agente"}
             if corregido:
@@ -292,6 +298,125 @@ def asistir(detalle: dict, accion: dict, explicacion_base: str, cliente=None) ->
             resultado = None
     if resultado is None:
         return respaldo(detalle, accion, explicacion_base)
+    resultado["fecha"] = datetime.now().isoformat(timespec="seconds")
+    _guardar_cache(clave, resultado)
+    return resultado
+
+
+# ---------------------------------------------------------------------------
+# Predicción por cuota (REQ-012, HU-010, CA-38): la misma idea, con una cuota con fecha de vencimiento.
+# ---------------------------------------------------------------------------
+VERSION_CUOTA = "c1"
+
+SISTEMA_CUOTA = """Eres un compañero del equipo de cobranzas de Millennium (leasing de vehículos de trabajo en Perú).
+Escribes para un asesor que organiza su día por cuotas con fecha de vencimiento. El contrato hoy está al día.
+
+Para una cuota y la acción que ya eligió el asesor, entrega:
+1. "explicacion": UNA sola frase corta (máximo 30 palabras), en palabras sencillas de cobranzas, que explique por qué
+   esta cuota podría pagarse con atraso. Usa como máximo dos motivos, y solo los de "motivos_del_modelo" (en ver_cuota).
+   No repitas lo que ya está en pantalla: ni el número de cuota, ni la fecha de vencimiento, ni porcentajes.
+   Solo explica: no recomiendes ni menciones ninguna acción (preguntar, llamar, ofrecer, ayudar, conviene).
+   Si ningún motivo es del vehículo, no menciones el vehículo, los km ni el manejo.
+2. "mensaje": el texto de la acción, listo para revisar.
+   - WhatsApp: 2 o 3 frases amables al titular. Puedes mencionar el día de vencimiento tal como viene en "dia_vencimiento".
+     Ejemplo: "Hola, le recordamos que su cuota vence el miércoles 4. Si necesita apoyo para pagarla, conversemos."
+   - Teléfono: guion breve (saludo, motivo con la fecha, una pregunta abierta, ofrecimiento de ayuda).
+   - Si la acción no contacta al titular: nota interna de 1 o 2 frases para el supervisor o el área técnica.
+
+Reglas que no se pueden romper:
+- Usa solo datos de las herramientas. No inventes montos, fechas, nombres ni causas.
+- Describe el vehículo y el contrato, nunca la conducta de la persona.
+- Al titular nunca le menciones el GPS, el rastreo, los km ni que se sigue el vehículo. Solo puedes preguntarle si el
+  vehículo tiene algún problema.
+- El mensaje es solo para el titular. Nada de amenazas, avisos que parezcan judiciales, centrales de riesgo, familiares ni terceros.
+- Tono cordial y respetuoso, en español de Perú, tratando de usted. Sin emojis.
+- No prometas refinanciamientos ni planes de pago: se ofrecen como posibilidad a conversar.
+- No uses el signo "·" ni listas. Nada de cifras técnicas ni el código del contrato en la explicación.
+
+Antes de escribir, consulta con las herramientas lo que necesites. Responde al final solo con JSON:
+{"explicacion": "...", "mensaje": "..."}"""
+
+HERRAMIENTAS_CUOTA = [
+    {"name": "ver_cuota", "description": "La cuota: día de vencimiento, plazo para actuar, riesgo y motivos del modelo.",
+     "input_schema": {"type": "object", "properties": {}}},
+    *HERRAMIENTAS[1:],
+]
+NOMBRES_HERRAMIENTA["ver_cuota"] = "Resumen de la cuota"
+
+SEGUIMIENTO_EN_MENSAJE = ("gps", "rastre", "monitore", "ubicación", "ubicacion", "recorri", " km", "kilómetr", "kilometr",
+                          "seguimiento del vehículo", "seguimos su vehículo")
+
+
+def revisar_cuota(texto, frases: list[str] | None = None, fuentes: list[str] | None = None) -> tuple[dict | None, str]:
+    """Controles de la cuota: los del contrato más una sola frase, sin porcentaje ni número de cuota en la
+    explicación, y sin mencionar el seguimiento del vehículo al titular (CA-38)."""
+    final, motivo = revisar(texto, frases, fuentes)
+    if not final:
+        return None, motivo
+    exp, msj = final["explicacion"], final["mensaje"]
+    if len([f for f in re.split(r"(?<=[.!?])\s+", exp.strip()) if f]) > 1:
+        return None, "la explicación debe ser una sola frase"
+    if "%" in exp or re.search(r"\bpor ?ciento\b", exp, re.I):
+        return None, "la explicación repite un porcentaje que ya está en pantalla"
+    if re.search(r"\bcuotas? (n\.?º ?)?\d+\b", exp, re.I):
+        return None, "la explicación repite el número de cuota que ya está en pantalla"
+    seguimiento = [p for p in SEGUIMIENTO_EN_MENSAJE if p in f" {msj.lower()}"]
+    if seguimiento:
+        return None, f"el mensaje al titular menciona el seguimiento del vehículo ({seguimiento[0].strip()})"
+    return final, ""
+
+
+def _datos_cuota(detalle: dict) -> dict:
+    datos = _datos_herramientas(detalle)
+    q = detalle["cuota"]
+    datos["ver_cuota"] = {
+        "riesgo": detalle["contrato"]["nivel"], "dia_vencimiento": q["dia_vencimiento"], "plazo": q["plazo"]["texto"],
+        "cuota_ya_pagada": q["ya_pagada"],
+        "motivos_del_modelo": [{"texto": f["texto"], "fuente": f["fuente"]} for f in detalle["explicacion"]["frases"]],
+        "otras_cuotas_del_contrato": [{"vence": p["fecha_esperada"], "riesgo": p.get("nivel")}
+                                      for p in detalle["linea_de_tiempo"] if not p.get("actual")],
+    }
+    return datos
+
+
+def respaldo_cuota(detalle: dict, accion: dict, explicacion_base: str) -> dict:
+    """Plantillas por cuota: la fecha de vencimiento y nada del GPS."""
+    c, q = detalle["contrato"], detalle["cuota"]
+    dia = q["dia_vencimiento"]
+    if accion["id"] in NO_CONTACTA:
+        mensaje = (f'Contrato {c["codigo_cliente"]}, cuota {q["n_cuota"]} que vence el {dia}, riesgo {c["nivel"]} '
+                   f'({round(c["probabilidad"] * 100)} %). {explicacion_base} Acción propuesta: {accion["nombre"]}.')
+    elif accion.get("canal") == "Teléfono":
+        mensaje = (f'Buenos días, le llamamos de Millennium por su cuota que vence el {dia}. ¿Todo bien con el pago o con el '
+                   f'vehículo? Si tiene alguna dificultad, conversemos cómo ayudarle.')
+    else:
+        mensaje = (f'Hola, le saludamos de Millennium. Le recordamos que su cuota vence el {dia}. '
+                   f'Si necesita apoyo para pagarla, conversemos.')
+    return {"explicacion": explicacion_base, "mensaje": mensaje, "herramientas": [], "origen": "respaldo"}
+
+
+def asistir_cuota(detalle: dict, accion: dict, explicacion_base: str, cliente=None) -> dict:
+    """Motivo (una frase) y mensaje para una cuota y una acción. Caché por cuota y acción."""
+    c, q = detalle["contrato"], detalle["cuota"]
+    clave = f'{VERSION_CUOTA}|{c["codigo_cliente"]}#{q["n_cuota"]}|{accion["id"]}|{c["probabilidad"]}|{huella_reglas(accion)}'
+    if clave in (cache := _leer_cache()):
+        return cache[clave]
+    apagado = variable("ASISTENTE_APAGADO") == "1" or not variable("ANTHROPIC_API_KEY")
+    resultado = None
+    if not apagado or cliente is not None:
+        try:
+            fija = None if detalle["explicacion"]["mostrar"] else explicacion_base
+            pedido = (f'Contrato {c["codigo_cliente"]}, cuota que vence el {q["dia_vencimiento"]}. Acción elegida: '
+                      f'{accion["nombre"]} (canal: {accion.get("canal")}, contacta al titular: '
+                      f'{"sí" if accion.get("contacta_cliente") else "no"}). Plazo: {q["plazo"]["texto"]}.')
+            resultado = _consultar(cliente or _cliente(), detalle, accion, fija, sistema=SISTEMA_CUOTA,
+                                   herramientas=HERRAMIENTAS_CUOTA, datos=_datos_cuota(detalle), pedido=pedido,
+                                   revisor=revisar_cuota)
+        except Exception as e:
+            _anotar(f"{type(e).__name__}: {str(e)[:300]}")
+            resultado = None
+    if resultado is None:
+        return respaldo_cuota(detalle, accion, explicacion_base)
     resultado["fecha"] = datetime.now().isoformat(timespec="seconds")
     _guardar_cache(clave, resultado)
     return resultado

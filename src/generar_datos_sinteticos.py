@@ -192,3 +192,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+    import generar_cuotas_sinteticas   # predicción por cuota de los mismos contratos (REQ-012)
+    generar_cuotas_sinteticas.main()

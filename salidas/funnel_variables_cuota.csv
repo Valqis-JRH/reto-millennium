@@ -1,0 +1,52 @@
+,origen,sentido,nulos,dominancia,cv,psi,gini_train,gini_test,iv,spearman,motivo,revisar_fuga
+atraso_promedio,pagos,1,0.0,0.2643,1.7689,0.0734,0.6573,0.6312,1.6975,0.4222,SELECCIONADA,True
+atraso_maximo,pagos,1,0.0,0.3627,1.3966,0.2443,0.6371,0.6026,1.6672,0.4163,7. correlacionada con atraso_promedio,True
+atraso_ultimas_3_cuotas,pagos,1,0.0,0.2902,1.8349,0.0417,0.6519,0.6414,1.5259,0.4201,7. correlacionada con atraso_promedio,True
+cuotas_con_7_dias_atraso,pagos,1,0.0,0.8624,2.9033,0.0,0.4638,0.3586,1.4162,0.4933,SELECCIONADA,True
+cuotas_con_3_dias_atraso,pagos,1,0.0,0.6313,1.5514,0.0886,0.5672,0.5307,0.4729,0.4186,9. no aporta: Gini sin ella 0.698 vs 0.696 con ella,False
+porcentaje_cuotas_puntuales,pagos,-1,0.0,0.4075,0.7686,0.0026,0.5405,0.5235,0.9802,-0.3621,7. correlacionada con atraso_promedio,True
+cuotas_pagadas,pagos,0,0.0,0.2613,0.38,0.0,0.2048,0.3243,0.38,-0.1339,9. no aporta: Gini sin ella 0.703 vs 0.703 con ella,False
+cuotas_vencidas_sin_pagar,pagos,1,0.0,0.7107,1.5675,0.0,0.5434,0.5442,1.3301,0.4402,7. correlacionada con dias_vencida_cuota_mas_antigua,True
+dias_vencida_cuota_mas_antigua,pagos,1,0.0,0.7141,1.8364,0.0013,0.587,0.5964,0.929,0.4688,SELECCIONADA,True
+cuotas_con_pago_parcial,pagos,1,0.0,0.9819,7.3646,0.0,0.0056,0.0061,0.002,-0.0155,2. dominancia: un valor ocupa 98%,False
+dias_desde_ultimo_pago,pagos,1,0.0,0.1643,0.637,0.0079,0.0227,0.0404,0.05,-0.0146,"5. sin poder predictivo: Gini train 0.023 / test 0.040, IV 0.050",False
+cuotas_refinanciadas,pagos,1,0.0,1.0,,0.0,0.0,0.0,0.0,,2. dominancia: un valor ocupa 100%,False
+cuotas_fraccionadas,pagos,1,0.0,0.9379,4.1885,0.0,0.021,0.0254,0.0347,0.0319,2. dominancia: un valor ocupa 94%,False
+cuotas_refinanciadas_o_fraccionadas,pagos,1,0.0,0.9379,4.1885,0.0,0.021,0.0254,0.0347,0.0319,2. dominancia: un valor ocupa 94%,False
+antiguedad_en_cuotas,pagos,-1,0.0,0.0172,0.8491,0.0375,0.1322,0.098,0.0515,0.0841,"6. sentido contrario: esperado -, observado +",False
+proximas_cuotas_pagadas_por_adelantado,pagos,-1,0.0,0.9741,6.3673,0.0,0.0276,0.0116,0.0679,-0.064,2. dominancia: un valor ocupa 97%,False
+proximas_cuotas_con_pago_parcial,pagos,0,0.0,0.9991,34.0441,0.0,0.0022,0.0023,0.0036,0.0271,2. dominancia: un valor ocupa 100%,False
+proximas_cuotas_por_vencer,pagos,1,0.0,0.9978,0.0232,0.0,0.0026,0.0,0.008,0.0204,2. dominancia: un valor ocupa 100%,False
+cuota_segunda_semana,cuota,0,0.0,0.5002,0.9998,0.0,0.0109,0.0132,0.0005,0.008,"5. sin poder predictivo: Gini train 0.011 / test 0.013, IV 0.000",False
+cuota_ya_pagada_al_corte,cuota,-1,0.0,0.9858,8.3248,0.0,0.017,0.0058,0.0868,-0.0526,2. dominancia: un valor ocupa 99%,False
+cuota_pagada_en_parte_al_corte,cuota,1,0.0,0.9996,48.156,0.0,0.0027,0.0012,0.0085,0.0474,2. dominancia: un valor ocupa 100%,False
+cuotas_recien_vencidas_sin_pagar,cuota,1,0.0,0.7107,1.5675,0.0,0.5434,0.5442,1.3301,0.4402,7. correlacionada con dias_vencida_cuota_mas_antigua,True
+km_por_dia_ultima_semana,gps,-1,0.0043,0.0035,0.4864,0.0071,0.0334,0.1293,0.0373,-0.0213,8. signo contrario en el modelo (coef +0.098),False
+horas_en_movimiento_por_dia_ultima_semana,gps,-1,0.0043,0.0069,0.4446,0.0158,0.0119,0.0973,0.0063,-0.0076,"5. sin poder predictivo: Gini train 0.012 / test 0.097, IV 0.006",False
+viajes_por_dia_ultima_semana,gps,-1,0.0043,0.0173,0.4093,0.0266,0.0757,0.2298,0.0334,0.0483,"6. sentido contrario: esperado -, observado +",False
+horas_de_noche_por_dia_ultima_semana,gps,1,0.0043,0.065,1.0146,0.0086,0.1559,0.1201,0.1383,0.0994,7. correlacionada con porcentaje_manejo_nocturno_ultima_semana,False
+dias_sin_uso_ultimas_2_semanas,gps,1,0.0017,0.7624,2.6099,0.0081,0.0983,0.1311,0.0447,-0.0839,"6. sentido contrario: esperado +, observado -",False
+dias_sin_senal_ultimas_2_semanas,gps,1,0.0017,0.9836,8.8172,0.0,0.01,0.0306,0.0,-0.0291,2. dominancia: un valor ocupa 98%,False
+km_frente_a_su_normal,gps,-1,0.0293,0.0275,0.3663,0.0148,0.1188,0.2196,0.0627,-0.0764,9. no aporta: Gini sin ella 0.703 vs 0.702 con ella,False
+horas_frente_a_su_normal,gps,-1,0.025,0.0292,0.3508,0.0074,0.1031,0.1676,0.0465,-0.0661,7. correlacionada con km_frente_a_su_normal,False
+parada_mas_larga_horas_ultima_semana,gps,1,0.0017,0.114,0.4095,0.0338,0.0069,0.1491,0.0559,0.0044,"5. sin poder predictivo: Gini train 0.007 / test 0.149, IV 0.056",False
+alertas_fuera_de_linea_ultima_semana,gps,1,0.0017,0.911,4.6919,0.0,0.0153,0.0021,0.0,-0.0197,2. dominancia: un valor ocupa 91%,False
+frenados_bruscos_cada_100_km,gps,0,0.0017,0.019,0.7599,0.9415,0.0354,0.0549,0.0083,-0.0226,4. inestable: PSI 0.94,False
+aceleraciones_bruscas_cada_100_km,gps,0,0.0017,0.0337,1.4664,0.7354,0.0356,0.0227,0.0116,-0.0227,4. inestable: PSI 0.74,False
+giros_bruscos_cada_100_km,gps,0,0.0017,0.0579,0.8217,0.7664,0.015,0.0344,0.0023,-0.0095,4. inestable: PSI 0.77,False
+excesos_de_velocidad_ultima_semana,gps,0,0.0017,0.6091,5.6793,0.0502,0.0125,0.0666,0.0004,-0.0091,"5. sin poder predictivo: Gini train 0.013 / test 0.067, IV 0.000",False
+alertas_de_impacto_ultima_semana,gps,0,0.0017,0.7123,2.6518,0.1607,0.047,0.0285,0.0147,0.0375,"5. sin poder predictivo: Gini train 0.047 / test 0.029, IV 0.015",False
+desconexiones_del_gps_ultimas_4_semanas,gps,1,0.0017,1.0,,0.0,0.0,0.0,0.0,0.0,2. dominancia: un valor ocupa 100%,False
+dias_trabajados_ultima_semana,gps,-1,0.0043,0.6557,0.2638,0.0136,0.0692,0.0798,0.0177,0.0522,"5. sin poder predictivo: Gini train 0.069 / test 0.080, IV 0.018",False
+dias_trabajados_frente_a_su_normal,gps,-1,0.0293,0.4594,0.2816,0.2897,0.0142,0.1239,0.0288,-0.0096,"5. sin poder predictivo: Gini train 0.014 / test 0.124, IV 0.029",False
+km_ultimas_2_semanas_frente_a_su_normal,gps,-1,0.2837,0.0301,0.3491,,0.1249,0.1959,0.0798,-0.081,7. correlacionada con tendencia_km_4_semanas,False
+km_frente_a_semana_anterior,gps,-1,0.0362,0.026,0.377,0.0207,0.0828,0.1773,0.0428,-0.0532,9. no aporta: Gini sin ella 0.702 vs 0.701 con ella,False
+tendencia_km_4_semanas,gps,-1,0.2743,0.0475,7.7299,,0.1291,0.222,0.0726,-0.0834,9. no aporta: Gini sin ella 0.703 vs 0.703 con ella,False
+irregularidad_km_diaria_2_semanas,gps,1,0.0241,0.0292,0.6114,0.0306,0.0129,0.0788,0.0283,-0.0083,"5. sin poder predictivo: Gini train 0.013 / test 0.079, IV 0.028",False
+porcentaje_km_fin_de_semana,gps,0,0.0052,0.0546,0.3547,0.1235,0.0725,0.0119,0.0255,0.0462,"5. sin poder predictivo: Gini train 0.073 / test 0.012, IV 0.025",False
+porcentaje_manejo_nocturno_ultima_semana,gps,1,0.0155,0.0736,0.8956,0.0101,0.1685,0.0647,0.1095,0.1076,9. no aporta: Gini sin ella 0.703 vs 0.703 con ella,False
+km_por_dia_semana_siguiente,gps,-1,0.0017,0.0043,0.4942,0.028,0.0593,0.0528,0.0406,-0.0377,9. no aporta: Gini sin ella 0.701 vs 0.698 con ella,False
+km_semana_siguiente_frente_a_su_normal,gps,-1,0.0207,0.0282,0.3688,0.1651,0.1113,0.2174,0.0518,-0.0712,SELECCIONADA,False
+dias_trabajados_semana_siguiente,gps,-1,0.0017,0.6428,0.2672,0.0006,0.0371,0.0724,0.0002,0.0276,"5. sin poder predictivo: Gini train 0.037 / test 0.072, IV 0.000",False
+porcentaje_manejo_nocturno_semana_siguiente,gps,1,0.0147,0.0744,0.8834,0.0144,0.1801,0.0337,0.1044,0.1141,SELECCIONADA,False
+dias_sin_senal_semana_siguiente,gps,1,0.0,0.9888,11.2216,0.0,0.0101,0.0189,0.0,-0.0354,2. dominancia: un valor ocupa 99%,False

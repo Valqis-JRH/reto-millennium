@@ -1,5 +1,5 @@
 // Textos de las pantallas (REQ-007, RF-13). Funciones puras, probadas con DP-027.
-import { CampoRegla, Decision, diaMes, hora, MESES, MESES_LARGOS, OrigenDatos, pct, sumarDias } from "./api";
+import { CampoRegla, Decision, diaMes, fecha, hora, MESES, MESES_LARGOS, OrigenDatos, pct, sumarDias } from "./api";
 
 /** «2 al 15 de noviembre» o «28 de noviembre al 11 de diciembre» (largo); «2 al 15 nov» (corto). */
 export function periodo(corte: string, horizonte: number, largo: boolean): string {
@@ -29,3 +29,7 @@ export const insigniaAsistente = (modo: "agente" | "respaldo") => (modo === "age
 export function rangoTexto(campo: CampoRegla, [min, max]: number[]): string {
   return campo === "pct_priorizado" ? `Permitido: de ${pct(min)} a ${pct(max)}` : `Permitido: de ${min} a ${max} días`;
 }
+
+const DIAS_CORTOS = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
+/** Vencimiento de una cuota en la lista: «mié 4 nov» (REQ-012, CP-53). */
+export const venceCorto = (iso: string) => { const f = fecha(iso); return `${DIAS_CORTOS[f.getDay()]} ${f.getDate()} ${MESES[f.getMonth()]}`; };

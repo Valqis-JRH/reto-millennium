@@ -20,6 +20,7 @@ export interface ContratoFila {
   accion_sugerida: AccionRef | null;
   estado_accion: EstadoAccion;
   proxima_cuota: { n_cuota: number; fecha_esperada: string } | null;
+  en_gestion?: boolean;   // en mora: no está en la predicción por cuota (REQ-012)
 }
 
 export interface ListaContratos {
@@ -37,7 +38,11 @@ export interface ListaContratos {
 export interface Razon { orden: number; fuente: "Pagos" | "Vehículo"; sentido: Sentido; variable: string; valor: number | null; texto: string }
 export interface Cuota { n_cuota: number; fecha_esperada: string; dias_atraso: number | null; estado: string }
 export interface SemanaUso { semana_inicio: string; horas_movimiento: number | null; km: number | null; viajes: number | null; sin_senal: boolean }
-export interface PuntoLinea { n_cuota: number | null; fecha_esperada: string | null; estado: "vencida" | "pagada" | "por_vencer" | "resumen" | string; dias: number | null; parcial?: boolean; mas?: number }
+export interface PuntoLinea {
+  n_cuota: number | null; fecha_esperada: string | null; estado: "vencida" | "pagada" | "por_vencer" | "resumen" | string; dias: number | null;
+  parcial?: boolean; mas?: number;
+  probabilidad?: number; nivel?: Nivel; actual?: boolean;   // solo en el detalle de una cuota (REQ-012)
+}
 
 export interface AccionBase {
   id: string; nombre: string; nombre_corto: string; boton: string; origen: "base" | "propuesta";
@@ -70,6 +75,22 @@ export interface Detalle {
   estado_accion: EstadoAccion;
   historial_atraso: Cuota[];
   uso_vehiculo: SemanaUso[];
+}
+
+// Predicción por cuota (REQ-012, RF-16)
+export interface CuotaFila {
+  codigo_cliente: string; n_cuota: number; fecha_esperada: string; probabilidad: number; puesto: number; priorizado: boolean;
+  nivel: Nivel; ya_pagada: boolean; motivo: string; fuente_motivo: "Pagos" | "Vehículo" | null; accion_sugerida: AccionRef | null;
+  estado_accion: EstadoAccion; plazo: string;
+}
+export interface ListaCuotas {
+  fecha_corte: string; pct_priorizado: number; origen_datos: OrigenDatos; ultimo_dia_gps: string | null; horizonte_dias: number;
+  umbral_dias_atraso: number; disponible: boolean; total: number; priorizadas: number; contratos: number; en_gestion: number; cuotas: CuotaFila[];
+}
+export interface Plazo { desde: string; hasta: string | null; mismo_dia: boolean; texto: string; corto: string }
+export interface DetalleCuota extends Detalle {
+  cuota: { n_cuota: number; fecha_esperada: string; dia_vencimiento: string; probabilidad: number; puesto: number; total: number; ya_pagada: boolean; plazo: Plazo };
+  ultimo_dia_gps: string | null;
 }
 
 export type CampoRegla = "umbral_dias_atraso" | "horizonte_dias" | "pct_priorizado";
@@ -111,6 +132,16 @@ export const api = {
     }),
   decidir: (codigo: string, cuerpo: { decision: "aprobada" | "descartada"; accion_id?: string; nota?: string; mensaje?: string }) =>
     pedir<{ decision: Decision; estado_accion: EstadoAccion }>(`/api/contratos/${encodeURIComponent(codigo)}/accion`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo),
+    }),
+  cuotas: (pct: number) => pedir<ListaCuotas>(`/api/cuotas?pct=${pct}`),
+  detalleCuota: (codigo: string, n: number) => pedir<DetalleCuota>(`/api/cuotas/${encodeURIComponent(codigo)}/${n}`),
+  asistenteCuota: (codigo: string, n: number, accion_id: string) =>
+    pedir<Asistente>(`/api/cuotas/${encodeURIComponent(codigo)}/${n}/asistente`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ accion_id }),
+    }),
+  decidirCuota: (codigo: string, n: number, cuerpo: { decision: "aprobada" | "descartada"; accion_id?: string; nota?: string; mensaje?: string }) =>
+    pedir<{ decision: Decision; estado_accion: EstadoAccion }>(`/api/cuotas/${encodeURIComponent(codigo)}/${n}/accion`, {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo),
     }),
   reglas: () => pedir<Reglas>("/api/reglas"),

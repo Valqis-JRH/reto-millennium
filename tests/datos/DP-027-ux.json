@@ -6,17 +6,23 @@
     "CP-30",
     "CP-31",
     "CP-32",
-    "CP-33"
+    "CP-33",
+    "CP-53"
   ],
   "descripcion": "Valores sintéticos para probar rutas, títulos y textos de las pantallas.",
   "rutas": [
     {
       "hash": "",
-      "vista": "contratos",
-      "titulo": "Contratos por atender"
+      "vista": "cuotas",
+      "titulo": "Cuotas por vencer"
     },
     {
       "hash": "#/",
+      "vista": "cuotas",
+      "titulo": "Cuotas por vencer"
+    },
+    {
+      "hash": "#/contratos",
       "vista": "contratos",
       "titulo": "Contratos por atender"
     },
@@ -30,6 +36,23 @@
       "vista": "detalle",
       "codigo": "CLI99001",
       "titulo": "Contrato CLI99001"
+    },
+    {
+      "hash": "#/cuota/CLI99016/49",
+      "vista": "cuota",
+      "codigo": "CLI99016",
+      "n": 49,
+      "titulo": "Cuota 49 de CLI99016"
+    },
+    {
+      "hash": "#/cuota/CLI99016/abc",
+      "vista": "no_encontrada",
+      "titulo": "Página no encontrada"
+    },
+    {
+      "hash": "#/cuota/CLI99016",
+      "vista": "no_encontrada",
+      "titulo": "Página no encontrada"
     },
     {
       "hash": "#/contrato/",
@@ -120,6 +143,20 @@
         0.05
       ],
       "texto": "Permitido: de 5 % a 50 %"
+    }
+  ],
+  "vencimientos": [
+    {
+      "iso": "2026-11-04",
+      "texto": "mié 4 nov"
+    },
+    {
+      "iso": "2026-11-09",
+      "texto": "lun 9 nov"
+    },
+    {
+      "iso": "2026-11-15",
+      "texto": "dom 15 nov"
     }
   ]
 }

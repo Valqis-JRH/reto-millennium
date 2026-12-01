@@ -10,6 +10,7 @@ salidas/contratos_1nov.csv
 salidas/razones_1nov.csv
 salidas/historial_cuotas_1nov.csv
 salidas/uso_vehiculo_1nov.csv
+salidas/razones_cuota_1nov.csv
 # Copias de trabajo (incluyen códigos de unidad)
 Claude outputs/
 # Dependencias del frontend (se instalan con npm install)
@@ -18,3 +19,6 @@ frontend/node_modules/
 estado/
 # Archivos viejos de compilaciones anteriores (se pueden borrar)
 frontend/_borrar/
+
+# Copias de trazabilidad del equipo (no van al repositorio público)
+versiones/

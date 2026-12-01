@@ -1,6 +1,6 @@
 # 07 · Informe de pruebas
 
-**Fecha de ejecución:** lunes 30 nov 2026, 12:40 (hora de Lima) · **Versión evaluada:** rama `main` más los cambios del 30 nov aún sin commit (modelo final de 6 variables, T-04 y T-24) ·
+**Fecha de ejecución:** martes 1 dic 2026, 10:00 p. m. (hora de Lima) · **Versión evaluada:** rama `main` más los cambios del 1 dic aún sin commit (predicción por cuota en la app, REQ-012, T-29 y T-30) ·
 **Alcance:** modelo (funciones del notebook con datos sintéticos), CSV de entrega, generador de archivos de la app (T-04), aplicación (backend y funciones de las pantallas). La app se probó con `data_sintetica/`; el generador también se corrió sobre los datos reales (492 contratos).
 
 ## Ambiente y comandos
@@ -11,9 +11,9 @@ Python 3.10.12, pytest 9.2.0, Node con Vitest 2.1.9. Datos de demostración (`da
 ## Resultado
 | | Total | Aprobadas | Fallidas | Omitidas | % aprobación |
 | --- | --- | --- | --- | --- | --- |
-| pytest (modelo, CSV, generador y backend) | 172 | 172 | 0 | 0 | 100 % |
-| Vitest (paginación, origen, rutas, roles, textos y filtro) | 48 | 48 | 0 | 0 | 100 % |
-| **Total** | **220** | **220** | **0** | **0** | **100 %** |
+| pytest (modelo, CSV, generador y backend) | 201 | 201 | 0 | 0 | 100 % |
+| Vitest (paginación, origen, rutas, roles, textos y filtro) | 58 | 58 | 0 | 0 | 100 % |
+| **Total** | **259** | **259** | **0** | **0** | **100 %** |
 
 ## Resultado por CP (pruebas que lo citan)
 | CP | Pruebas | Aprobadas | Archivos |
@@ -47,12 +47,18 @@ Python 3.10.12, pytest 9.2.0, Node con Vitest 2.1.9. Datos de demostración (`da
 | CP-40 | 5 | 5 | test_sugerencias.py, test_t24_frases_modelo.py |
 | CP-18, CP-19, CP-20, CP-22 (parte) | 11 | 11 | frontend/src/paginacion.test.ts |
 | CP-23 | 3 | 3 | frontend/src/origen.test.ts |
-| CP-27 | 8 | 8 | frontend/src/rutas.test.ts |
-| CP-47 | 6 | 6 | frontend/src/rutas.test.ts |
+| CP-27 | 12 | 12 | frontend/src/rutas.test.ts |
+| CP-47 | 8 | 8 | frontend/src/rutas.test.ts |
 | CP-28, CP-30, CP-31, CP-32 | 13 | 13 | frontend/src/texto.test.ts |
 | CP-41 | 7 | 7 | frontend/src/filtros.test.ts |
+| CP-48 | 7 | 7 | test_t29_cuotas.py |
+| CP-49 | 1 | 1 | test_t29_cuotas.py (más el caso sin archivo, contado en CP-48) |
+| CP-50 | 6 | 6 | test_t29_cuotas.py |
+| CP-51 | 5 | 5 | test_t29_cuotas.py |
+| CP-52 | 9 | 9 | test_t29_cuotas.py |
+| CP-53 | 4 | 4 | frontend/src/rutas.test.ts, frontend/src/texto.test.ts (las 4 direcciones nuevas cuentan en CP-27 y CP-47) |
 
-**Verificados a mano con Playwright y capturas (29 y 30 nov):** CP-21 (aviso de carga), CP-29 (la lista recuerda capacidad y página), y la parte visual de CP-22, CP-23, CP-27, CP-28, CP-31 y CP-32 (foco, «Saltar al contenido», aviso con «Reintentar», «Copiar mensaje», insignias, límites en Reglas). Ningún CP documentado queda sin verificar.
+**Verificados a mano con Playwright y capturas (29 y 30 nov):** CP-21 (aviso de carga), CP-29 (la lista recuerda capacidad y página), y la parte visual de CP-22, CP-23, CP-27, CP-28, CP-31 y CP-32 (foco, «Saltar al contenido», aviso con «Reintentar», «Copiar mensaje», insignias, límites en Reglas). Ningún CP documentado queda sin verificar. **1 dic:** capturas de «Cuotas por vencer», del detalle de una cuota y de «Ya en gestión» con los datos de demostración (CP-48 a CP-50, CP-53); con los datos reales, la API devuelve 702 cuotas, 140 a atender primero, 351 contratos al día y 141 «Ya en gestión», como pide REQ-012.
 
 **Prueba de las pruebas del modelo:** se metieron a propósito tres errores en una copia del notebook (usar pagos posteriores al corte, reconocer la refinanciada antes de tiempo y contar el atraso desde 8 días) y las pruebas fallaron en los tres casos.
 
@@ -64,12 +70,13 @@ Python 3.10.12, pytest 9.2.0, Node con Vitest 2.1.9. Datos de demostración (`da
 5. **Defecto encontrado por Joseph (30 nov, 12 m.):** el aviso «no hay señales fuertes de atraso» salía en contratos con cuotas vencidas fuera del 20 %. Defecto en la especificación (regla por priorizado); se corrigió a «solo nivel bajo sin cuotas vencidas» (CA-30, CP-38) con 2 pruebas nuevas.
 6. **Cambio de especificación (30 nov, 12:10):** el «por qué» vuelve a escribirlo el asistente en lenguaje natural, apoyado en las frases del modelo, que se muestran debajo. Se actualizaron CA-29, CA-31 y CP-39 y sus pruebas.
 7. **Defecto encontrado por Joseph (30 nov, 12:24):** un contrato con 2 cuotas pagadas solo en parte aparecía en «Al día» mientras el detalle decía «vencida hace 13 días», y la línea de tiempo no mostraba su segunda cuota vencida. Defecto de código (no se contaba `fraccionada_en_curso` como deuda) y de especificación (la línea mostraba solo la primera vencida). Corregido en REQ-010, CP-42 y CP-43.
-8. **Sin otros defectos de código** en esta ejecución.
+8. **Cambio de especificación (REQ-012, 1 dic):** desde la regla del 30 nov, `#/` abre «Cuotas por vencer» y la lista de contratos pasa a `#/contratos`; el menú suma «Cuotas por vencer» primero. Se actualizaron DP-027 y DP-047 (CP-27, CP-47), no por defectos.
+9. **Sin otros defectos de código** en esta ejecución.
 
 ## Evidencia
 ```
-pytest: 172 passed
-frontend: Test Files 5 passed (5) · Tests 48 passed (48)
+pytest: 201 passed
+frontend: Test Files 5 passed (5) · Tests 58 passed (58)
 ```
 
 ## Métrica del modelo (leída de `salidas/`, sin recalcular)
@@ -82,7 +89,7 @@ Recall del 20 % priorizado en los tres cortes de validación (`salidas/evaluacio
 - Los archivos de estado son seguros para un solo proceso del servidor.
 
 ## Conclusión y recomendación de liberación
-Todo lo automatizado pasa y la cadena de trazabilidad está completa para RF-01 a RF-13. **Se recomienda liberar para la demostración.** Antes de la entrega final, repetir este informe con el modelo real (T-04) y con la regla nueva del 30 nov a las 8 p. m.
+Todo lo automatizado pasa y la cadena de trazabilidad está completa para RF-01 a RF-16. **Se recomienda liberar para la demostración.** Antes de la entrega final, repetir este informe con el modelo real (T-04) y con la regla nueva del 30 nov a las 8 p. m.
 
 ## Trazabilidad REQ → HU → CA → CP → DP → prueba
 | RF | REQ | HU | CA | CP | DP | Prueba | ¿Pasa? |
@@ -102,3 +109,4 @@ Todo lo automatizado pasa y la cadena de trazabilidad está completa para RF-01 
 | RN-09 (T-22) | — | — | — | CP-26 | — | test_t22_datos_reales_ignorados.py | Sí |
 
 **Huecos que quedan:** RF-03 a RF-09 usan `data_sintetica/` como datos de prueba en lugar de un DP propio (es el mismo juego de datos sintéticos que usa la app). T-22 es una tarea de seguridad sin RF propio: responde a RN-09.
+| RF-16 | REQ-012 | HU-010 | CA-34..CA-38 | CP-48..CP-53 | DP-048 y `data_sintetica/` (cuotas sintéticas) | test_t29_cuotas.py, rutas.test.ts, texto.test.ts (+ capturas) | Sí |

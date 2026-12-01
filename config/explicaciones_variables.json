@@ -260,5 +260,60 @@
     "nombre": "Uso en fin de semana",
     "tipo": "porcentaje",
     "plantilla": "El {p:.0f} % de los km de las últimas 2 semanas fue en sábado y domingo"
+  },
+  "cuota_segunda_semana": {
+    "fuente": "Pagos",
+    "nombre": "Cuota de la segunda semana",
+    "tipo": "entero",
+    "plantilla": "Es la cuota que vence en la segunda semana"
+  },
+  "cuota_ya_pagada_al_corte": {
+    "fuente": "Pagos",
+    "nombre": "Cuota ya pagada",
+    "tipo": "entero",
+    "plantilla": "Esta cuota ya estaba pagada al 1 de noviembre"
+  },
+  "cuota_pagada_en_parte_al_corte": {
+    "fuente": "Pagos",
+    "nombre": "Cuota pagada en parte",
+    "tipo": "entero",
+    "plantilla": "Esta cuota ya tenía un pago parcial al 1 de noviembre"
+  },
+  "cuotas_recien_vencidas_sin_pagar": {
+    "fuente": "Pagos",
+    "nombre": "Cuotas recién vencidas sin pagar",
+    "tipo": "entero",
+    "plantilla": "Tiene {v:.0f} cuotas vencidas hace menos de 7 días sin pagar",
+    "plantilla_1": "Tiene 1 cuota vencida hace menos de 7 días sin pagar"
+  },
+  "km_por_dia_semana_siguiente": {
+    "fuente": "Vehículo",
+    "nombre": "Km por día de la semana nueva",
+    "tipo": "entero",
+    "plantilla": "El vehículo recorrió {v:.0f} km por día del 1 al 8 de noviembre"
+  },
+  "km_semana_siguiente_frente_a_su_normal": {
+    "fuente": "Vehículo",
+    "nombre": "Km de la semana nueva frente a lo habitual",
+    "tipo": "razon",
+    "plantilla": "Del 1 al 8 de noviembre el vehículo recorrió {pct} % {dir} km que su promedio habitual"
+  },
+  "dias_trabajados_semana_siguiente": {
+    "fuente": "Vehículo",
+    "nombre": "Días trabajados en la semana nueva",
+    "tipo": "entero",
+    "plantilla": "El vehículo trabajó {v:.0f} de los 7 días del 1 al 8 de noviembre"
+  },
+  "porcentaje_manejo_nocturno_semana_siguiente": {
+    "fuente": "Vehículo",
+    "nombre": "Manejo nocturno en la semana nueva",
+    "tipo": "porcentaje",
+    "plantilla": "Del 1 al 8 de noviembre, el {p:.0f} % del manejo del vehículo fue de noche (10 p. m. a 6 a. m.)"
+  },
+  "dias_sin_senal_semana_siguiente": {
+    "fuente": "Vehículo",
+    "nombre": "Días sin señal en la semana nueva",
+    "tipo": "entero",
+    "plantilla": "El GPS no reportó {v:.0f} de los días del 1 al 8 de noviembre (falta de señal, no necesariamente falta de uso)"
   }
 }

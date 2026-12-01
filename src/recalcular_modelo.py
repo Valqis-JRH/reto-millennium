@@ -31,6 +31,7 @@ def main() -> int:
         nombre = getattr(e, "ename", "Error")
         detalle = str(getattr(e, "evalue", "")).splitlines()[0][:200] if getattr(e, "evalue", "") else ""
         print(f"ERROR El modelo falló al ejecutarse ({nombre}: {detalle})", flush=True)
+        print("DETALLE (celda y línea donde falló):", str(e)[-4000:], sep="\n", file=sys.stderr, flush=True)
         return 1
     except Exception as e:   # sin kernel, sin datos, etc.
         print(f"ERROR No se pudo ejecutar el modelo ({type(e).__name__}: {str(e)[:200]})", flush=True)

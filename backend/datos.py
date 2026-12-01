@@ -14,6 +14,10 @@ VARIABLES_MODELO = ["cuotas_vencidas_sin_pagar", "atraso_promedio", "cuotas_con_
                     "porcentaje_manejo_nocturno_ultima_semana", "km_frente_a_semana_anterior",
                     "km_ultimas_2_semanas_frente_a_su_normal"]
 ESTADOS_DIFICULTAD = ("refinanciada", "fraccionada_en_curso")
+# Variables del modelo por cuota (sección 12 del notebook, regla del 30 nov). Llegan en razones_cuota_1nov.csv (REQ-012).
+VARIABLES_CUOTA = ["atraso_promedio", "dias_vencida_cuota_mas_antigua", "cuotas_con_7_dias_atraso",
+                   "km_semana_siguiente_frente_a_su_normal", "porcentaje_manejo_nocturno_semana_siguiente"]
+RAZON_YA_PAGADA = "cuota_ya_pagada_al_corte"
 
 
 def fuentes() -> dict:
@@ -48,7 +52,25 @@ def razones_internas(razones: pd.DataFrame, historial: pd.DataFrame) -> pd.DataF
                               variable="dificultad", valor=1, texto=None))
     return pd.DataFrame(filas)
 
+def razones_cuota(fila: dict, fuente: dict | None = None) -> list[dict]:
+    """Una fila de razones_cuota_1nov.csv a señales, con el mismo formato que razones_internas: las razones 1 y 2
+    llevan la frase del modelo tal cual; el resto de variables va como contexto para las reglas de acciones."""
+    fuente = fuente if fuente is not None else fuentes()
+    salida, usadas = [], set()
+    for k in (1, 2):
+        var, texto = fila.get(f"razon_{k}"), fila.get(f"explicacion_{k}")
+        if isinstance(var, str) and var and isinstance(texto, str) and texto.strip():
+            salida.append(dict(orden=k, fuente=fuente.get(var, "Pagos"), sentido="sube", variable=var,
+                               valor=limpio(fila.get(var)), texto=texto.strip()))
+            usadas.add(var)
+    for i, var in enumerate(v for v in VARIABLES_CUOTA if v not in usadas and v in fila):
+        salida.append(dict(orden=10 + i, fuente=fuente.get(var, "Pagos"), sentido="contexto", variable=var,
+                           valor=limpio(fila.get(var)), texto=None))
+    return salida
+
+
 ARCHIVOS = {
+    "cuotas": "razones_cuota_1nov.csv",   # entregable 2 con sus frases (REQ-012); trae también predicciones_cuota.csv
     "contratos": "contratos_1nov.csv",
     "razones": "razones_1nov.csv",
     "historial": "historial_cuotas_1nov.csv",
@@ -63,6 +85,7 @@ class Datos:
     razones: pd.DataFrame
     historial: pd.DataFrame
     uso: pd.DataFrame
+    cuotas: pd.DataFrame
 
     @property
     def origen(self) -> str:
@@ -77,7 +100,7 @@ def cargar() -> Datos:
         tablas[clave] = pd.read_csv(ruta) if ruta.exists() else pd.DataFrame()
     c = tablas["contratos"].sort_values("ranking").reset_index(drop=True)
     return Datos(carpeta=carpeta, contratos=c, razones=razones_internas(tablas["razones"], tablas["historial"]),
-                 historial=tablas["historial"], uso=tablas["uso"])
+                 historial=tablas["historial"], uso=tablas["uso"], cuotas=tablas["cuotas"])
 
 
 def limpio(valor):

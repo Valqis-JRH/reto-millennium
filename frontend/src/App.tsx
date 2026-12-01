@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, fechaLarga, OrigenDatos, SESION_VENCIDA, Sesion } from "./api";
 import ContratosPorAtender from "./pages/ContratosPorAtender";
+import CuotasPorVencer from "./pages/CuotasPorVencer";
 import DetallePagina from "./pages/Detalle";
 import Login from "./pages/Login";
 import ReglasPagina from "./pages/Reglas";
-import { leerRuta, menuPara, Ruta, rutaSegunRol, tituloPestana } from "./rutas";
+import { leerRuta, menuActivo, menuPara, Ruta, rutaSegunRol, tituloPestana } from "./rutas";
 import { insigniaAsistente, insigniaDatos } from "./texto";
 
 export const ir = (destino: string) => { window.location.hash = destino; };
@@ -71,7 +72,7 @@ export default function App() {
   if (sesion === null) return <Login alIngresar={setSesion} />;
 
   const vista = rutaSegunRol(ruta, sesion.rol);   // Reglas solo para el jefe (REQ-004)
-  const activa = (href: string) => (href === "#/reglas" ? ruta.vista === "reglas" : ruta.vista === "contratos" || ruta.vista === "detalle");
+  const activa = (href: string) => menuActivo(ruta) === href;
   return (
     <>
       <a href="#contenido" className="saltar" onClick={saltar}>Saltar al contenido</a>
@@ -102,8 +103,10 @@ export default function App() {
         )}
       </header>
       <main id="contenido" tabIndex={-1}>
+        {vista.vista === "cuotas" && <CuotasPorVencer />}
+        {vista.vista === "cuota" && <DetallePagina key={`${vista.codigo}-${vista.n}`} codigo={vista.codigo} cuota={vista.n} />}
         {vista.vista === "contratos" && <ContratosPorAtender />}
-        {vista.vista === "detalle" && <DetallePagina codigo={vista.codigo} />}
+        {vista.vista === "detalle" && <DetallePagina key={vista.codigo} codigo={vista.codigo} />}
         {vista.vista === "reglas" && <ReglasPagina puedeEditar />}
         {vista.vista === "no_encontrada" && <NoEncontrada />}
         {vista.vista === "sin_permiso" && <SinPermiso />}
@@ -117,7 +120,7 @@ function NoEncontrada() {
     <div className="pagina">
       <h1>No encontramos esa página</h1>
       <p className="subtitulo">La dirección no corresponde a ninguna pantalla o el código de contrato está mal escrito.</p>
-      <p><a href="#/" className="enlace">Volver a contratos por atender</a></p>
+      <p><a href="#/" className="enlace">Volver a cuotas por vencer</a></p>
     </div>
   );
 }
@@ -126,8 +129,8 @@ function SinPermiso() {
   return (
     <div className="pagina">
       <h1>Esta pantalla es solo para el jefe de cobranzas</h1>
-      <p className="subtitulo">Las reglas de negocio las ajusta el jefe. Tú puedes ver los contratos y aprobar acciones.</p>
-      <p><a href="#/" className="enlace">Volver a contratos por atender</a></p>
+      <p className="subtitulo">Las reglas de negocio las ajusta el jefe. Tú puedes ver las cuotas y los contratos y aprobar acciones.</p>
+      <p><a href="#/" className="enlace">Volver a cuotas por vencer</a></p>
     </div>
   );
 }

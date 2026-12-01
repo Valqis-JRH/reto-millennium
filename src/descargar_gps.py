@@ -104,7 +104,12 @@ class Cliente:
                 ultimo = f"red:{type(e).__name__}"
                 continue
             if r.status_code == 200:
-                return r.json(), None
+                try:
+                    return r.json(), None
+                except ValueError:                       # 30 nov: la API a veces devuelve un JSON cortado; se reintenta y si sigue, se anota
+                    time.sleep(2 ** intento)
+                    ultimo = "respuesta_json_incompleta"
+                    continue
             if r.status_code == 429:
                 time.sleep(float(r.headers.get("Retry-After", 5)) + 0.5)
                 continue

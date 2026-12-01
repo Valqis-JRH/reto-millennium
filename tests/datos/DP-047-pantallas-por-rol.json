@@ -1,7 +1,8 @@
 {
   "codigo": "DP-047",
   "casos": [
-    "CP-47"
+    "CP-47",
+    "CP-53"
   ],
   "descripcion": "Qué pantallas ve cada rol.",
   "casos_ruta": [
@@ -18,19 +19,31 @@
     {
       "rol": "asesor",
       "hash": "#/",
+      "vista": "cuotas"
+    },
+    {
+      "rol": "asesor",
+      "hash": "#/contratos",
       "vista": "contratos"
     },
     {
       "rol": "asesor",
       "hash": "#/contrato/CLI99001",
       "vista": "detalle"
+    },
+    {
+      "rol": "asesor",
+      "hash": "#/cuota/CLI99016/49",
+      "vista": "cuota"
     }
   ],
   "menu": {
     "asesor": [
+      "Cuotas por vencer",
       "Contratos por atender"
     ],
     "jefe": [
+      "Cuotas por vencer",
       "Contratos por atender",
       "Reglas de negocio"
     ]

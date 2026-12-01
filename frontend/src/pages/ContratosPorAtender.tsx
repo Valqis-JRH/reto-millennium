@@ -158,6 +158,7 @@ function Fila({ c }: { c: ContratoFila }) {
         <span className="codigo">{c.codigo_cliente}</span>
         {c.proxima_cuota && <span className="bloque pequeno tenue">Cuota {c.proxima_cuota.n_cuota} vence el {diaMes(c.proxima_cuota.fecha_esperada)}</span>}
         {c.ya_en_atraso && <span className="bloque margen-chip"><Chip tipo="alto">{dias(c.max_dias_vencida)} de atraso</Chip></span>}
+        {c.en_gestion && <span className="bloque margen-chip"><Chip tipo="gris-oscuro" titulo="En mora al 1 nov: no entra en Cuotas por vencer">Ya en gestión</Chip></span>}
       </span>
       <span className="probabilidad">
         <strong className="numero">{pct(c.probabilidad)}</strong>

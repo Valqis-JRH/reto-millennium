@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import dp from "../../tests/datos/DP-027-ux.json";
 import { CampoRegla, OrigenDatos, pct } from "./api";
-import { frasePeriodo, insigniaAsistente, insigniaDatos, periodo, rangoTexto, textoRegistro } from "./texto";
+import { frasePeriodo, insigniaAsistente, insigniaDatos, periodo, rangoTexto, textoRegistro, venceCorto } from "./texto";
 
 const legible = (s: string) => s.replace(/\u00A0/g, " ");
 
@@ -51,6 +51,15 @@ describe("límites de las reglas", () => {
   for (const l of dp.limites) {
     it(`dado_los_limites_de_${l.campo}_cuando_los_muestro_entonces_dice_${l.texto.replace(/\W+/g, "_")}`, () => {
       expect(legible(rangoTexto(l.campo as CampoRegla, l.limites))).toBe(l.texto);
+    });
+  }
+});
+
+// CP-53 · Fecha de vencimiento de cada cuota en la lista (REQ-012).
+describe("vencimiento de la cuota", () => {
+  for (const v of dp.vencimientos) {
+    it(`dado_${v.iso}_cuando_lo_muestro_entonces_se_lee_${v.texto.replace(/\W+/g, "_")}`, () => {
+      expect(venceCorto(v.iso)).toBe(v.texto);
     });
   }
 });

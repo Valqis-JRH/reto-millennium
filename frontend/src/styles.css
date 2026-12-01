@@ -294,3 +294,11 @@ fieldset.parametros { border: 0; padding: 0; margin: 0; min-width: 0; }
 strong.rojo { color: var(--rojo); }
 .texto-que-crece { overflow: hidden; resize: none; min-height: 120px; line-height: 1.5; }
 .aviso-recalculo { display: flex; gap: 14px; align-items: center; background: var(--azul-suave); color: var(--azul-hover); border-radius: 12px; padding: 14px 18px; font-size: 14px; }
+
+/* Cuotas por vencer (REQ-012) */
+.tabla-cuotas { min-width: 1180px; }
+.tabla-cuotas .tabla-fila { grid-template-columns: 44px 1fr 64px 92px 1.2fr 2fr 1.4fr 110px 104px; }
+.plazo-fila { display: block; font-size: 12px; color: var(--gris-texto); margin-top: 2px; }
+.punto.actual { border: 3px solid var(--marino); }
+.riesgo-cuota { font-size: 13px; font-weight: 600; color: var(--gris-texto); }
+.plazo-accion { margin: 8px 0 0; font-size: 14px; }

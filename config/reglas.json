@@ -92,5 +92,12 @@
     "dias_atraso_escalar": 14,
     "semanas_sin_senal_revisar": 2,
     "cuotas_atraso_plan_pagos": 3
+  },
+  "entregable_cuota": {
+    "_explicacion": "Regla del 30 nov (entregable 2, predicciones_cuota.csv). Lo usa solo el notebook (sección 12).",
+    "ultimo_dia_gps": "2026-11-08",
+    "excluir_contratos_en_mora": true,
+    "iv_excepcion_dominancia": 0.3,
+    "probabilidad_cuota_ya_pagada": 0.001
   }
 }

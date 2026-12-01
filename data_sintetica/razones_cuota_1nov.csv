@@ -1,0 +1,49 @@
+codigo_cliente,n_cuota,fecha_esperada,probabilidad,razon_1,razon_2,explicacion_1,explicacion_2,atraso_promedio,dias_vencida_cuota_mas_antigua,porcentaje_manejo_nocturno_semana_siguiente,km_semana_siguiente_frente_a_su_normal,cuotas_con_7_dias_atraso
+CLI99016,49,2026-11-04,0.8322,cuotas_con_7_dias_atraso,km_semana_siguiente_frente_a_su_normal,Tiene 2 cuotas pagadas con 7 días o más de atraso,Del 1 al 8 de noviembre el vehículo recorrió 33 % menos km que su promedio habitual,3.89,0,0.18,0.67,2
+CLI99016,50,2026-11-11,0.8322,cuotas_con_7_dias_atraso,km_semana_siguiente_frente_a_su_normal,Tiene 2 cuotas pagadas con 7 días o más de atraso,Del 1 al 8 de noviembre el vehículo recorrió 33 % menos km que su promedio habitual,3.89,0,0.18,0.67,2
+CLI99022,49,2026-11-04,0.8145,cuotas_con_7_dias_atraso,atraso_promedio,Tiene 5 cuotas pagadas con 7 días o más de atraso,En promedio pagó sus cuotas con 6.6 días de atraso,6.62,0,0.12,0.89,5
+CLI99022,50,2026-11-11,0.8145,cuotas_con_7_dias_atraso,atraso_promedio,Tiene 5 cuotas pagadas con 7 días o más de atraso,En promedio pagó sus cuotas con 6.6 días de atraso,6.62,0,0.12,0.89,5
+CLI99014,49,2026-11-04,0.8011,km_semana_siguiente_frente_a_su_normal,cuotas_con_7_dias_atraso,Del 1 al 8 de noviembre el vehículo recorrió 44 % menos km que su promedio habitual,Tiene 2 cuotas pagadas con 7 días o más de atraso,3.89,0,0.18,0.56,2
+CLI99014,50,2026-11-11,0.8011,km_semana_siguiente_frente_a_su_normal,cuotas_con_7_dias_atraso,Del 1 al 8 de noviembre el vehículo recorrió 44 % menos km que su promedio habitual,Tiene 2 cuotas pagadas con 7 días o más de atraso,3.89,0,0.18,0.56,2
+CLI99015,49,2026-11-04,0.7736,km_semana_siguiente_frente_a_su_normal,cuotas_con_7_dias_atraso,Del 1 al 8 de noviembre el vehículo recorrió 36 % menos km que su promedio habitual,Tiene 2 cuotas pagadas con 7 días o más de atraso,3.89,0,0.18,0.64,2
+CLI99015,50,2026-11-11,0.7736,km_semana_siguiente_frente_a_su_normal,cuotas_con_7_dias_atraso,Del 1 al 8 de noviembre el vehículo recorrió 36 % menos km que su promedio habitual,Tiene 2 cuotas pagadas con 7 días o más de atraso,3.89,0,0.18,0.64,2
+CLI99020,49,2026-11-04,0.7577,cuotas_con_7_dias_atraso,atraso_promedio,Tiene 5 cuotas pagadas con 7 días o más de atraso,En promedio pagó sus cuotas con 6.6 días de atraso,6.62,0,0.12,0.91,5
+CLI99020,50,2026-11-11,0.7577,cuotas_con_7_dias_atraso,atraso_promedio,Tiene 5 cuotas pagadas con 7 días o más de atraso,En promedio pagó sus cuotas con 6.6 días de atraso,6.62,0,0.12,0.91,5
+CLI99021,49,2026-11-04,0.6721,cuotas_con_7_dias_atraso,atraso_promedio,Tiene 5 cuotas pagadas con 7 días o más de atraso,En promedio pagó sus cuotas con 6.6 días de atraso,6.62,0,0.12,0.99,5
+CLI99021,50,2026-11-11,0.6721,cuotas_con_7_dias_atraso,atraso_promedio,Tiene 5 cuotas pagadas con 7 días o más de atraso,En promedio pagó sus cuotas con 6.6 días de atraso,6.62,0,0.12,0.99,5
+CLI99013,49,2026-11-04,0.665,km_semana_siguiente_frente_a_su_normal,cuotas_con_7_dias_atraso,Del 1 al 8 de noviembre el vehículo recorrió 39 % menos km que su promedio habitual,Tiene 2 cuotas pagadas con 7 días o más de atraso,3.89,0,0.18,0.61,2
+CLI99013,50,2026-11-11,0.665,km_semana_siguiente_frente_a_su_normal,cuotas_con_7_dias_atraso,Del 1 al 8 de noviembre el vehículo recorrió 39 % menos km que su promedio habitual,Tiene 2 cuotas pagadas con 7 días o más de atraso,3.89,0,0.18,0.61,2
+CLI99027,49,2026-11-04,0.3975,atraso_promedio,,En promedio pagó sus cuotas con 2.3 días de atraso,,2.33,0,,0.9,0
+CLI99027,50,2026-11-11,0.3975,atraso_promedio,,En promedio pagó sus cuotas con 2.3 días de atraso,,2.33,0,,0.9,0
+CLI99011,49,2026-11-04,0.3333,atraso_promedio,,En promedio pagó sus cuotas con 1.1 días de atraso,,1.11,0,0.06,0.96,0
+CLI99011,50,2026-11-11,0.3333,atraso_promedio,,En promedio pagó sus cuotas con 1.1 días de atraso,,1.11,0,0.06,0.96,0
+CLI99028,49,2026-11-04,0.3294,km_semana_siguiente_frente_a_su_normal,,Del 1 al 8 de noviembre el vehículo recorrió 19 % menos km que su promedio habitual,,2.33,0,,0.81,0
+CLI99028,50,2026-11-11,0.3294,km_semana_siguiente_frente_a_su_normal,,Del 1 al 8 de noviembre el vehículo recorrió 19 % menos km que su promedio habitual,,2.33,0,,0.81,0
+CLI99026,49,2026-11-04,0.3106,atraso_promedio,,En promedio pagó sus cuotas con 2.3 días de atraso,,2.33,0,,0.9,0
+CLI99026,50,2026-11-11,0.3106,atraso_promedio,,En promedio pagó sus cuotas con 2.3 días de atraso,,2.33,0,,0.9,0
+CLI99009,49,2026-11-04,0.2121,km_semana_siguiente_frente_a_su_normal,,Del 1 al 8 de noviembre el vehículo recorrió 13 % menos km que su promedio habitual,,1.11,0,0.06,0.87,0
+CLI99009,50,2026-11-11,0.2121,km_semana_siguiente_frente_a_su_normal,,Del 1 al 8 de noviembre el vehículo recorrió 13 % menos km que su promedio habitual,,1.11,0,0.06,0.87,0
+CLI99012,49,2026-11-04,0.169,atraso_promedio,,En promedio pagó sus cuotas con 1.1 días de atraso,,1.11,0,0.06,0.99,0
+CLI99012,50,2026-11-11,0.169,atraso_promedio,,En promedio pagó sus cuotas con 1.1 días de atraso,,1.11,0,0.06,0.99,0
+CLI99010,49,2026-11-04,0.1604,atraso_promedio,,En promedio pagó sus cuotas con 1.1 días de atraso,,1.11,0,0.06,0.93,0
+CLI99010,50,2026-11-11,0.1604,atraso_promedio,,En promedio pagó sus cuotas con 1.1 días de atraso,,1.11,0,0.06,0.93,0
+CLI99006,49,2026-11-04,0.1142,porcentaje_manejo_nocturno_semana_siguiente,,"Del 1 al 8 de noviembre, el 5 % del manejo del vehículo fue de noche (10 p. m. a 6 a. m.)",,-0.11,0,0.05,1.01,0
+CLI99006,50,2026-11-11,0.1142,porcentaje_manejo_nocturno_semana_siguiente,,"Del 1 al 8 de noviembre, el 5 % del manejo del vehículo fue de noche (10 p. m. a 6 a. m.)",,-0.11,0,0.05,1.01,0
+CLI99004,49,2026-11-04,0.1071,porcentaje_manejo_nocturno_semana_siguiente,,"Del 1 al 8 de noviembre, el 5 % del manejo del vehículo fue de noche (10 p. m. a 6 a. m.)",,-0.11,0,0.05,1.01,0
+CLI99004,50,2026-11-11,0.1071,porcentaje_manejo_nocturno_semana_siguiente,,"Del 1 al 8 de noviembre, el 5 % del manejo del vehículo fue de noche (10 p. m. a 6 a. m.)",,-0.11,0,0.05,1.01,0
+CLI99003,49,2026-11-04,0.095,km_semana_siguiente_frente_a_su_normal,,Del 1 al 8 de noviembre el vehículo recorrió 11 % menos km que su promedio habitual,,-0.11,0,0.05,0.89,0
+CLI99003,50,2026-11-11,0.095,km_semana_siguiente_frente_a_su_normal,,Del 1 al 8 de noviembre el vehículo recorrió 11 % menos km que su promedio habitual,,-0.11,0,0.05,0.89,0
+CLI99002,49,2026-11-04,0.0812,porcentaje_manejo_nocturno_semana_siguiente,,"Del 1 al 8 de noviembre, el 5 % del manejo del vehículo fue de noche (10 p. m. a 6 a. m.)",,-0.11,0,0.05,1.06,0
+CLI99002,50,2026-11-11,0.0812,porcentaje_manejo_nocturno_semana_siguiente,,"Del 1 al 8 de noviembre, el 5 % del manejo del vehículo fue de noche (10 p. m. a 6 a. m.)",,-0.11,0,0.05,1.06,0
+CLI99007,49,2026-11-04,0.0751,porcentaje_manejo_nocturno_semana_siguiente,,"Del 1 al 8 de noviembre, el 5 % del manejo del vehículo fue de noche (10 p. m. a 6 a. m.)",,-0.11,0,0.05,1.11,0
+CLI99007,50,2026-11-11,0.0751,porcentaje_manejo_nocturno_semana_siguiente,,"Del 1 al 8 de noviembre, el 5 % del manejo del vehículo fue de noche (10 p. m. a 6 a. m.)",,-0.11,0,0.05,1.11,0
+CLI99005,49,2026-11-04,0.0726,porcentaje_manejo_nocturno_semana_siguiente,,"Del 1 al 8 de noviembre, el 5 % del manejo del vehículo fue de noche (10 p. m. a 6 a. m.)",,-0.11,0,0.05,1.11,0
+CLI99005,50,2026-11-11,0.0726,porcentaje_manejo_nocturno_semana_siguiente,,"Del 1 al 8 de noviembre, el 5 % del manejo del vehículo fue de noche (10 p. m. a 6 a. m.)",,-0.11,0,0.05,1.11,0
+CLI99008,49,2026-11-04,0.0677,km_semana_siguiente_frente_a_su_normal,,Del 1 al 8 de noviembre el vehículo recorrió 12 % menos km que su promedio habitual,,-0.11,0,0.05,0.88,0
+CLI99008,50,2026-11-11,0.0677,km_semana_siguiente_frente_a_su_normal,,Del 1 al 8 de noviembre el vehículo recorrió 12 % menos km que su promedio habitual,,-0.11,0,0.05,0.88,0
+CLI99001,49,2026-11-04,0.0439,porcentaje_manejo_nocturno_semana_siguiente,,"Del 1 al 8 de noviembre, el 5 % del manejo del vehículo fue de noche (10 p. m. a 6 a. m.)",,-0.11,0,0.05,1.05,0
+CLI99001,50,2026-11-11,0.0439,porcentaje_manejo_nocturno_semana_siguiente,,"Del 1 al 8 de noviembre, el 5 % del manejo del vehículo fue de noche (10 p. m. a 6 a. m.)",,-0.11,0,0.05,1.05,0
+CLI99029,49,2026-11-04,0.0438,porcentaje_manejo_nocturno_semana_siguiente,,"Del 1 al 8 de noviembre, el 4 % del manejo del vehículo fue de noche (10 p. m. a 6 a. m.)",,-1.67,0,0.04,1.04,0
+CLI99029,50,2026-11-11,0.0438,porcentaje_manejo_nocturno_semana_siguiente,,"Del 1 al 8 de noviembre, el 4 % del manejo del vehículo fue de noche (10 p. m. a 6 a. m.)",,-1.67,0,0.04,1.04,0
+CLI99030,49,2026-11-04,0.001,cuota_ya_pagada_al_corte,,Esta cuota ya estaba pagada al 1 de noviembre,,-1.67,0,0.04,0.96,0
+CLI99030,50,2026-11-11,0.0271,km_semana_siguiente_frente_a_su_normal,,Del 1 al 8 de noviembre el vehículo recorrió 4 % menos km que su promedio habitual,,-1.67,0,0.04,0.96,0

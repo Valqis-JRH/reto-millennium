@@ -1,41 +1,44 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { etiquetaOrigen } from "../origen";
 import { textoRegistro } from "../texto";
-import { AccionAplica, api, Asistente, Cuota, decimal, Detalle, diaMes, dias, diaSemanaMes, fecha, hora, PuntoLinea, pct, pctCss, SemanaUso } from "../api";
-import { Flecha, FuenteChip, NOMBRE_NIVEL } from "../ui";
+import { AccionAplica, api, Asistente, Cuota, decimal, Detalle, DetalleCuota, diaMes, dias, diaSemanaMes, fecha, hora, PuntoLinea, pct, pctCss, SemanaUso } from "../api";
+import { Chip, Flecha, FuenteChip, NOMBRE_NIVEL } from "../ui";
 
 const COLOR_NIVEL = { alto: "#B42318", medio: "#8A5A00", bajo: "#6B7A8C" } as const;
 
-export default function DetallePagina({ codigo }: { codigo: string }) {
-  const [d, setD] = useState<Detalle | null>(null);
+type InfoCuota = DetalleCuota["cuota"] | undefined;
+
+/** Detalle de un contrato o, con «cuota», de una cuota (REQ-012): mismo diseño, motivo a la izquierda y mensaje a la derecha. */
+export default function DetallePagina({ codigo, cuota }: { codigo: string; cuota?: number }) {
+  const [d, setD] = useState<Detalle | DetalleCuota | null>(null);
   const [error, setError] = useState("");
   const [intento, setIntento] = useState(0);
 
   useEffect(() => {
     setD(null); setError("");
-    api.detalle(codigo).then(setD).catch((e: Error) => setError(e.message));
-  }, [codigo, intento]);
+    (cuota ? api.detalleCuota(codigo, cuota) : api.detalle(codigo)).then(setD).catch((e: Error) => setError(e.message));
+  }, [codigo, cuota, intento]);
 
   return (
     <div className="pagina">
-      <a href="#/" className="volver">
+      <a href={cuota ? "#/" : "#/contratos"} className="volver">
         <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 L5 8 L10 13" fill="none" stroke="currentColor" strokeWidth="2" /></svg>
-        Volver a contratos por atender
+        {cuota ? "Volver a cuotas por vencer" : "Volver a contratos por atender"}
       </a>
       {error && (
         <div className="aviso-error" role="alert">
-          <h1 className="titulo-error">No se pudo cargar el contrato {codigo}</h1>
+          <h1 className="titulo-error">{cuota ? `No se pudo cargar la cuota ${cuota} de ${codigo}` : `No se pudo cargar el contrato ${codigo}`}</h1>
           <p>{error}</p>
           <button className="boton-secundario" onClick={() => setIntento((n) => n + 1)}>Reintentar</button>
         </div>
       )}
-      {!d && !error && <div className="estado-mensaje sin-margen" role="status">Cargando contrato…</div>}
-      {d && <Contenido d={d} alCambiar={setD} />}
+      {!d && !error && <div className="estado-mensaje sin-margen" role="status">{cuota ? "Cargando cuota…" : "Cargando contrato…"}</div>}
+      {d && <Contenido d={d} alCambiar={setD} q={"cuota" in d ? d.cuota : undefined} />}
     </div>
   );
 }
 
-function Contenido({ d, alCambiar }: { d: Detalle; alCambiar: (d: Detalle) => void }) {
+function Contenido({ d, alCambiar, q }: { d: Detalle; alCambiar: (d: Detalle) => void; q: InfoCuota }) {
   const c = d.contrato;
   const [sel, setSel] = useState(d.decision?.accion_id ?? d.acciones.sugerida ?? d.acciones.aplican[0]?.id ?? "");
   const [asist, setAsist] = useState<Asistente | null>(null);
@@ -45,12 +48,12 @@ function Contenido({ d, alCambiar }: { d: Detalle; alCambiar: (d: Detalle) => vo
     if (!sel) return;
     let vigente = true;
     setCargando(true);
-    api.asistente(c.codigo_cliente, sel)
+    (q ? api.asistenteCuota(c.codigo_cliente, q.n_cuota, sel) : api.asistente(c.codigo_cliente, sel))
       .then((r) => { if (vigente) setAsist(r); })
       .catch(() => { if (vigente) setAsist(null); })
       .finally(() => { if (vigente) setCargando(false); });
     return () => { vigente = false; };
-  }, [c.codigo_cliente, sel]);
+  }, [c.codigo_cliente, sel, q?.n_cuota]);
 
   const porVencer = d.linea_de_tiempo.filter((p) => p.estado === "por_vencer").map((p) => p.n_cuota);
   return (
@@ -58,8 +61,9 @@ function Contenido({ d, alCambiar }: { d: Detalle; alCambiar: (d: Detalle) => vo
       <section className="panel cabecera-detalle">
         <div className="cabecera-izq">
           <div className="titulo-contrato">
-            <h1>{c.codigo_cliente}</h1>
-            <span className="tenue pequeno">Prioridad {c.ranking} de {d.total_contratos}</span>
+            <h1>{q ? `${c.codigo_cliente}, cuota ${q.n_cuota}` : c.codigo_cliente}</h1>
+            <span className="tenue pequeno">{q ? `Vence el ${q.dia_vencimiento}. Prioridad ${c.ranking} de ${d.total_contratos} cuotas` : `Prioridad ${c.ranking} de ${d.total_contratos}`}</span>
+            {!q && c.en_gestion && <Chip tipo="gris-oscuro" titulo="En mora al 1 nov: no entra en la predicción por cuota">Ya en gestión</Chip>}
           </div>
           <LineaDeTiempo puntos={d.linea_de_tiempo} />
         </div>
@@ -69,18 +73,19 @@ function Contenido({ d, alCambiar }: { d: Detalle; alCambiar: (d: Detalle) => vo
           </div>
           <div>
             <p className="riesgo-titulo" style={{ color: COLOR_NIVEL[c.nivel] }}>Riesgo {NOMBRE_NIVEL[c.nivel].toLowerCase()}</p>
-            {porVencer.length > 0 && <p className="tenue pequeno sin-margen">de atraso en las cuotas {porVencer.join(" y ")}</p>}
+            {q ? <p className="tenue pequeno sin-margen">de atraso en esta cuota</p>
+              : porVencer.length > 0 && <p className="tenue pequeno sin-margen">de atraso en las cuotas {porVencer.join(" y ")}</p>}
           </div>
         </div>
       </section>
 
       <div className="columnas-detalle">
         <div className="columna-principal">
-          <Porque d={d} asist={asist?.accion_id === sel ? asist : null} cargando={cargando && asist?.accion_id !== sel} />
+          <Porque d={d} q={q} asist={asist?.accion_id === sel ? asist : null} cargando={cargando && asist?.accion_id !== sel} />
           <HistorialPagos cuotas={d.historial_atraso} umbral={d.umbral_dias_atraso} corte={d.fecha_corte} />
           <UsoVehiculo semanas={d.uso_vehiculo} />
         </div>
-        <QueHacer d={d} alCambiar={alCambiar} sel={sel} setSel={setSel} asist={asist?.accion_id === sel ? asist : null} cargando={cargando} />
+        <QueHacer d={d} q={q} alCambiar={alCambiar} sel={sel} setSel={setSel} asist={asist?.accion_id === sel ? asist : null} cargando={cargando} />
       </div>
 
       <p className="nota">No se muestran ubicaciones ni recorridos: los datos están anonimizados (Ley 29733) y el perfil es del vehículo, no de una persona.</p>
@@ -93,6 +98,7 @@ function LineaDeTiempo({ puntos }: { puntos: PuntoLinea[] }) {
     if (p.estado === "vencida") return <span className="punto-estado rojo">{p.parcial ? "Pago parcial, vencida" : "Vencida"} hace {dias(p.dias ?? 0)}</span>;
     if (p.estado === "pagada") return <span className="punto-estado">{(p.dias ?? 0) <= 0 ? "Pagada a tiempo" : `Pagada con ${dias(p.dias ?? 0)} de atraso`}</span>;
     if (p.estado === "refinanciada") return <span className="punto-estado">Refinanciada</span>;
+    if (p.probabilidad !== undefined) return <span className="punto-estado">{p.actual ? "Esta cuota" : "Por vencer"}<span className="bloque riesgo-cuota">Riesgo {pct(p.probabilidad)}</span></span>;
     return <span className="punto-estado">Por vencer</span>;
   };
   return (
@@ -109,7 +115,7 @@ function LineaDeTiempo({ puntos }: { puntos: PuntoLinea[] }) {
             </>
           ) : (
             <>
-              <span className={`punto ${p.estado === "vencida" ? "vencida" : p.estado === "por_vencer" ? "por-vencer" : "pagada"}`} aria-hidden="true" />
+              <span className={`punto ${p.estado === "vencida" ? "vencida" : p.estado === "por_vencer" ? "por-vencer" : "pagada"}${p.actual ? " actual" : ""}`} aria-hidden="true" />
               <span className="pequeno tenue">{p.fecha_esperada ? diaMes(p.fecha_esperada) : ""}</span>
               <strong>Cuota {p.n_cuota}</strong>
               {estado(p)}
@@ -122,12 +128,14 @@ function LineaDeTiempo({ puntos }: { puntos: PuntoLinea[] }) {
 }
 
 
-function Porque({ d, asist, cargando }: { d: Detalle; asist: Asistente | null; cargando: boolean }) {
+function Porque({ d, q, asist, cargando }: { d: Detalle; q: InfoCuota; asist: Asistente | null; cargando: boolean }) {
   const e = d.explicacion;
+  const titulo = q ? "¿Por qué esta cuota está en riesgo?" : "¿Por qué aparece como riesgoso?";
+  const revisando = q ? "El asistente está revisando la cuota…" : "El asistente está revisando el contrato…";
   if (!e.mostrar) {
     return (
       <section className="panel relleno">
-        <h2>¿Por qué aparece como riesgoso?</h2>
+        <h2>{titulo}</h2>
         <div className="explicacion aviso-sin-senales" role="note">
           <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="#6B7A8C" /><path d="M9 15 L12.5 18.5 L19 10" fill="none" stroke="#FFFFFF" strokeWidth="2.4" /></svg>
           <p>{e.aviso}</p>
@@ -140,13 +148,13 @@ function Porque({ d, asist, cargando }: { d: Detalle; asist: Asistente | null; c
   return (
     <section className="panel relleno">
       <div className="titulo-con-insignia">
-        <h2>¿Por qué aparece como riesgoso?</h2>
+        <h2>{titulo}</h2>
         {!cargando && <span className={origen.clase} data-origen-explicacion={delAgente ? "agente" : "respaldo"}>{origen.texto}</span>}
       </div>
       <div className="explicacion">
         {cargando ? <span className="girando" aria-hidden="true" /> : <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="#111C46" /><path d="M9 15 L12.5 18.5 L19 10" fill="none" stroke="#FFFFFF" strokeWidth="2.4" /></svg>}
         {cargando
-          ? <p className="tenue" role="status">El asistente está revisando el contrato…</p>
+          ? <p className="tenue" role="status">{revisando}</p>
           : <p>{delAgente ? asist!.explicacion : e.texto}</p>}
       </div>
       <h3 className="titulo-senales">Motivos de alerta</h3>
@@ -163,10 +171,10 @@ function Porque({ d, asist, cargando }: { d: Detalle; asist: Asistente | null; c
 }
 
 interface PropsQueHacer {
-  d: Detalle; alCambiar: (d: Detalle) => void; sel: string; setSel: (id: string) => void; asist: Asistente | null; cargando: boolean;
+  d: Detalle; q: InfoCuota; alCambiar: (d: Detalle) => void; sel: string; setSel: (id: string) => void; asist: Asistente | null; cargando: boolean;
 }
 
-function QueHacer({ d, alCambiar, sel, setSel, asist, cargando }: PropsQueHacer) {
+function QueHacer({ d, q, alCambiar, sel, setSel, asist, cargando }: PropsQueHacer) {
   const { aplican, no_aplican, sugerida } = d.acciones;
   const [abierto, setAbierto] = useState(false);
   const [mensaje, setMensaje] = useState("");
@@ -180,7 +188,8 @@ function QueHacer({ d, alCambiar, sel, setSel, asist, cargando }: PropsQueHacer)
   const decidir = async (decision: "aprobada" | "descartada") => {
     setEnviando(true); setError("");
     try {
-      const r = await api.decidir(d.contrato.codigo_cliente, { decision, accion_id: decision === "aprobada" ? sel : undefined, nota, mensaje });
+      const cuerpo = { decision, accion_id: decision === "aprobada" ? sel : undefined, nota, mensaje };
+      const r = q ? await api.decidirCuota(d.contrato.codigo_cliente, q.n_cuota, cuerpo) : await api.decidir(d.contrato.codigo_cliente, cuerpo);
       alCambiar({ ...d, decision: r.decision, estado_accion: r.estado_accion });
     } catch (e) {
       setError((e as Error).message);
@@ -201,6 +210,7 @@ function QueHacer({ d, alCambiar, sel, setSel, asist, cargando }: PropsQueHacer)
         <strong>{accion.nombre}</strong>
         <p><strong>Por qué:</strong> {accion.por_que}</p>
         {accion.nota && <p className="tenue pequeno sin-margen">{accion.nota}</p>}
+        {q && accion.contacta_cliente && !q.ya_pagada && <p className="plazo-accion"><strong>Plazo:</strong> {q.plazo.texto}</p>}
       </div>
 
       {!d.decision && (
@@ -249,7 +259,7 @@ function QueHacer({ d, alCambiar, sel, setSel, asist, cargando }: PropsQueHacer)
             {asist && !cargando && (() => { const o = etiquetaOrigen(asist.origen); return <span className={o.clase} data-origen={asist.origen}>{o.texto}</span>; })()}
           </span>
           {cargando && !asist
-            ? <div className="mensaje-cargando">El asistente está revisando el contrato…</div>
+            ? <div className="mensaje-cargando">{q ? "El asistente está revisando la cuota…" : "El asistente está revisando el contrato…"}</div>
             : <TextoQueCrece valor={mensaje} alCambiar={setMensaje} etiqueta="Texto de la acción" />}
           <span className="fila-ayuda">
             <span className="pequeno">Revísalo y ajústalo antes de aprobar. Se guarda tal como quede.</span>
@@ -262,7 +272,7 @@ function QueHacer({ d, alCambiar, sel, setSel, asist, cargando }: PropsQueHacer)
         <div className="confirmacion" role="status">
           {d.decision.decision === "aprobada"
             ? <>Aprobada: <strong>{aplican.find((a) => a.id === d.decision?.accion_id)?.nombre ?? accion.nombre}</strong>. Queda registrada{d.decision.gestor_nombre ? <> a nombre de <strong>{d.decision.gestor_nombre}</strong></> : null}.</>
-            : <>Descartada{d.decision.gestor_nombre ? <> por <strong>{d.decision.gestor_nombre}</strong></> : null}: no se hará nada con este contrato por ahora.</>}
+            : <>Descartada{d.decision.gestor_nombre ? <> por <strong>{d.decision.gestor_nombre}</strong></> : null}: no se hará nada con {q ? "esta cuota" : "este contrato"} por ahora.</>}
           <span className="bloque pequeno">{textoRegistro(d.decision)}</span>
           {d.decision.mensaje && <span className="bloque pequeno mensaje-aprobado">{d.decision.mensaje}</span>}
           {d.decision.mensaje && <CopiarMensaje texto={d.decision.mensaje} />}
@@ -276,7 +286,7 @@ function QueHacer({ d, alCambiar, sel, setSel, asist, cargando }: PropsQueHacer)
           {error && <p className="error-texto">{error}</p>}
           <div className="botones-decision">
             <button className="boton-principal" disabled={enviando} onClick={() => decidir("aprobada")}>{accion.boton}</button>
-            <button className="boton-terciario" disabled={enviando} onClick={() => decidir("descartada")}>Descartar: no hacer nada con este contrato</button>
+            <button className="boton-terciario" disabled={enviando} onClick={() => decidir("descartada")}>{q ? "Descartar: no hacer nada con esta cuota" : "Descartar: no hacer nada con este contrato"}</button>
           </div>
         </>
       )}
