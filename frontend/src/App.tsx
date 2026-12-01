@@ -6,7 +6,6 @@ import DetallePagina from "./pages/Detalle";
 import Login from "./pages/Login";
 import ReglasPagina from "./pages/Reglas";
 import { leerRuta, menuActivo, menuPara, Ruta, rutaSegunRol, tituloPestana } from "./rutas";
-import { insigniaAsistente, insigniaDatos } from "./texto";
 
 export const ir = (destino: string) => { window.location.hash = destino; };
 
@@ -89,8 +88,6 @@ export default function App() {
           </nav>
           {cabecera && <div className="corte">Datos hasta el <strong>{fechaLarga(cabecera.corte)}</strong></div>}
           <div className="usuario-barra">
-            {cabecera && <span className="chip chip-gris">{insigniaDatos(cabecera.origen)}</span>}
-            {cabecera?.modo && <span className={`chip ${cabecera.modo === "agente" ? "chip-azul" : "chip-gris"}`}>{insigniaAsistente(cabecera.modo)}</span>}
             <span><strong>{sesion.nombre}</strong> <span className="tenue">({sesion.rol === "jefe" ? "Jefe de cobranzas" : "Asesor de cobranza"})</span></span>
             <button className="boton-salir" onClick={salir}>Cerrar sesión</button>
           </div>
@@ -103,7 +100,7 @@ export default function App() {
         )}
       </header>
       <main id="contenido" tabIndex={-1}>
-        {vista.vista === "cuotas" && <CuotasPorVencer />}
+        {vista.vista === "cuotas" && <CuotasPorVencer esJefe={sesion.rol === "jefe"} />}
         {vista.vista === "cuota" && <DetallePagina key={`${vista.codigo}-${vista.n}`} codigo={vista.codigo} cuota={vista.n} />}
         {vista.vista === "contratos" && <ContratosPorAtender />}
         {vista.vista === "detalle" && <DetallePagina key={vista.codigo} codigo={vista.codigo} />}

@@ -40,11 +40,11 @@
   "menu": {
     "asesor": [
       "Cuotas por vencer",
-      "Contratos por atender"
+      "Clientes en mora"
     ],
     "jefe": [
       "Cuotas por vencer",
-      "Contratos por atender",
+      "Clientes en mora",
       "Reglas de negocio"
     ]
   }

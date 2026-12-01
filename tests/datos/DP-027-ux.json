@@ -24,7 +24,7 @@
     {
       "hash": "#/contratos",
       "vista": "contratos",
-      "titulo": "Contratos por atender"
+      "titulo": "Clientes en mora"
     },
     {
       "hash": "#/reglas",

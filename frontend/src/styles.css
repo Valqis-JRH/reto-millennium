@@ -246,7 +246,7 @@ nav a.activo { background: var(--azul-suave); color: var(--azul); font-weight: 6
 .campo-login input:focus { outline: 2px solid var(--azul); outline-offset: 1px; border-color: var(--azul); }
 
 /* Usuario en la barra superior */
-.usuario-barra { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--gris-texto); }
+.usuario-barra { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-basis: 100%; margin-top: -10px; font-size: 13px; color: var(--gris-texto); }
 .usuario-barra strong { color: var(--marino); }
 .boton-salir { border: 1px solid var(--gris-linea); background: var(--blanco); color: var(--gris-texto); border-radius: 8px; min-height: 36px; padding: 0 12px; font-size: 13px; font-weight: 500; }
 .boton-salir:hover { color: var(--marino); border-color: var(--gris-barra); }
@@ -276,7 +276,9 @@ main:focus, h1[tabindex="-1"]:focus { outline: none; }
 .fila-ayuda .boton-copiar { margin-top: 0; }
 fieldset.parametros { border: 0; padding: 0; margin: 0; min-width: 0; }
 .aviso-pendiente { color: var(--ambar); font-size: 13px; font-weight: 600; }
-.enlace { color: var(--azul); font-weight: 600; text-decoration: underline; }
+.enlace { color: var(--azul); font-weight: 600; text-decoration: none; background: rgba(8, 104, 168, .09); padding: 1px 9px; border-radius: 999px; white-space: nowrap; transition: background .15s; }
+.enlace::after { content: " →"; }
+.enlace:hover { background: rgba(8, 104, 168, .17); }
 .usuario-barra { flex-wrap: wrap; }
 
 /* T-24 · frases del modelo y aviso sin señales (REQ-008) */

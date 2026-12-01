@@ -23,7 +23,7 @@ export default function DetallePagina({ codigo, cuota }: { codigo: string; cuota
     <div className="pagina">
       <a href={cuota ? "#/" : "#/contratos"} className="volver">
         <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 L5 8 L10 13" fill="none" stroke="currentColor" strokeWidth="2" /></svg>
-        {cuota ? "Volver a cuotas por vencer" : "Volver a contratos por atender"}
+        {cuota ? "Volver a cuotas por vencer" : "Volver a clientes en mora"}
       </a>
       {error && (
         <div className="aviso-error" role="alert">
@@ -63,7 +63,7 @@ function Contenido({ d, alCambiar, q }: { d: Detalle; alCambiar: (d: Detalle) =>
           <div className="titulo-contrato">
             <h1>{q ? `${c.codigo_cliente}, cuota ${q.n_cuota}` : c.codigo_cliente}</h1>
             <span className="tenue pequeno">{q ? `Vence el ${q.dia_vencimiento}. Prioridad ${c.ranking} de ${d.total_contratos} cuotas` : `Prioridad ${c.ranking} de ${d.total_contratos}`}</span>
-            {!q && c.en_gestion && <Chip tipo="gris-oscuro" titulo="En mora al 1 nov: no entra en la predicción por cuota">Ya en gestión</Chip>}
+            {!q && c.en_gestion && <Chip tipo="gris-oscuro" titulo="Ya debe una cuota al 1 nov: no entra en Cuotas por vencer">En mora</Chip>}
           </div>
           <LineaDeTiempo puntos={d.linea_de_tiempo} />
         </div>

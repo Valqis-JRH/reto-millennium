@@ -32,7 +32,7 @@ export function tituloDe(r: Ruta): string {
   switch (r.vista) {
     case "cuotas": return "Cuotas por vencer";
     case "cuota": return `Cuota ${r.n} de ${r.codigo}`;
-    case "contratos": return "Contratos por atender";
+    case "contratos": return "Clientes en mora";
     case "reglas": return "Reglas de negocio";
     case "detalle": return `Contrato ${r.codigo}`;
     case "sin_permiso": return "Solo para el jefe de cobranzas";
@@ -49,7 +49,7 @@ export function rutaSegunRol(r: Ruta, rol: RolPantalla): Ruta {
 
 export const MENU: { href: string; texto: string; soloJefe: boolean }[] = [
   { href: "#/", texto: "Cuotas por vencer", soloJefe: false },
-  { href: "#/contratos", texto: "Contratos por atender", soloJefe: false },
+  { href: "#/contratos", texto: "Clientes en mora", soloJefe: false },
   { href: "#/reglas", texto: "Reglas de negocio", soloJefe: true },
 ];
 

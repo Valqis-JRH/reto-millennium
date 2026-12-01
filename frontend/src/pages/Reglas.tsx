@@ -68,7 +68,7 @@ export default function ReglasPagina({ puedeEditar }: { puedeEditar: boolean }) 
         if (rec.estado === "en_curso") { seguir(rec, `${texto} `); return; }   // sigue ocupado hasta que termine
         setAviso({ tipo: "ok", texto: `${texto} ${rec.mensaje}` });
       } else {
-        setAviso({ tipo: "ok", texto: `${texto} La lista de contratos por atender ya usa el nuevo porcentaje.` });
+        setAviso({ tipo: "ok", texto: `${texto} La lista de cuotas por vencer ya usa el nuevo porcentaje.` });
       }
       setOcupado(false);
     } catch (e) {

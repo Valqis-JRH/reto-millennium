@@ -56,7 +56,7 @@ respuesta trae ubicaciones), explicación de respaldo y agente (con un Claude si
 | --- | --- |
 | **Cuotas por vencer** (primera pestaña) | Las cuotas que vencen del 2 al 15 nov de los contratos al día, ordenadas por riesgo: a quién contactar, cuándo y por cuál cuota. Cada fila muestra la fecha de vencimiento, el motivo, la acción sugerida con su plazo y su estado |
 | **Detalle de la cuota** | Por qué esa cuota está en riesgo (el asistente, a la izquierda) y el mensaje para el titular de la acción elegida (a la derecha), con el plazo antes del vencimiento; «Aprobar» o «Descartar» |
-| **Contratos por atender** | Todos los contratos, incluidos los que ya están en mora (etiqueta «Ya en gestión»). Lista ordenada por riesgo. Se elige la capacidad del equipo (10, 20 o 30 %) y una franja marca hasta dónde atender primero. Cada fila muestra el motivo principal, la acción sugerida y su estado |
+| **Clientes en mora** | Los contratos que ya deben una cuota (los que no entran en «Cuotas por vencer»), ordenados por riesgo: a quién cobrar primero. Cada cliente aparece en una sola de las dos pantallas. Cada fila muestra los días de atraso, el motivo principal, la acción sugerida y su estado |
 | **Detalle del contrato** | Línea de tiempo de cuotas, nivel de riesgo, explicación del asistente, señales que suben o bajan el riesgo, historial de pagos y uso del vehículo. Acción sugerida con su porqué, «Cambiar acción» (las que no aplican se ven bloqueadas con su motivo), mensaje editable y «Aprobar» |
 | **Reglas de negocio** | Cambiar los días de atraso que cuentan como mora, el horizonte y el porcentaje a priorizar sin tocar el código; activar o desactivar acciones del catálogo |
 

@@ -10,8 +10,9 @@ const OPCIONES = [0.1, 0.2, 0.3];
 // La lista recuerda capacidad, página y búsqueda mientras la app está abierta (al volver del detalle).
 const memoria: { pct: number | null; pagina: number; busqueda: string } = { pct: null, pagina: 1, busqueda: "" };
 
-export default function CuotasPorVencer() {
-  const [pctSel, setPctSel] = useState<number | null>(memoria.pct);
+// El jefe puede mover la capacidad para ver otros cortes; el asesor siempre ve la regla vigente.
+export default function CuotasPorVencer({ esJefe }: { esJefe: boolean }) {
+  const [pctSel, setPctSel] = useState<number | null>(esJefe ? memoria.pct : null);
   const [pctRegla, setPctRegla] = useState<number | null>(null);
   const [datos, setDatos] = useState<ListaCuotas | null>(null);
   const [error, setError] = useState("");
@@ -19,9 +20,9 @@ export default function CuotasPorVencer() {
   const [pagina, setPagina] = useState(memoria.pagina);
 
   useEffect(() => {
-    api.reglas().then((r) => { setPctRegla(r.pct_priorizado); setPctSel((p) => p ?? r.pct_priorizado); })
+    api.reglas().then((r) => { setPctRegla(r.pct_priorizado); setPctSel((p) => (esJefe ? p ?? r.pct_priorizado : r.pct_priorizado)); })
       .catch(() => setPctSel((p) => p ?? 0.2));
-  }, []);
+  }, [esJefe]);
 
   useEffect(() => {
     if (pctSel === null) return;
@@ -34,8 +35,10 @@ export default function CuotasPorVencer() {
 
   const filtradas = useMemo(() => {
     const b = busqueda.trim().toUpperCase();
-    return (datos?.cuotas ?? []).filter((c) => !b || c.codigo_cliente.toUpperCase().includes(b));
-  }, [datos, busqueda]);
+    // El asesor solo ve las cuotas priorizadas; el jefe ve la lista completa para ver dónde cae el corte.
+    const base = (datos?.cuotas ?? []).filter((c) => esJefe || c.priorizado);
+    return base.filter((c) => !b || c.codigo_cliente.toUpperCase().includes(b));
+  }, [datos, busqueda, esJefe]);
 
   if (error) return <div className="estado-mensaje error">No se pudo cargar la lista de cuotas. {error}</div>;
   if (!datos || pctSel === null) return <div className="estado-mensaje">Cargando cuotas…</div>;
@@ -43,7 +46,7 @@ export default function CuotasPorVencer() {
     return (
       <div className="pagina">
         <h1>Cuotas por vencer</h1>
-        <p className="subtitulo">Todavía no hay predicción por cuota. Mientras tanto, revisa <a href="#/contratos" className="enlace">Contratos por atender</a>.</p>
+        <p className="subtitulo">Todavía no hay predicción por cuota. Mientras tanto, revisa <a href="#/contratos" className="enlace">Clientes en mora</a>.</p>
       </div>
     );
   }
@@ -66,26 +69,28 @@ export default function CuotasPorVencer() {
           <h1>¿A quién contacto, cuándo y por cuál cuota?</h1>
           <p className="subtitulo">
             Cuotas de los contratos que hoy están al día, ordenadas de mayor a menor probabilidad de pagarse con {datos.umbral_dias_atraso} días
-            o más de atraso. Actúa antes de cada vencimiento. Los contratos en mora siguen en <a href="#/contratos" className="enlace">Contratos por atender</a>.
+            o más de atraso. Actúa antes de cada vencimiento. Los clientes que ya deben están en <a href="#/contratos" className="enlace">Clientes en mora</a>.
           </p>
         </div>
       </div>
-      <div className="selector" role="group" aria-label="Porcentaje a atender primero">
-        <span>Priorizar<br />(capacidad del equipo)</span>
-        {opciones.map((o) => (
-          <button key={o} aria-pressed={Math.abs(o - pctSel) < 1e-9} className={Math.abs(o - pctSel) < 1e-9 ? "activo" : ""} onClick={() => { setPctSel(o); setPagina(1); }}>
-            {pct(o)}
-          </button>
-        ))}
-      </div>
+      {esJefe && (
+        <div className="selector" role="group" aria-label="Porcentaje a atender primero">
+          <span>Priorizar<br />(capacidad del equipo)</span>
+          {opciones.map((o) => (
+            <button key={o} aria-pressed={Math.abs(o - pctSel) < 1e-9} className={Math.abs(o - pctSel) < 1e-9 ? "activo" : ""} onClick={() => { setPctSel(o); setPagina(1); }}>
+              {pct(o)}
+            </button>
+          ))}
+        </div>
+      )}
 
       <section className="tarjetas" aria-label="Resumen">
         <div className="tarjeta"><p className="etiqueta">Cuotas por vencer</p><p className="cifra">{datos.total} <small>de {datos.contratos} contratos al día</small></p></div>
         <div className="tarjeta destacada"><p className="etiqueta">A atender primero (capacidad del equipo)</p><p className="cifra">{datos.priorizadas} <small>cuotas ({pct(datos.pct_priorizado)})</small></p></div>
         <div className="tarjeta">
-          <p className="etiqueta">Ya en gestión (en mora)</p>
+          <p className="etiqueta">Clientes en mora</p>
           <p className="cifra">{datos.en_gestion} <small>contratos</small></p>
-          <p className="etiqueta sin-margen"><a href="#/contratos" className="enlace">Verlos en Contratos por atender</a></p>
+          <p className="etiqueta sin-margen"><a href="#/contratos" className="enlace">Verlos en Clientes en mora</a></p>
         </div>
         <div className="tarjeta">
           <p className="etiqueta">Datos usados</p>
