@@ -80,12 +80,15 @@ El detalle de cada uno está en [`docs/08-uso-de-agentes-ia.md`](docs/08-uso-de-
 
 - **Qué se predice:** para cada contrato, la probabilidad de que alguna cuota que vence entre el 2 y el 15 de noviembre de 2026
   se pague con 7 días o más de atraso o no se pague. Fecha de los datos: 1 de noviembre de 2026. 492 contratos.
-- **Entrega:** `salidas/prediccion_1nov.csv` con `codigo_cliente`, `fecha_corte` y `probabilidad`.
-- **Métrica:** de cada 100 atrasos reales, cuántos quedan dentro del 20 % de contratos marcados como más riesgosos.
-- **Resultado:** con el historial de pagos, el modelo captura cerca del **60 %** de los atrasos dentro del 20 % priorizado
-  (validación en 10 partes), frente al 20 % que se esperaría al azar.
-- **Uso del vehículo (GPS):** con los vehículos descargados hasta ahora, sumar las señales del GPS **no mejora** esa captura de
-  forma detectable. Se mantienen como contexto para explicar cada caso y para acciones como consultar por el vehículo.
+- **Entregas** (carpeta `predicciones/`):
+  - Entregable 1, por contrato: `predicciones/predicciones_contrato.csv` (492 filas: `codigo_cliente`, `fecha_corte`, `probabilidad`), regla original y datos al 1 nov.
+  - Entregable 2, por cuota: `predicciones/predicciones_cuota.csv` (702 filas: `codigo_cliente`, `n_cuota`, `fecha_esperada`, `probabilidad`), regla del 30 nov y GPS hasta el 8 nov (semana adicional habilitada por Millennium).
+- **Métrica:** de cada 100 atrasos reales, cuántos quedan dentro del 20 % marcado como más riesgoso.
+- **Resultado por cuota (entregable 2):** en una fecha que el modelo no vio, encuentra **73 %** de los atrasos dentro del 20 % priorizado
+  (70 % solo con pagos; 20 % esperado al azar). En validación de 10 partes: 67 %.
+- **Resultado por contrato (entregable 1):** **64 %** en la fecha que el modelo no vio; 58 % en validación de 10 partes.
+- **Uso del vehículo (GPS):** la semana adicional de GPS sube la detección por cuota de 70 % a 73 % en la fecha no vista; en la validación de
+  10 partes la diferencia es pequeña. Además se usa para explicar cada caso y para acciones como consultar por el vehículo.
 
 ## Reproducir el modelo con los datos reales
 
