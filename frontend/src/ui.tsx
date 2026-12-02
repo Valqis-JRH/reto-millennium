@@ -55,9 +55,12 @@ export function FiltroRiesgo({ valor, alCambiar, conteo }: { valor: FiltroNivel;
   const opciones: { id: FiltroNivel; texto: string }[] = [
     { id: "todos", texto: "Todos" }, { id: "alto", texto: "Alto" }, { id: "medio", texto: "Medio" }, { id: "bajo", texto: "Bajo" },
   ];
+  // Solo los niveles que tienen casos: el asesor ve solo las priorizadas (todas de riesgo alto) y un filtro en 0 confunde.
+  const visibles = opciones.filter((o) => o.id === "todos" || conteo[o.id] > 0);
+  if (visibles.length <= 2) return null;
   return (
     <div className="filtro-situacion" role="group" aria-label="Nivel de riesgo">
-      {opciones.map((o) => (
+      {visibles.map((o) => (
         <button key={o.id} type="button" aria-pressed={valor === o.id} className={valor === o.id ? "activo" : ""} onClick={() => alCambiar(o.id)}>
           {o.texto} <span className="conteo">{conteo[o.id]}</span>
         </button>
