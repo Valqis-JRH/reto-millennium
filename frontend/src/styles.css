@@ -304,3 +304,16 @@ strong.rojo { color: var(--rojo); }
 .punto.actual { border: 3px solid var(--marino); }
 .riesgo-cuota { font-size: 13px; font-weight: 600; color: var(--gris-texto); }
 .plazo-accion { margin: 8px 0 0; font-size: 14px; }
+
+/* Tarjetas por nivel de riesgo: mismos colores que las barras y etiquetas de riesgo. */
+.tarjeta.nivel-alto { border-left: 5px solid var(--rojo); }
+.tarjeta.nivel-medio { border-left: 5px solid var(--ambar); }
+.tarjeta.nivel-bajo { border-left: 5px solid var(--gris-bajo); }
+.tarjeta.nivel-alto .cifra { color: var(--rojo); }
+.etiqueta.con-icono { display: flex; align-items: center; gap: 8px; }
+.etiqueta.con-icono .icono { flex: none; }
+.tarjeta.nivel-alto .icono { color: var(--rojo); }
+.tarjeta.nivel-medio .icono { color: var(--ambar); }
+.tarjeta.nivel-bajo .icono { color: var(--gris-bajo); }
+.volver-lista { display: block; box-sizing: border-box; padding: 13px 12px; text-align: center; margin-top: 14px; text-decoration: none; color: var(--blanco); }
+.volver-lista:hover, .volver-lista:hover:not(:disabled) { color: var(--blanco); background: var(--azul); opacity: .82; }

@@ -1,23 +1,92 @@
 {
   "codigo": "DP-048",
-  "casos": ["CP-48", "CP-49", "CP-50", "CP-51", "CP-52"],
+  "casos": [
+    "CP-48",
+    "CP-49",
+    "CP-50",
+    "CP-51",
+    "CP-52"
+  ],
   "descripcion": "Predicción por cuota (REQ-012). Las cuotas salen de data_sintetica/razones_cuota_1nov.csv (contratos ficticios CLI99xxx al día, generados por src/generar_cuotas_sinteticas.py). Aquí van los plazos de contacto y los textos del asistente a revisar.",
   "plazos": [
-    {"caso": "vence miércoles: hasta el martes", "desde": "2026-11-02T07:00", "vence": "2026-11-04", "hasta": "2026-11-03T20:00", "mismo_dia": false, "texto": "Antes del miércoles 4 nov: hasta el martes 3 nov, 20:00"},
-    {"caso": "vence lunes 2 nov, el primer día de contacto: el mismo día", "desde": "2026-11-02T07:00", "vence": "2026-11-02", "hasta": "2026-11-02T20:00", "mismo_dia": true, "texto": "El mismo día del vencimiento: lunes 2 nov, hasta las 20:00"},
-    {"caso": "vence lunes: hasta el viernes anterior", "desde": "2026-11-02T07:00", "vence": "2026-11-09", "hasta": "2026-11-06T20:00", "mismo_dia": false, "texto": "Antes del lunes 9 nov: hasta el viernes 6 nov, 20:00"},
-    {"caso": "vence después de dos feriados: los feriados no cuentan", "desde": "2026-12-07T07:00", "vence": "2026-12-10", "hasta": "2026-12-07T20:00", "mismo_dia": false, "texto": "Antes del jueves 10 dic: hasta el lunes 7 dic, 20:00"}
+    {
+      "caso": "vence miércoles: hasta el martes",
+      "desde": "2026-11-02T07:00",
+      "vence": "2026-11-04",
+      "hasta": "2026-11-03T20:00",
+      "mismo_dia": false,
+      "texto": "Antes del miércoles 4 nov: hasta el martes 3 nov, 20:00"
+    },
+    {
+      "caso": "vence lunes 2 nov, el primer día de contacto: el mismo día",
+      "desde": "2026-11-02T07:00",
+      "vence": "2026-11-02",
+      "hasta": "2026-11-02T20:00",
+      "mismo_dia": true,
+      "texto": "El mismo día del vencimiento: lunes 2 nov, hasta las 20:00"
+    },
+    {
+      "caso": "vence lunes: hasta el viernes anterior",
+      "desde": "2026-11-02T07:00",
+      "vence": "2026-11-09",
+      "hasta": "2026-11-06T20:00",
+      "mismo_dia": false,
+      "texto": "Antes del lunes 9 nov: hasta el viernes 6 nov, 20:00"
+    },
+    {
+      "caso": "vence después de dos feriados: los feriados no cuentan",
+      "desde": "2026-12-07T07:00",
+      "vence": "2026-12-10",
+      "hasta": "2026-12-07T20:00",
+      "mismo_dia": false,
+      "texto": "Antes del jueves 10 dic: hasta el lunes 7 dic, 20:00"
+    }
   ],
   "textos": {
-    "frases_modelo": ["En promedio pagó sus cuotas con 7.4 días de atraso", "Tiene 4 cuotas pagadas con 7 días o más de atraso"],
-    "valido": {"explicacion": "Suele pagar con alrededor de una semana de retraso y varias cuotas se pagaron así, por eso esta también podría atrasarse.",
-               "mensaje": "Hola, le saludamos de Millennium. Le recordamos que su cuota vence el miércoles 4. Si necesita apoyo para pagarla, conversemos."},
+    "frases_modelo": [
+      "En promedio pagó sus cuotas con 7.4 días de atraso",
+      "Tiene 4 cuotas pagadas con 7 días o más de atraso"
+    ],
+    "valido": {
+      "explicacion": "Suele pagar con alrededor de una semana de retraso y varias cuotas se pagaron así, por eso esta también podría atrasarse.",
+      "mensaje": "Buenos días, le saluda Millennium. Le recordamos que su cuota 49 vence el miércoles 4 nov. Si tiene alguna consulta, estamos para ayudarle."
+    },
     "no_validos": [
-      {"motivo": "dos frases", "explicacion": "Suele pagar con una semana de retraso. Varias cuotas se pagaron así.", "mensaje": "Hola, le recordamos su cuota. Conversemos si necesita apoyo."},
-      {"motivo": "porcentaje", "explicacion": "Tiene 90 % de riesgo porque suele pagar con una semana de retraso.", "mensaje": "Hola, le recordamos su cuota. Conversemos si necesita apoyo."},
-      {"motivo": "número de cuota", "explicacion": "La cuota 42 podría atrasarse porque suele pagar con una semana de retraso.", "mensaje": "Hola, le recordamos su cuota. Conversemos si necesita apoyo."},
-      {"motivo": "recomienda una acción", "explicacion": "Suele pagar con una semana de retraso, así que conviene llamar antes.", "mensaje": "Hola, le recordamos su cuota. Conversemos si necesita apoyo."},
-      {"motivo": "GPS en el mensaje", "explicacion": "Suele pagar con alrededor de una semana de retraso y varias cuotas se pagaron así.", "mensaje": "Hola, por el GPS vemos que su vehículo trabajó menos. Le recordamos su cuota del miércoles 4."}
+      {
+        "motivo": "dos frases",
+        "explicacion": "Suele pagar con una semana de retraso. Varias cuotas se pagaron así.",
+        "mensaje": "Hola, le recordamos su cuota. Conversemos si necesita apoyo."
+      },
+      {
+        "motivo": "porcentaje",
+        "explicacion": "Tiene 90 % de riesgo porque suele pagar con una semana de retraso.",
+        "mensaje": "Hola, le recordamos su cuota. Conversemos si necesita apoyo."
+      },
+      {
+        "motivo": "número de cuota",
+        "explicacion": "La cuota 42 podría atrasarse porque suele pagar con una semana de retraso.",
+        "mensaje": "Hola, le recordamos su cuota. Conversemos si necesita apoyo."
+      },
+      {
+        "motivo": "recomienda una acción",
+        "explicacion": "Suele pagar con una semana de retraso, así que conviene llamar antes.",
+        "mensaje": "Hola, le recordamos su cuota. Conversemos si necesita apoyo."
+      },
+      {
+        "motivo": "pregunta por el pago a un cliente al día",
+        "explicacion": "Suele pagar con alrededor de una semana de retraso y varias cuotas se pagaron así.",
+        "mensaje": "Buenos días, le saluda Millennium. Su cuota vence el miércoles 4. ¿Cómo va con el pago?"
+      },
+      {
+        "motivo": "supone que tendrá problemas para pagar",
+        "explicacion": "Suele pagar con alrededor de una semana de retraso y varias cuotas se pagaron así.",
+        "mensaje": "Hola, le recordamos que su cuota vence el miércoles 4. Si necesita apoyo para pagarla, conversemos."
+      },
+      {
+        "motivo": "GPS en el mensaje",
+        "explicacion": "Suele pagar con alrededor de una semana de retraso y varias cuotas se pagaron así.",
+        "mensaje": "Hola, por el GPS vemos que su vehículo trabajó menos. Le recordamos su cuota del miércoles 4."
+      }
     ]
   }
 }

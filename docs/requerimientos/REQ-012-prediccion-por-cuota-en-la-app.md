@@ -31,9 +31,25 @@ Queda como está. Agregar una etiqueta «Ya en gestión» a los contratos en mor
 ### Detalle de una cuota
 - Cabecera: contrato, cuota, fecha de vencimiento y riesgo; línea de tiempo con las 2 cuotas, cada una con su riesgo y su fecha.
 - **Izquierda, el agente explica por qué está en riesgo:** una sola frase, máximo dos motivos, basada en `explicacion_1` y `explicacion_2`. No repite lo que ya está en pantalla (cuota, fecha, porcentaje). Describe el vehículo y el contrato, nunca a la persona. Riesgo bajo: «Sin señales fuertes de atraso».
-- **Derecha, el agente redacta qué decirle al titular** para la acción aprobada: 2 o 3 frases, amables, solo al titular, sin amenazas ni tono judicial; puede mencionar la fecha de vencimiento. Ejemplo (WhatsApp): «Hola, le recordamos que su cuota vence el miércoles 4. Si necesita apoyo para pagarla, conversemos.»
+- **Derecha, el agente redacta qué decirle al titular** para la acción aprobada: 2 o 3 frases, amables, solo al titular, sin amenazas ni tono judicial; puede mencionar la fecha de vencimiento. El tono depende de la vista (ver «Tono del mensaje al titular»).
 - **Acción sugerida:** sale del catálogo y de las reglas (`backend/sugerencias.py`), con un plazo antes del vencimiento que respete el horario de contacto (lun a vie, 7:00 a 20:00, sin feriados). Ej.: «antes del miércoles 4».
 - Siempre decide el asesor (Aprobar / Descartar). Si la IA no responde: se muestran las frases ya redactadas.
+
+## Tono del mensaje al titular (ajuste del 1 dic)
+**Problema:** con clientes al día (vista «Cuotas por vencer»), el mensaje podía preguntar «¿Cómo va con el pago?» antes del vencimiento. Suena a desconfianza o presión hacia alguien que todavía no debe nada.
+
+| Situación | Tono | Qué puede decir | Qué no |
+| --- | --- | --- | --- |
+| **Cuotas por vencer** (cliente al día) | Cobranza **preventiva**: corto y cordial | Recordar la cuota y su fecha, y ofrecer ayuda | Suponer que habrá un problema o preguntar por el pago |
+| **Cliente en mora** (vista «Contratos por atender», etiqueta «Ya en gestión») | Respetuoso | Hablar del pago pendiente y ofrecer alternativas del catálogo (por ejemplo, plan de pagos) | Amenazas, tono judicial o exponer al cliente |
+
+Ejemplo preventivo: «Buenos días, le saluda Millennium. Le recordamos que su cuota 143 vence el miércoles 4 de noviembre. Si tiene alguna consulta, estamos para ayudarle.»
+
+Reglas que se mantienen:
+- **Coherencia:** la acción sugerida coincide con el mensaje. Si el mensaje es un recordatorio, el botón dice «Aprobar recordatorio», no «Aprobar plan de pagos».
+- No mencionar el GPS ni cifras internas (probabilidad, variables del modelo).
+- Solo acciones del catálogo de Millennium; el mensaje pasa por la revisión automática.
+- Si la IA falla, el texto fijo de respaldo sigue este mismo tono.
 
 ## Archivos de datos
 | Archivo | Columnas clave |
@@ -49,14 +65,14 @@ Variables del modelo por cuota: `atraso_promedio`, `dias_vencida_cuota_mas_antig
 2. La vista 2 sigue funcionando y marca a los contratos en mora como «Ya en gestión».
 3. El detalle de una cuota muestra el motivo (izquierda) y el mensaje para el titular (derecha) con las reglas de arriba.
 4. La acción sugerida trae un plazo antes del vencimiento dentro del horario permitido.
-5. Ningún texto habla de la persona; ninguno menciona el GPS al titular salvo para consultar si el vehículo tiene algún problema.
+5. Con clientes al día el mensaje solo recuerda la cuota y su fecha y ofrece ayuda (no pregunta por el pago); con clientes en mora puede hablar del pago pendiente; la acción del botón coincide con el mensaje; el texto de respaldo sigue el mismo tono. Ningún texto habla de la persona; ninguno menciona el GPS al titular salvo para consultar si el vehículo tiene algún problema.
 6. `pytest` en verde y `docs/06-relevo.md` actualizado.
 
 ## Fuera de alcance
 Cambiar el modelo o las salidas: los entregables ya están cerrados (copia en `versiones/2026-12-01_1400_entregables_definitivos/`).
 
 ## Trazabilidad
-RF-16 y RN-11 en `docs/02-analisis.md` · HU-010 (CA-34 a CA-38) · casos CP-48 a CP-53 en `docs/pruebas/casos-prueba.md` · datos DP-048 · tareas T-29 (backend) y T-30 (pantallas) · pruebas `tests/test_t29_cuotas.py`, `frontend/src/rutas.test.ts` y `frontend/src/texto.test.ts`.
+RF-16 y RN-11 en `docs/02-analisis.md` · HU-010 (CA-34 a CA-38) · casos CP-48 a CP-54 en `docs/pruebas/casos-prueba.md` · datos DP-048 · tareas T-29 (backend) y T-30 (pantallas) · pruebas `tests/test_t29_cuotas.py`, `frontend/src/rutas.test.ts` y `frontend/src/texto.test.ts`.
 
 ## Decisiones de implementación
 - Datos de demostración: `src/generar_cuotas_sinteticas.py` crea `data_sintetica/predicciones_cuota.csv` y `razones_cuota_1nov.csv` (contratos ficticios al día, una cuota ya pagada) para que la vista funcione sin datos reales y para las pruebas.

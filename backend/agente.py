@@ -27,7 +27,7 @@ PROHIBIDAS = ["juicio", "judicial", "demanda", "embargo", "denuncia", "abogado",
               "último aviso", "ultimo aviso", "consecuencias legales", "recuperación del vehículo", "inmoviliz", "familia",
               "vecino", "irresponsable", "moroso", "deudor"]
 
-VERSION_INSTRUCCIONES = "v7"   # cambia la clave de la caché cuando se ajustan las instrucciones
+VERSION_INSTRUCCIONES = "v8"   # cambia la clave de la caché cuando se ajustan las instrucciones
 
 SISTEMA = """Eres un compañero del equipo de cobranzas de Millennium (leasing de vehículos de trabajo en Perú).
 Escribes para un gestor que revisa muchos contratos al día: si el texto es largo o técnico, no lo lee.
@@ -115,11 +115,11 @@ def respaldo(detalle: dict, accion: dict, explicacion_base: str) -> dict:
         mensaje = (f'Buenos días, le saludamos de Millennium. Le escribimos por la cuota {vencida["n_cuota"]} de su contrato, '
                    f'que figura pendiente. ¿Podemos ayudarle a regularizarla? Quedamos atentos a su respuesta.')
     elif accion.get("canal") == "Teléfono":
-        mensaje = (f'Buenos días, le llamamos de Millennium por su próxima cuota{vence}. '
-                   f'¿Todo bien con el vehículo? Si tiene alguna dificultad con el pago, conversemos cómo ayudarle.')
+        mensaje = (f'Buenos días, le saluda Millennium. Le llamamos para recordarle su próxima cuota{vence}. '
+                   f'Si tiene alguna consulta, estamos para ayudarle.')
     else:
-        mensaje = (f'Buenos días, le saludamos de Millennium. Le recordamos su próxima cuota{vence}. '
-                   f'Si tiene alguna dificultad con el vehículo o con el pago, cuéntenos y vemos cómo ayudarle.')
+        mensaje = (f'Buenos días, le saluda Millennium. Le recordamos su próxima cuota{vence}. '
+                   f'Si tiene alguna consulta, estamos para ayudarle.')
     return {"explicacion": explicacion_base, "mensaje": mensaje, "herramientas": [], "origen": "respaldo"}
 
 
@@ -306,7 +306,7 @@ def asistir(detalle: dict, accion: dict, explicacion_base: str, cliente=None) ->
 # ---------------------------------------------------------------------------
 # Predicción por cuota (REQ-012, HU-010, CA-38): la misma idea, con una cuota con fecha de vencimiento.
 # ---------------------------------------------------------------------------
-VERSION_CUOTA = "c1"
+VERSION_CUOTA = "c2"
 
 SISTEMA_CUOTA = """Eres un compañero del equipo de cobranzas de Millennium (leasing de vehículos de trabajo en Perú).
 Escribes para un asesor que organiza su día por cuotas con fecha de vencimiento. El contrato hoy está al día.
@@ -317,10 +317,15 @@ Para una cuota y la acción que ya eligió el asesor, entrega:
    No repitas lo que ya está en pantalla: ni el número de cuota, ni la fecha de vencimiento, ni porcentajes.
    Solo explica: no recomiendes ni menciones ninguna acción (preguntar, llamar, ofrecer, ayudar, conviene).
    Si ningún motivo es del vehículo, no menciones el vehículo, los km ni el manejo.
-2. "mensaje": el texto de la acción, listo para revisar.
-   - WhatsApp: 2 o 3 frases amables al titular. Puedes mencionar el día de vencimiento tal como viene en "dia_vencimiento".
-     Ejemplo: "Hola, le recordamos que su cuota vence el miércoles 4. Si necesita apoyo para pagarla, conversemos."
-   - Teléfono: guion breve (saludo, motivo con la fecha, una pregunta abierta, ofrecimiento de ayuda).
+2. "mensaje": el texto de la acción, listo para revisar. El titular está al día: es cobranza preventiva.
+   Solo recuerda la cuota y su fecha y ofrece ayuda. No supongas que habrá un problema ni preguntes por el pago
+   (nada de "¿cómo va con el pago?", "¿todo bien con el pago?" ni "si necesita apoyo para pagarla").
+   - Recordatorio o WhatsApp: 2 o 3 frases cortas y cordiales. Usa el día tal como viene en "dia_vencimiento".
+     Ejemplo: "Buenos días, le saluda Millennium. Le recordamos que su cuota 143 vence el miércoles 4 nov. Si tiene alguna consulta, estamos para ayudarle."
+   - Teléfono: guion breve con el mismo tono (saludo, recordar la cuota y su fecha, ofrecer ayuda).
+   - El mensaje debe corresponder a la acción elegida: si la acción es un plan de pagos, después del recordatorio puedes
+     decir que, si le resulta útil, se pueden conversar opciones para fraccionar la cuota; si es la consulta por el
+     vehículo, pregunta solo si el vehículo está funcionando con normalidad.
    - Si la acción no contacta al titular: nota interna de 1 o 2 frases para el supervisor o el área técnica.
 
 Reglas que no se pueden romper:
@@ -343,6 +348,11 @@ HERRAMIENTAS_CUOTA = [
 ]
 NOMBRES_HERRAMIENTA["ver_cuota"] = "Resumen de la cuota"
 
+PREGUNTA_POR_EL_PAGO = ("cómo va con el pago", "como va con el pago", "todo bien con el pago", "va a poder pagar",
+                        "podrá pagar", "podra pagar", "para pagarla", "para pagarlas", "dificultad con el pago",
+                        "dificultad para pagar", "dificultades para pagar", "problema con el pago", "problemas con el pago",
+                        "va a pagar", "piensa pagar")
+
 SEGUIMIENTO_EN_MENSAJE = ("gps", "rastre", "monitore", "ubicación", "ubicacion", "recorri", " km", "kilómetr", "kilometr",
                           "seguimiento del vehículo", "seguimos su vehículo")
 
@@ -360,6 +370,9 @@ def revisar_cuota(texto, frases: list[str] | None = None, fuentes: list[str] | N
         return None, "la explicación repite un porcentaje que ya está en pantalla"
     if re.search(r"\bcuotas? (n\.?º ?)?\d+\b", exp, re.I):
         return None, "la explicación repite el número de cuota que ya está en pantalla"
+    pago = [p for p in PREGUNTA_POR_EL_PAGO if p in msj.lower()]
+    if pago:
+        return None, f"el titular está al día: el mensaje solo recuerda la cuota y ofrece ayuda, no pregunta por el pago ({pago[0]})"
     seguimiento = [p for p in SEGUIMIENTO_EN_MENSAJE if p in f" {msj.lower()}"]
     if seguimiento:
         return None, f"el mensaje al titular menciona el seguimiento del vehículo ({seguimiento[0].strip()})"
@@ -380,18 +393,25 @@ def _datos_cuota(detalle: dict) -> dict:
 
 
 def respaldo_cuota(detalle: dict, accion: dict, explicacion_base: str) -> dict:
-    """Plantillas por cuota: la fecha de vencimiento y nada del GPS."""
+    """Plantillas por cuota (titular al día): recuerdan la cuota y su fecha y ofrecen ayuda, sin preguntar por el pago
+    ni mencionar el GPS. El texto corresponde a la acción elegida (ajuste del 1 dic)."""
     c, q = detalle["contrato"], detalle["cuota"]
     dia = q["dia_vencimiento"]
     if accion["id"] in NO_CONTACTA:
         mensaje = (f'Contrato {c["codigo_cliente"]}, cuota {q["n_cuota"]} que vence el {dia}, riesgo {c["nivel"]} '
                    f'({round(c["probabilidad"] * 100)} %). {explicacion_base} Acción propuesta: {accion["nombre"]}.')
+    elif accion["id"] == "plan_pagos":
+        mensaje = (f'Buenos días, le saluda Millennium. Le recordamos que su cuota {q["n_cuota"]} vence el {dia}. '
+                   f'Si le resulta útil, podemos conversar opciones para fraccionarla. Estamos para ayudarle.')
+    elif accion["id"] == "consulta_uso_vehiculo":
+        mensaje = (f'Buenos días, le saluda Millennium. Le recordamos que su cuota {q["n_cuota"]} vence el {dia}. '
+                   f'¿Su vehículo está funcionando con normalidad? Si tiene algún inconveniente, cuéntenos y vemos cómo ayudarle.')
     elif accion.get("canal") == "Teléfono":
-        mensaje = (f'Buenos días, le llamamos de Millennium por su cuota que vence el {dia}. ¿Todo bien con el pago o con el '
-                   f'vehículo? Si tiene alguna dificultad, conversemos cómo ayudarle.')
+        mensaje = (f'Buenos días, le saluda Millennium. Le llamamos para recordarle que su cuota {q["n_cuota"]} vence el {dia}. '
+                   f'Si tiene alguna consulta, estamos para ayudarle.')
     else:
-        mensaje = (f'Hola, le saludamos de Millennium. Le recordamos que su cuota vence el {dia}. '
-                   f'Si necesita apoyo para pagarla, conversemos.')
+        mensaje = (f'Buenos días, le saluda Millennium. Le recordamos que su cuota {q["n_cuota"]} vence el {dia}. '
+                   f'Si tiene alguna consulta, estamos para ayudarle.')
     return {"explicacion": explicacion_base, "mensaje": mensaje, "herramientas": [], "origen": "respaldo"}
 
 

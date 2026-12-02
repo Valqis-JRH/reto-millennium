@@ -277,6 +277,7 @@ function QueHacer({ d, q, alCambiar, sel, setSel, asist, cargando }: PropsQueHac
           {d.decision.mensaje && <span className="bloque pequeno mensaje-aprobado">{d.decision.mensaje}</span>}
           {d.decision.mensaje && <CopiarMensaje texto={d.decision.mensaje} />}
           {d.decision.nota && <span className="bloque pequeno">Nota: {d.decision.nota}</span>}
+          <a href={q ? "#/" : "#/contratos"} className="boton-principal volver-lista">{q ? "Volver a la lista de cuotas" : "Volver a la lista de clientes en mora"}</a>
         </div>
       ) : (
         <>
@@ -348,13 +349,14 @@ function UsoVehiculo({ semanas }: { semanas: SemanaUso[] }) {
         Horas de manejo por semana, desde el {diaMes(primera)}. La línea punteada es lo normal para este vehículo:
         {" "}{decimal(normal)} horas por semana, según lo que manejaba antes de las últimas {recientes} semanas.
       </p>
-      <div className="grafico" style={{ height: alto + 10 }}>
+      <div className="grafico" style={{ height: alto + 26 }}>
         {normal > 0 && <div className="linea-umbral marino" style={{ bottom: (normal / escala) * alto }} />}
         {semanas.map((s, i) => {
           const reciente = i >= semanas.length - recientes;
           const titulo = `Semana del ${diaMes(s.semana_inicio)}: ${s.sin_senal ? "sin señal GPS" : `${decimal(s.horas_movimiento ?? 0)} horas de manejo`}`;
           return (
             <div className="columna-grafico" key={s.semana_inicio} title={titulo}>
+              <span className="etiqueta-barra">{s.sin_senal ? "Sin GPS" : `${decimal(s.horas_movimiento ?? 0)} h`}</span>
               <span className={`barra-grafico ${s.sin_senal ? "barra-sin-senal" : reciente ? "barra-marino" : "barra-clara"}`}
                 style={{ height: s.sin_senal ? alto : Math.max(4, ((s.horas_movimiento ?? 0) / escala) * alto) }} />
             </div>

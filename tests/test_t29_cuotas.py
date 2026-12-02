@@ -227,3 +227,31 @@ def test_dado_el_asistente_apagado_cuando_pido_el_texto_de_una_cuota_entonces_fr
     for c in _lista(cliente)["cuotas"][:6]:   # ninguna plantilla menciona el GPS al titular
         t = cliente.post(f"/api/cuotas/{c['codigo_cliente']}/{c['n_cuota']}/asistente", json={}).json()
         assert not any(p in f" {t['mensaje'].lower()}" for p in agente.SEGUIMIENTO_EN_MENSAJE)
+
+
+# CP-54 · CA-5 de REQ-012 (tono del 1 dic) -----------------------------------------------------------------------
+@pytest.mark.parametrize("accion", [a for a in leer_json("acciones.json") if a["contacta_cliente"]], ids=lambda a: a["id"])
+def test_dado_un_cliente_al_dia_cuando_uso_la_plantilla_entonces_solo_recuerda_la_cuota_y_ofrece_ayuda(cliente, accion):
+    # CP-54: tono preventivo, sin preguntar por el pago y coherente con la acción del botón
+    from backend.main import detalle_cuota
+    d = detalle_cuota(PRIMERA.codigo_cliente, int(PRIMERA.n_cuota))
+    r = agente.respaldo_cuota(d, accion, d["explicacion"]["texto"])
+    m = r["mensaje"].lower()
+    assert f"cuota {int(PRIMERA.n_cuota)} vence el" in m
+    assert "estamos para ayudarle" in m or "cuéntenos" in m
+    assert not any(p in m for p in agente.PREGUNTA_POR_EL_PAGO)
+    assert not any(p in f" {m}" for p in agente.SEGUIMIENTO_EN_MENSAJE)
+    if accion["id"] == "plan_pagos":
+        assert "fraccionar" in m
+    if accion["id"] == "consulta_uso_vehiculo":
+        assert "vehículo" in m
+
+
+def test_dado_un_cliente_al_dia_cuando_el_agente_pregunta_por_el_pago_entonces_se_usa_el_respaldo(cliente):
+    # CP-54
+    from backend.main import detalle_cuota
+    d = detalle_cuota(PRIMERA.codigo_cliente, int(PRIMERA.n_cuota))
+    accion = next(a for a in d["acciones"]["aplican"] if a["sugerida"])
+    malo = next(c for c in DP["textos"]["no_validos"] if c["motivo"].startswith("pregunta por el pago"))
+    r = agente.asistir_cuota(d, accion, d["explicacion"]["texto"], cliente=ClienteFalso(malo, herramientas=()))
+    assert r["origen"] == "respaldo" and "¿cómo va con el pago?" not in r["mensaje"].lower()
